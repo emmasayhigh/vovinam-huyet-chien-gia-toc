@@ -431,6 +431,122 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     }
 
     console.log('✓ TEST 4, 5 & 6: Auth gate, Thuong Luong skin & Account Local Mirror auto-recovery passed');
+
+    // TEST 12: SaveManager.sanitize chỉ cho phép ID võ sĩ hợp lệ từ shopPurchases vào unlockedCharacters
+    {
+      const smSan = window.saveManager;
+      const cleaned = smSan.sanitize({
+        unlockedCharacters: ['nghi'],
+        shopPurchases: ['skin_nghi_hoxam', 'namcheo', 'vananh', 'future_item_vip', 'corrupt_string_123']
+      });
+      assert.strictEqual(cleaned.unlockedCharacters.includes('vananh'), true, 'shopPurchases hợp lệ ("vananh") mở khóa đúng nhân vật');
+      assert.strictEqual(cleaned.unlockedCharacters.includes('namcheo'), false, 'Skin "namcheo" không bị đẩy vào unlockedCharacters');
+      assert.strictEqual(cleaned.unlockedCharacters.includes('future_item_vip'), false, 'Vật phẩm shop lạ không tự ý mở khóa nhân vật');
+      assert.strictEqual(cleaned.unlockedCharacters.includes('corrupt_string_123'), false, 'Chuỗi hỏng không tự ý mở khóa nhân vật');
+      console.log('✓ TEST 12: SaveManager.sanitize strict character whitelist passed');
+    }
+
+    // TEST 13: refreshSession() khôi phục save từ Cloud sau ensureCleanResetOnce() & chặn ghi đè trước khi hydrate
+    {
+      const prevSmData = window.saveManager.data;
+      const prevCleanFlag = window.saveManager.didCleanReset;
+      const prevFetch = global.fetch;
+      const prevLoc = global.window.location;
+      const savedSaves = [];
+      try {
+        // Giả lập local bị dọn sạch về mặc định nhưng vẫn còn auth token trong localStorage
+        window.saveManager.data = window.saveManager.createDefaults();
+        window.saveManager.didCleanReset = true;
+        global.localStorage.setItem('vovinam_auth_token', 'tok_cloud_restore');
+        global.localStorage.setItem('vovinam_auth_user', JSON.stringify({ username: 'cloud_hero', displayName: 'Cloud Hero', updatedAt: 5000 }));
+        const amRestore = new window.AccountManager();
+        window.accountManager = amRestore;
+        assert.strictEqual(amRestore._sessionHydrated, false, 'Trước khi refreshSession(), _sessionHydrated phải là false');
+        amRestore.scheduleCloudSync();
+        assert.strictEqual(amRestore._syncTimer, null, 'Chặn scheduleCloudSync() ghi đè Cloud trước khi refreshSession() hoàn tất');
+
+        global.window.location = { protocol: 'http:', origin: 'http://127.0.0.1:' + port };
+        global.fetch = async (url, init = {}) => {
+          if (String(url).includes('/api/auth/me')) {
+            return {
+              status: 200,
+              text: async () => JSON.stringify({
+                ok: true,
+                serverUpdatedAt: 9000,
+                user: { username: 'cloud_hero', displayName: 'Cloud Hero', updatedAt: 9000, pvpWins: 3, pvpMatches: 5 },
+                save: {
+                  version: 5,
+                  currentStage: 14,
+                  completedStages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+                  unlockedCharacters: ['nghi', 'bichlam', 'dunghai'],
+                  gold: 3800,
+                  diamonds: 145
+                }
+              })
+            };
+          }
+          if (String(url).includes('/api/auth/save')) {
+            savedSaves.push(JSON.parse(init.body || '{}'));
+            return { status: 200, text: async () => JSON.stringify({ ok: true }) };
+          }
+          return { status: 200, text: async () => JSON.stringify({ ok: true }) };
+        };
+
+        const ok = await amRestore.refreshSession();
+        assert.strictEqual(ok, true, 'refreshSession() thành công');
+        assert.strictEqual(amRestore._sessionHydrated, true, 'Sau refreshSession(), _sessionHydrated trở thành true');
+        assert.strictEqual(window.saveManager.data.currentStage, 14, 'Tiến trình currentStage=14 trên Cloud được nạp lại sau khi local bị reset');
+        assert.strictEqual(window.saveManager.data.gold, 3800, 'Vàng trên Cloud được khôi phục nguyên vẹn');
+        assert.strictEqual(window.saveManager.data.diamonds, 145, 'Kim cương trên Cloud được khôi phục nguyên vẹn');
+        assert.strictEqual(savedSaves.length, 0, 'Không gọi ghi đè save rỗng ngược lên Cloud');
+        console.log('✓ TEST 13: refreshSession() restores Cloud save after clean reset passed');
+      } finally {
+        global.fetch = prevFetch;
+        if (prevLoc === undefined) delete global.window.location;
+        else global.window.location = prevLoc;
+        window.saveManager.data = prevSmData;
+        window.saveManager.didCleanReset = prevCleanFlag;
+      }
+    }
+
+    // TEST 14: Optimistic concurrency conflict guard (409) trên /api/auth/save chống 2 tab / stale client ghi đè
+    {
+      const conflictReg = await httpRequest(port, 'POST', '/api/auth/register', {
+        username: 'two_tab_warrior',
+        password: 'secret123',
+        displayName: 'Two Tab',
+        save: { version: 5, gold: 800, diamonds: 30, currentStage: 3, completedStages: [1, 2], unlockedCharacters: ['nghi'] }
+      });
+      assert.strictEqual(conflictReg.status, 201);
+      const t1 = conflictReg.data.user.updatedAt;
+      const tok = conflictReg.data.token;
+
+      // Đảm bảo đồng hồ server nhích lên cho phiên Tab A
+      await new Promise((r) => setTimeout(r, 15));
+      const tabASave = await httpRequest(port, 'POST', '/api/auth/save', {
+        baseUpdatedAt: t1,
+        save: { version: 5, gold: 2400, diamonds: 90, currentStage: 9, completedStages: [1, 2, 3, 4, 5, 6, 7, 8], unlockedCharacters: ['nghi', 'huavudai', 'bichlam'] }
+      }, tok);
+      assert.strictEqual(tabASave.status, 200, 'Tab A có đúng baseUpdatedAt ghi đè thành công');
+      const t2 = tabASave.data.serverUpdatedAt;
+      assert.ok(t2 > t1, 'serverUpdatedAt tăng sau khi Tab A lưu');
+
+      // Tab B vẫn giữ baseUpdatedAt=t1 cũ cố tình ghi đè save cũ lên -> phải bị 409 Conflict!
+      const tabBStale = await httpRequest(port, 'POST', '/api/auth/save', {
+        baseUpdatedAt: t1,
+        save: { version: 5, gold: 850, diamonds: 30, currentStage: 3, completedStages: [1, 2], unlockedCharacters: ['nghi'] }
+      }, tok);
+      assert.strictEqual(tabBStale.status, 409, 'Tab B giữ baseUpdatedAt cũ phải bị server chặn 409 Conflict');
+      assert.strictEqual(tabBStale.data.conflict, true);
+      assert.strictEqual(tabBStale.data.save.currentStage, 9, 'Server bảo toàn nguyên vẹn bản save mới nhất của Tab A');
+
+      // Client không gửi baseUpdatedAt nhưng mang save nghèo hơn server cũng bị chặn 409
+      const unversionedStale = await httpRequest(port, 'POST', '/api/auth/save', {
+        save: { version: 5, gold: 600, diamonds: 25, currentStage: 1, completedStages: [], unlockedCharacters: ['nghi'] }
+      }, tok);
+      assert.strictEqual(unversionedStale.status, 409, 'Save rỗng không mang version không được đè save giàu trên Cloud');
+      console.log('✓ TEST 14: Cloud save conflict guard (409) prevents stale tab overwrite passed');
+    }
   } finally {
     server.close();
     try { fs.unlinkSync(tmpFile); } catch (_) {}

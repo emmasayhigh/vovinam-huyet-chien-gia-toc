@@ -205,7 +205,19 @@ function createAuthHelpers(accountsFilePath) {
     };
   }
 
-  return { loadAccounts, flushAccounts, hashPassword, verifyPassword, signToken, verifyToken, sanitizePublicUser };
+  function computeSaveScore(save) {
+    if (!save || typeof save !== 'object') return -1;
+    const stages = Array.isArray(save.completedStages) ? save.completedStages.length : 0;
+    const chars = Array.isArray(save.unlockedCharacters) ? save.unlockedCharacters.length : 0;
+    const purchases = Array.isArray(save.shopPurchases) ? save.shopPurchases.length : 0;
+    const endings = Array.isArray(save.endings) ? save.endings.length : 0;
+    const curStage = Number(save.currentStage || 1);
+    const gold = Number(save.gold || 0);
+    const diamonds = Number(save.diamonds || 0);
+    return stages * 10000 + curStage * 1000 + chars * 500 + purchases * 250 + endings * 200 + diamonds * 20 + gold;
+  }
+
+  return { loadAccounts, flushAccounts, hashPassword, verifyPassword, signToken, verifyToken, sanitizePublicUser, computeSaveScore };
 }
 
 function readJsonBody(req, maxBytes = 128 * 1024) {
@@ -929,7 +941,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           return;
         }
         const token = auth.signToken(username);
-        sendJson(res, 200, { ok: true, token, user: auth.sanitizePublicUser(acc), save: acc.save || null });
+        sendJson(res, 200, { ok: true, token, user: auth.sanitizePublicUser(acc), save: acc.save || null, serverUpdatedAt: acc.updatedAt || acc.createdAt || null });
       } catch (e) {
         sendJson(res, 400, { ok: false, error: e.message || 'Yêu cầu không hợp lệ' });
       }
@@ -948,7 +960,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     if (reqPath === '/api/auth/me' && req.method === 'GET') {
       const acc = getAuthAccount();
       if (!acc) { sendJson(res, 401, { ok: false, error: 'Chưa đăng nhập' }); return; }
-      sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc), save: acc.save || null });
+      sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc), save: acc.save || null, serverUpdatedAt: acc.updatedAt || acc.createdAt || null });
       return;
     }
 
@@ -958,12 +970,28 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       try {
         const body = await readJsonBody(req);
         if (body.save && typeof body.save === 'object') {
+          const force = !!body.force;
+          const serverTs = Number(acc.updatedAt || 0);
+          const hasBaseTs = body.baseUpdatedAt !== undefined && body.baseUpdatedAt !== null && Number.isFinite(Number(body.baseUpdatedAt));
+          const staleTimestampConflict = !!(hasBaseTs && serverTs > Number(body.baseUpdatedAt));
+          const unversionedOverwriteConflict = !!(!hasBaseTs && acc.save && auth.computeSaveScore(acc.save) > auth.computeSaveScore(body.save));
+          if (!force && acc.save && (staleTimestampConflict || unversionedOverwriteConflict)) {
+            sendJson(res, 409, {
+              ok: false,
+              conflict: true,
+              error: 'Dữ liệu Cloud mới hơn phiên hiện tại!',
+              serverUpdatedAt: acc.updatedAt || null,
+              user: auth.sanitizePublicUser(acc),
+              save: acc.save
+            });
+            return;
+          }
           acc.save = body.save;
           acc.updatedAt = Date.now();
           if (body.displayName) acc.displayName = String(body.displayName).trim().slice(0, 24);
           auth.flushAccounts();
         }
-        sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc), save: acc.save });
+        sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc), save: acc.save, serverUpdatedAt: acc.updatedAt || null });
       } catch (e) {
         sendJson(res, 400, { ok: false, error: e.message || 'Lỗi lưu Cloud' });
       }

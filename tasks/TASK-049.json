@@ -1,0 +1,25 @@
+{
+  "taskId": "TASK-049",
+  "title": "Fix Cloud Save Loss on refreshSession (#1), Optimistic Concurrency Guard on /api/auth/save (#2), and Strict Character Whitelist in Save Sanitizer (#8)",
+  "allowedFiles": [
+    "arness/reports/latest-test-run.json",
+    "harness/reports/latest-test-run.json",
+    "js/core/account.js",
+    "s/core/account.js",
+    "js/core/save.js",
+    "s/core/save.js",
+    "server.js",
+    "erver.js",
+    "tasks/TASK-049.json",
+    "asks/TASK-049.json",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "ests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 60,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "node harness/run-tests.js"
+  ]
+}

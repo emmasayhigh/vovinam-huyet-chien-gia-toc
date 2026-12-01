@@ -14,11 +14,13 @@
 const SAVE_KEY = 'vovinam_huyet_chinh_gia_toc';
 const SAVE_VERSION = 5;
 const FRESH_RESET_KEY = 'vovinam_clean_reset_2026_v1';
+const VALID_CHARACTER_IDS = ['nghi', 'dinhan', 'hoanganh', 'bichlam', 'dunghai', 'huavudai', 'giangmanh', 'vananh', 'tiendang', 'thienkhanh'];
 
 class SaveManager {
   constructor() {
     this.key = SAVE_KEY;
     this.version = SAVE_VERSION;
+    this.didCleanReset = false;
     this.ensureCleanResetOnce();
     this.data = this.createDefaults();
     this.load();
@@ -27,6 +29,9 @@ class SaveManager {
   ensureCleanResetOnce() {
     try {
       if (typeof localStorage !== 'undefined' && localStorage.getItem(FRESH_RESET_KEY) !== '1') {
+        if (localStorage.getItem(this.key)) {
+          this.didCleanReset = true;
+        }
         localStorage.removeItem(this.key);
         localStorage.removeItem('vovinam_fx_settings');
         localStorage.setItem(FRESH_RESET_KEY, '1');
@@ -105,6 +110,12 @@ class SaveManager {
 
     out.version = SAVE_VERSION;
     out.createdAt = typeof raw.createdAt === 'number' ? raw.createdAt : def.createdAt;
+    if (typeof raw.updatedAt === 'number' && isFinite(raw.updatedAt)) {
+      out.updatedAt = raw.updatedAt;
+    }
+    if (typeof raw.resetAt === 'number' && isFinite(raw.resetAt)) {
+      out.resetAt = raw.resetAt;
+    }
     out.currentStage = this.clampInt(raw.currentStage, 1, 20, 1);
     out.selectedCharacter = typeof raw.selectedCharacter === 'string' ? raw.selectedCharacter : 'nghi';
 
@@ -227,9 +238,13 @@ class SaveManager {
       out.customKeybindings = Object.assign({}, raw.customKeybindings);
     }
 
+    const slotCharIds = (typeof window !== 'undefined' && Array.isArray(window.CHAR_SLOTS))
+      ? window.CHAR_SLOTS.map((s) => s && s.id).filter(Boolean)
+      : [];
+    const allowedCharSet = new Set([...VALID_CHARACTER_IDS, ...slotCharIds]);
     out.shopPurchases = this.cleanArray(raw.shopPurchases, 'string');
     out.shopPurchases.forEach((pId) => {
-      if (pId && !pId.startsWith('skin_') && !['namcheo', 'thantrung', 'chodoinon', 'hoxam', 'thuongluong', 'ngutinh', 'quydaxoa'].includes(pId) && !out.unlockedCharacters.includes(pId)) {
+      if (pId && allowedCharSet.has(pId) && !out.unlockedCharacters.includes(pId)) {
         out.unlockedCharacters.push(pId);
       }
     });
@@ -268,7 +283,11 @@ class SaveManager {
   load() {
     try {
       const raw = localStorage.getItem(this.key);
-      if (!raw) return;
+      if (!raw) {
+        this.didCleanReset = true;
+        return;
+      }
+      this.didCleanReset = false;
       const parsed = JSON.parse(raw);
       this.data = this.sanitize(parsed);
     } catch (e) {
@@ -280,6 +299,12 @@ class SaveManager {
   persist(skipCloud = false) {
     try {
       this.data.version = SAVE_VERSION;
+      if (!skipCloud || !this.data.updatedAt) {
+        this.data.updatedAt = Date.now();
+      }
+      if (!skipCloud) {
+        this.didCleanReset = false;
+      }
       localStorage.setItem(this.key, JSON.stringify(this.data));
       if (!skipCloud && typeof window !== 'undefined' && window.accountManager && typeof window.accountManager.scheduleCloudSync === 'function') {
         window.accountManager.scheduleCloudSync();
@@ -292,13 +317,20 @@ class SaveManager {
   // Xóa tiến trình nhưng GIỮ cài đặt âm thanh
   resetProgress() {
     const keepSettings = Object.assign({}, this.data.settings);
+    const now = Date.now();
     this.data = this.createDefaults();
     this.data.settings = keepSettings;
     this.data.tutorialCompleted = false;
     this.data.tutorialSkipped = false;
     this.data.currentStage = 1;
     this.data.completedStages = [];
-    this.persist();
+    this.data.resetAt = now;
+    this.data.updatedAt = now;
+    this.didCleanReset = false;
+    this.persist(true);
+    if (typeof window !== 'undefined' && window.accountManager && typeof window.accountManager.isLoggedIn === 'function' && window.accountManager.isLoggedIn() && typeof window.accountManager.syncToCloud === 'function') {
+      window.accountManager.syncToCloud(true, { force: true });
+    }
   }
 
   // -------------------------------------------------------------------------

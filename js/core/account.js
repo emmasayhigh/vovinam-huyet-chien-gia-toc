@@ -21,7 +21,10 @@
       this.user = null;
       this._syncTimer = null;
       this._uiBound = false;
+      this._lastCloudUpdatedAt = 0;
+      this._sessionHydrated = false;
       this._loadStoredSession();
+      this._sessionHydrated = !this.isLoggedIn();
     }
 
     normalizeUsername(raw) {
@@ -217,16 +220,27 @@
         if (typeof localStorage === 'undefined') return;
         this.token = localStorage.getItem(TOKEN_KEY) || null;
         const rawUser = localStorage.getItem(USER_CACHE_KEY);
-        if (rawUser) this.user = JSON.parse(rawUser);
+        if (rawUser) {
+          this.user = JSON.parse(rawUser);
+          if (this.user && this.user.updatedAt) {
+            this._lastCloudUpdatedAt = Number(this.user.updatedAt) || 0;
+          }
+        }
       } catch (_) {
         this.token = null;
         this.user = null;
+        this._lastCloudUpdatedAt = 0;
       }
     }
 
     _saveSession(token, user) {
       this.token = token || null;
       this.user = user || null;
+      if (this.user && this.user.updatedAt) {
+        this._lastCloudUpdatedAt = Number(this.user.updatedAt) || this._lastCloudUpdatedAt;
+      } else if (!this.token || !this.user) {
+        this._lastCloudUpdatedAt = 0;
+      }
       try {
         if (typeof localStorage !== 'undefined') {
           if (this.token) localStorage.setItem(TOKEN_KEY, this.token);
@@ -277,27 +291,92 @@
       }
     }
 
-    async refreshSession() {
-      if (!this.token) return false;
-      if (String(this.token).startsWith('local_')) {
-        const u = this.normalizeUsername(String(this.token).slice(6));
-        const accounts = this._loadLocalAccounts();
-        if (accounts[u]) {
-          this._saveSession(this.token, this._localSanitizeUser(accounts[u]));
-          return true;
+    _reconcileSaveFromAuth(cloudSave, username, opts = {}) {
+      const cleanUser = this.normalizeUsername(username || (this.user && this.user.username) || '');
+      const sm = root.saveManager;
+      const localAccounts = this._loadLocalAccounts();
+      const backupSave = (cleanUser && localAccounts[cleanUser] && localAccounts[cleanUser].save) ? localAccounts[cleanUser].save : null;
+      const cloudUpdatedAt = Number(opts.cloudUpdatedAt || (this.user && this.user.updatedAt) || 0);
+
+      if (!sm) {
+        if (cleanUser) {
+          this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, cloudSave, this.user, opts.password ?? null);
         }
+        return { adoptedFromRemote: false, syncUpNeeded: false, forceSync: false };
+      }
+
+      const wasCleanReset = !!sm.didCleanReset;
+      const preReconcileScore = this._scoreSave(sm.data);
+      const cloudScore = this._scoreSave(cloudSave);
+      const explicitLocalReset = !!(sm.data && sm.data.resetAt && !wasCleanReset && Number(sm.data.resetAt) > cloudUpdatedAt);
+      let adoptedFromRemote = false;
+      if (!explicitLocalReset) {
+        const bestSave = this._pickRicherSave(cloudSave, sm.data, backupSave);
+        const shouldAdoptCleanCloud = !!(wasCleanReset && cloudSave && cloudScore >= preReconcileScore);
+        const chosen = shouldAdoptCleanCloud ? cloudSave : bestSave;
+        if (chosen && chosen !== sm.data) {
+          sm.data = sm.sanitize(chosen);
+          sm.didCleanReset = false;
+          sm.persist(true);
+          adoptedFromRemote = true;
+        }
+      }
+
+      if (cleanUser) {
+        this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, sm.data, this.user, opts.password ?? null);
+      }
+
+      if (adoptedFromRemote && root.menuManager) {
+        if (typeof root.menuManager.updateMenuPlayerBar === 'function') root.menuManager.updateMenuPlayerBar();
+        if (typeof root.menuManager.refreshCharSelect === 'function') root.menuManager.refreshCharSelect();
+        if (typeof root.menuManager.updateSettingsSummary === 'function') root.menuManager.updateSettingsSummary();
+      }
+
+      const localAhead = !wasCleanReset && (cloudSave ? Math.max(preReconcileScore, this._scoreSave(backupSave)) > cloudScore : preReconcileScore >= 0);
+      return {
+        adoptedFromRemote,
+        syncUpNeeded: explicitLocalReset || localAhead,
+        forceSync: explicitLocalReset
+      };
+    }
+
+    async refreshSession() {
+      if (!this.token) {
+        this._sessionHydrated = true;
         return false;
       }
-      if (!this._apiBase()) return false;
-      const res = await this._api('/api/auth/me', 'GET');
-      if (res && res.ok && res.user) {
-        this._saveSession(this.token, res.user);
-        return true;
+      try {
+        if (String(this.token).startsWith('local_')) {
+          const u = this.normalizeUsername(String(this.token).slice(6));
+          const accounts = this._loadLocalAccounts();
+          if (accounts[u]) {
+            const sanitized = this._localSanitizeUser(accounts[u]);
+            this._lastCloudUpdatedAt = Number(accounts[u].updatedAt || 0);
+            this._saveSession(this.token, sanitized);
+            this._reconcileSaveFromAuth(accounts[u].save, u, { cloudUpdatedAt: accounts[u].updatedAt });
+            return true;
+          }
+          return false;
+        }
+        if (!this._apiBase()) return false;
+        const res = await this._api('/api/auth/me', 'GET');
+        if (res && res.ok && res.user) {
+          const serverTs = Number(res.serverUpdatedAt || res.user.updatedAt || 0);
+          if (serverTs) this._lastCloudUpdatedAt = serverTs;
+          this._saveSession(this.token, res.user);
+          const rec = this._reconcileSaveFromAuth(res.save, res.user.username, { cloudUpdatedAt: serverTs });
+          if (rec.syncUpNeeded) {
+            await this.syncToCloud(true, { force: rec.forceSync });
+          }
+          return true;
+        }
+        if (res && res.status === 401) {
+          this._saveSession(null, null);
+        }
+        return false;
+      } finally {
+        this._sessionHydrated = true;
       }
-      if (res && res.status === 401) {
-        this._saveSession(null, null);
-      }
-      return false;
     }
 
     async login(username, password, opts = {}) {
@@ -324,22 +403,14 @@
         }
         return res;
       }
+      const serverTs = Number(res.serverUpdatedAt || (res.user && res.user.updatedAt) || 0);
+      if (serverTs) this._lastCloudUpdatedAt = serverTs;
       this._saveSession(res.token, res.user);
+      this._sessionHydrated = true;
       const sm = root.saveManager;
-      const localAccounts = this._loadLocalAccounts();
-      const backupSave = (localAccounts[cleanUser] && localAccounts[cleanUser].save) ? localAccounts[cleanUser].save : null;
-      if (sm) {
-        const bestSave = this._pickRicherSave(res.save, sm.data, backupSave);
-        if (bestSave && bestSave !== sm.data) {
-          sm.data = sm.sanitize(bestSave);
-          sm.persist(true);
-        }
-        this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, sm.data, res.user, password);
-        if (this._scoreSave(sm.data) > this._scoreSave(res.save)) {
-          await this.syncToCloud(true);
-        }
-      } else {
-        this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, res.save, res.user, password);
+      const rec = this._reconcileSaveFromAuth(res.save, cleanUser, { cloudUpdatedAt: serverTs, password });
+      if (sm && !res.local && rec.syncUpNeeded && this._scoreSave(sm.data) > this._scoreSave(res.save)) {
+        await this.syncToCloud(true, { force: rec.forceSync });
       }
       const onName = this._el('online-player-name');
       if (onName && res.user.displayName) onName.value = res.user.displayName;
@@ -441,7 +512,7 @@
     }
 
     scheduleCloudSync() {
-      if (!this.isLoggedIn()) return;
+      if (!this.isLoggedIn() || !this._sessionHydrated) return;
       if (this._syncTimer) clearTimeout(this._syncTimer);
       this._syncTimer = setTimeout(() => {
         this._syncTimer = null;
@@ -449,7 +520,7 @@
       }, 1200);
     }
 
-    async syncToCloud(silent = false) {
+    async syncToCloud(silent = false, opts = {}) {
       if (!this.isLoggedIn()) return { ok: false, error: 'Chưa đăng nhập!' };
       const sm = root.saveManager;
       if (!sm || !sm.data) return { ok: false };
@@ -459,6 +530,7 @@
         if (accounts[u]) {
           accounts[u].save = sm.data;
           accounts[u].updatedAt = Date.now();
+          this._lastCloudUpdatedAt = accounts[u].updatedAt;
           this._saveLocalAccounts(accounts);
           const sanitized = this._localSanitizeUser(accounts[u]);
           this._saveSession(this.token, sanitized);
@@ -466,14 +538,47 @@
           return { ok: true, local: true, user: sanitized, save: accounts[u].save };
         }
       }
-      const res = await this._api('/api/auth/save', 'POST', {
+      const payload = {
         save: sm.data,
         displayName: this.user && this.user.displayName
-      });
+      };
+      const baseTs = this._lastCloudUpdatedAt || (this.user && Number(this.user.updatedAt)) || 0;
+      if (baseTs > 0) payload.baseUpdatedAt = baseTs;
+      if (opts && opts.force) payload.force = true;
+
+      const res = await this._api('/api/auth/save', 'POST', payload);
+      if (res && res.status === 409 && res.conflict) {
+        const srvTs = Number(res.serverUpdatedAt || (res.user && res.user.updatedAt) || 0);
+        if (srvTs) this._lastCloudUpdatedAt = srvTs;
+        if (res.user) this._saveSession(this.token, res.user);
+        const srvScore = this._scoreSave(res.save);
+        const locScore = this._scoreSave(sm.data);
+        const isExplicitReset = !!(opts && opts.force) || !!(sm.data && sm.data.resetAt && Number(sm.data.resetAt) > srvTs);
+        if (!isExplicitReset && srvScore >= locScore && res.save) {
+          sm.data = sm.sanitize(res.save);
+          sm.didCleanReset = false;
+          sm.persist(true);
+          if (this.user && this.user.username) {
+            this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, res.user || this.user);
+          }
+          if (root.menuManager && typeof root.menuManager.updateMenuPlayerBar === 'function') {
+            root.menuManager.updateMenuPlayerBar();
+          }
+          if (!silent) this._toast('☁️ Đã đồng bộ bản lưu mới nhất từ Cloud!');
+          return { ok: true, mergedFromCloud: true, user: res.user || this.user, save: sm.data };
+        }
+        if (!opts._retried && (isExplicitReset || locScore > srvScore)) {
+          return this.syncToCloud(silent, { ...opts, _retried: true });
+        }
+        return res;
+      }
+
       if (this.user && this.user.username) {
         this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, (res && res.user) || this.user);
       }
       if (res && res.ok && res.user) {
+        const srvTs = Number(res.serverUpdatedAt || res.user.updatedAt || 0);
+        if (srvTs) this._lastCloudUpdatedAt = srvTs;
         this._saveSession(this.token, res.user);
         if (!silent) this._toast('☁️ Đã đồng bộ tiến trình & kho đồ lên Cloud!');
       } else if (!silent) {
