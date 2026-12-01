@@ -235,11 +235,14 @@ class MenuManagerBase {
     });
     on('btn-newgame-confirm', () => {
       if (window.saveManager) {
-        window.saveManager.data.currentStage = 1;
-        window.saveManager.data.tutorialCompleted = false;
-        window.saveManager.data.tutorialSkipped = false;
-        window.saveManager.data.completedStages = [];
-        window.saveManager.persist();
+        window.saveManager.resetProgress();
+        this.selectedChar = 'nghi';
+        if (window.allyManager) {
+          window.allyManager.selectedAllyId = 'auto';
+        }
+        if (typeof this.refreshCharSelect === 'function') this.refreshCharSelect();
+        if (typeof this.updateMenuPlayerBar === 'function') this.updateMenuPlayerBar();
+        if (typeof this.updateSettingsSummary === 'function') this.updateSettingsSummary();
       }
       startCampaignStage(1);
     });

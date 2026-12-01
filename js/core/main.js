@@ -413,14 +413,19 @@ window.addEventListener('DOMContentLoaded', () => {
         next = parentMeta ? parentMeta.next : null;
       }
       if (next && next !== cur) {
+        if (window.game) window.game._pendingEndingAfterStageClear = false;
         window.uiManager.hideStageClear();
         if (window.menuManager) {
           window.menuManager.openCharSelect(next);
         } else {
           window.game.startStage(next);
         }
+      } else if (window.game && window.game._pendingEndingAfterStageClear && typeof window.game.showEndingFlow === 'function') {
+        window.game._pendingEndingAfterStageClear = false;
+        window.uiManager.hideStageClear();
+        window.game.showEndingFlow();
       } else {
-        // Hết chuỗi màn chính -> về màn hình chính (kết thúc đã hiển thị ở màn 11)
+        // Hết chuỗi màn chính -> về màn hình chính (kết thúc đã hiển thị)
         window.uiManager.hideStageClear();
         window.game.state = 'MENU';
         window.uiManager.showTitleScreen();
@@ -432,6 +437,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (btnVictoryReplay) {
     btnVictoryReplay.addEventListener('click', () => {
       unlockAudio();
+      if (window.game) window.game._pendingEndingAfterStageClear = false;
       window.uiManager.hideStageClear();
       if (window.onlineManager && window.onlineManager.isActive) {
         window.onlineManager.requestRematch();
@@ -449,6 +455,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (btnVictoryMenu) {
     btnVictoryMenu.addEventListener('click', () => {
       unlockAudio();
+      if (window.game) window.game._pendingEndingAfterStageClear = false;
       if (window.uiManager) window.uiManager.hideStageClear();
       if (window.onlineManager && window.onlineManager.isActive) {
         window.onlineManager.leaveMatch(false);

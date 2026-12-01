@@ -71,11 +71,7 @@ class GameFlow extends window.GameCamera {
     }
 
     const proceed = () => {
-      // Màn cuối -> dòng kết thúc theo lựa chọn của người chơi (chỉ trong Chiến dịch đơn)
-      if (!isCoopOnline && stageData.finalStage) {
-        this.showEndingFlow();
-        return;
-      }
+      this._pendingEndingAfterStageClear = !isCoopOnline && !!stageData.finalStage;
       const stats = this.calculateStageStats();
       this.later(() => {
         if (window.rankingManager) {
@@ -89,6 +85,8 @@ class GameFlow extends window.GameCamera {
             perfectCounters: window.combatSystem ? (window.combatSystem.perfectCounterCount || 0) : 0,
             sideDone: window.saveManager ? window.saveManager.isMissionDone('side_' + currentStageNum) : false
           });
+        } else if (!isCoopOnline && stageData.finalStage) {
+          this.showEndingFlow();
         } else if (window.uiManager) {
           window.uiManager.showStageClear(stageData.title, stats);
         }

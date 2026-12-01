@@ -110,4 +110,99 @@ assert.ok(healed.unlockedCharacters.includes('giangmanh'), 'Sanitize phải tự
 assert.ok(healed.allyAvailability.giangmanh === true, 'Sanitize phải tự động kích hoạt ally giangmanh');
 console.log('✓ Self-Healing hồi phục mở khóa cho save cũ thành công.');
 
+// 7. Kiểm tra Bug #7: unlockCharacter chỉ trả true lần đầu mở khóa (chống spam toast khi đánh lại màn)
+{
+  const smDup = new window.SaveManager();
+  smDup.resetProgress();
+  assert.strictEqual(smDup.unlockCharacter('hoanganh'), true, 'unlockCharacter trả true ở lần mở khóa đầu tiên');
+  assert.strictEqual(smDup.unlockCharacter('hoanganh'), false, 'unlockCharacter phải trả false nếu đã mở khóa rồi');
+  const prevLen = gameFlow.toasts.length;
+  window.saveManager = smDup;
+  smDup.unlockCharacter('giangmanh'); // Đã mở sẵn từ trước
+  gameFlow.recordStageProgress(20, stage20);
+  const unlockToasts = gameFlow.toasts.slice(prevLen).filter((t) => String(t).includes('MỞ KHÓA NHÂN VẬT'));
+  assert.strictEqual(unlockToasts.length, 0, 'Chơi lại màn đã mở nhân vật không được hiện lại toast MỞ KHÓA NHÂN VẬT');
+  console.log('✓ Bug #7: unlockCharacter không lặp toast khi đánh lại màn.');
+}
+
+// 8. Kiểm tra Bug #3: Màn cuối (Màn 20) vẫn được tính điểm, lưu kỷ lục và thưởng Vàng + >= 120 Kim Cương qua RankingManager
+{
+  const mkEl = () => ({
+    classList: { add: () => {}, remove: () => {}, toggle: () => false },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    insertBefore: () => {},
+    appendChild: () => {},
+    addEventListener: () => {},
+    dataset: {},
+    textContent: '',
+    innerHTML: ''
+  });
+  global.document.createElement = mkEl;
+  global.document.getElementById = () => mkEl();
+  require('../js/ui/ranking.js');
+  const smFinal = new window.SaveManager();
+  smFinal.resetProgress();
+  window.saveManager = smFinal;
+  const goldBefore = smFinal.getGold();
+  const diaBefore = smFinal.getDiamonds();
+
+  let endingShownCount = 0;
+  let stageClearHidden = false;
+  window.uiManager = {
+    showToast: () => {},
+    showEnding: () => { endingShownCount++; },
+    hideStageClear: () => { stageClearHidden = true; },
+    showStageClear: () => {},
+    showChoice: (_d, cb) => { if (cb) cb('handover'); }
+  };
+
+  gameFlow.endingShown = false;
+  gameFlow.state = 'PLAYING';
+  gameFlow.stageElapsedTime = 60;
+  gameFlow.player = { hp: 900, maxHp: 1000 };
+  gameFlow.triggerStageVictory = window.GameFlow.prototype.triggerStageVictory;
+  gameFlow.recordStageProgress(20, stage20);
+  // Gọi trực tiếp luồng victory qua triggerStageVictory (giả lập finalStage: true)
+  const gf20 = new window.GameFlow();
+  gf20.later = (fn) => { if (typeof fn === 'function') fn(); };
+  gf20.toast = () => {};
+  gf20.calculateStageStats = () => ({ timeStr: '01:00', hits: 55, dodges: 4, maxCombo: 14, rank: 'SÁT THẦN (S)' });
+  gf20.state = 'PLAYING';
+  gf20.stageElapsedTime = 60;
+  gf20.player = { hp: 950, maxHp: 1000 };
+  gf20.triggerStageVictory();
+
+  assert.ok(smFinal.data.stageBestRecords && smFinal.data.stageBestRecords[20], 'Màn 20 phải ghi kỷ lục stageBestRecords[20]');
+  assert.ok(smFinal.getGold() > goldBefore, 'Màn 20 phải cộng Vàng cho người chơi');
+  assert.ok((smFinal.getDiamonds() - diaBefore) >= 120, 'Màn 20 phải thưởng tối thiểu +120 Kim Cương như mô tả');
+  assert.strictEqual(gf20._pendingEndingAfterStageClear, true, 'Sau khi hiện bảng thưởng Màn 20 phải chờ chuyển sang Ending');
+  gf20._pendingEndingAfterStageClear = false;
+  gf20.showEndingFlow();
+  assert.strictEqual(endingShownCount, 1, 'Ending vẫn hiển thị sau màn thưởng');
+  console.log('✓ Bug #3: Màn cuối (Màn 20) ghi nhận kỷ lục, thưởng Vàng + 120+ Kim Cương và vẫn dẫn vào Ending.');
+}
+
+// 9. Kiểm tra Bug #4: Nút "HÀNH TRÌNH MỚI" (#btn-newgame-confirm) reset toàn diện tiến trình (vàng, nhân vật, endings, shop)
+{
+  const menuSrc = fs.readFileSync(require('path').resolve(__dirname, '../js/ui/menu/menuBase.js'), 'utf8');
+  assert.ok(
+    menuSrc.includes('window.saveManager.resetProgress()') && menuSrc.indexOf('btn-newgame-confirm') < menuSrc.indexOf('window.saveManager.resetProgress()'),
+    'btn-newgame-confirm phải gọi saveManager.resetProgress() thay vì reset nửa vời'
+  );
+  const smReset = new window.SaveManager();
+  smReset.unlockCharacter('vananh');
+  smReset.addGold(5000);
+  smReset.addDiamonds(200);
+  smReset.unlockEnding('huyetchien');
+  smReset.data.shopPurchases.push('vananh');
+  smReset.resetProgress();
+  assert.deepStrictEqual(smReset.data.unlockedCharacters, ['nghi'], 'resetProgress phải khóa lại nhân vật trừ Nghị');
+  assert.strictEqual(smReset.getGold(), 600, 'resetProgress phải đưa Vàng về mặc định 600');
+  assert.strictEqual(smReset.getDiamonds(), 25, 'resetProgress phải đưa Kim Cương về mặc định 25');
+  assert.strictEqual(smReset.data.endings.length, 0, 'resetProgress phải xóa endings');
+  assert.strictEqual(smReset.data.shopPurchases.length, 0, 'resetProgress phải xóa shopPurchases');
+  console.log('✓ Bug #4: Chơi mới / resetProgress đặt lại toàn diện nhân vật, tiền tệ và tiến trình.');
+}
+
 console.log('--- TOÀN BỘ CÁC KIỂM TRA MỞ KHÓA NGÔ GIANG MẠNH ĐỀU ĐẠT CHUẨN! ---');

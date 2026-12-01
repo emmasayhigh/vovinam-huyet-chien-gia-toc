@@ -176,8 +176,9 @@ class RankingManager {
 
     const rankGoldBonus = { S: 250, A: 150, B: 80, C: 40, D: 20 }[rank] || 40;
     const rankDiamondBonus = { S: 15, A: 10, B: 5, C: 2, D: 1 }[rank] || 2;
+    const baseDiamondReward = (Number(stageId) === 20 || (meta && Number(meta.id) === 20)) ? 120 : 12;
     const goldReward = 350 + (Math.max(1, Number(stageId) || 1) * 35) + rankGoldBonus + (sideDone ? 120 : 0);
-    const diamondReward = 12 + rankDiamondBonus + (sideDone ? 8 : 0);
+    const diamondReward = baseDiamondReward + rankDiamondBonus + (sideDone ? 8 : 0);
 
     rewards.push({
       type: 'currency',
@@ -412,6 +413,13 @@ class RankingManager {
       toggleBtn.addEventListener('click', () => {
         formulaBox.classList.toggle('hidden');
       });
+    }
+
+    const nextBtn = modal.querySelector('#btn-next-stage') || document.getElementById('btn-next-stage');
+    if (nextBtn) {
+      if (!nextBtn.dataset) nextBtn.dataset = {};
+      if (!nextBtn.dataset.defaultLabel) nextBtn.dataset.defaultLabel = nextBtn.textContent || 'MÀN TIẾP THEO';
+      nextBtn.textContent = (Number(res.stageId) === 20) ? 'XEM KẾT THÚC ➔' : nextBtn.dataset.defaultLabel;
     }
 
     modal.classList.remove('hidden');

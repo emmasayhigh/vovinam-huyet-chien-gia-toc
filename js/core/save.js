@@ -425,7 +425,7 @@ class SaveManager {
       changed = true;
     }
     if (changed) this.persist();
-    return true;
+    return changed;
   }
 
   isAllyUnlocked(id) {
@@ -454,7 +454,7 @@ class SaveManager {
       changed = true;
     }
     if (changed) this.persist();
-    return true;
+    return changed;
   }
 
   recordChoice(key, value) {

@@ -1,0 +1,31 @@
+{
+  "taskId": "TASK-050",
+  "title": "Fix Final Stage 20 Ranking & Diamond Rewards (#3), New Game Full Reset via saveManager.resetProgress (#4), and unlockCharacter() Changed Return (#7)",
+  "allowedFiles": [
+    "arness/reports/latest-test-run.json",
+    "harness/reports/latest-test-run.json",
+    "index.html",
+    "ndex.html",
+    "js/core/gameFlow.js",
+    "s/core/gameFlow.js",
+    "js/core/main.js",
+    "s/core/main.js",
+    "js/core/save.js",
+    "s/core/save.js",
+    "js/ui/menu/menuBase.js",
+    "s/ui/menu/menuBase.js",
+    "js/ui/ranking.js",
+    "s/ui/ranking.js",
+    "tasks/TASK-050.json",
+    "asks/TASK-050.json",
+    "tests/test_giangmanh_unlock.js",
+    "ests/test_giangmanh_unlock.js"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 45,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "node harness/run-tests.js"
+  ]
+}

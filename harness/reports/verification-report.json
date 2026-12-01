@@ -1,11 +1,11 @@
 {
-  "taskId": "TASK-049",
-  "taskTitle": "Fix Cloud Save Loss on refreshSession (#1), Optimistic Concurrency Guard on /api/auth/save (#2), and Strict Character Whitelist in Save Sanitizer (#8)",
-  "generatedAt": "2026-12-01T14:02:29.953Z",
+  "taskId": "TASK-050",
+  "taskTitle": "Fix Final Stage 20 Ranking & Diamond Rewards (#3), New Game Full Reset via saveManager.resetProgress (#4), and unlockCharacter() Changed Return (#7)",
+  "generatedAt": "2026-12-01T14:08:19.350Z",
   "classification": "PASS",
   "summary": {
     "filesAddedCount": 1,
-    "filesModifiedCount": 5,
+    "filesModifiedCount": 7,
     "filesDeletedCount": 0,
     "testsExecuted": 28,
     "testsPassed": 28,
@@ -13,14 +13,16 @@
   },
   "scope": {
     "filesAdded": [
-      "tasks/TASK-049.json"
+      "tasks/TASK-050.json"
     ],
     "filesModified": [
-      "arness/reports/latest-test-run.json",
-      "js/core/account.js",
+      "ndex.html",
+      "js/core/gameFlow.js",
+      "js/core/main.js",
       "js/core/save.js",
-      "server.js",
-      "tests/test_skin_registry_and_cloud_auth.js"
+      "js/ui/menu/menuBase.js",
+      "js/ui/ranking.js",
+      "tests/test_giangmanh_unlock.js"
     ],
     "filesDeleted": []
   },
