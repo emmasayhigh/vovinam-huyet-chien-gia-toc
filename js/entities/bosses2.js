@@ -103,7 +103,7 @@ class BossDungHai extends BaseEnemy {
     this.tauntLines = [
       'Anh vẫn nghĩ Hứa Vũ Đại nói thật à?',
       'Người sửa hồ sơ không phải tôi.',
-      'Mộc Đăng ký quyết định khai trừ tôi... đọc lại đi.',
+      'Đàn Em Họ Phó truyền lệnh khai trừ tôi... đọc lại đi.',
       'Trung thành với kẻ nói dối — đó là kỹ năng hay thói quen?'
     ];
     this.maxPoise = 150;
@@ -130,7 +130,7 @@ class BossDungHai extends BaseEnemy {
     if (window.game && window.game.playInlineDialogue) {
       window.game.playInlineDialogue([
         { speaker: 'PHÓ DUNG HẢI', role: 'KẺ BỊ KHAI TRỪ', avatar: 'dunghai',
-          text: 'Hai mươi năm trước, chính cha của Mộc Đăng tạo ra hồ sơ này... và cha tôi ký tên xóa nó.' },
+          text: 'Hai mươi năm trước, chính người của họ Phó tạo ra hồ sơ này... và cha tôi ký tên xóa nó.' },
         { speaker: 'PHÓ DUNG HẢI', role: 'KẺ BỊ KHAI TRỪ', avatar: 'dunghai',
           text: 'Tôi không bán đứng ai, Nghị. Tôi chỉ là kẻ duy nhất còn giữ bản gốc — nên họ biến tôi thành phản trắc.' },
         { speaker: 'NGÔ NHẤT NGHỊ', role: 'SÁT THẦN VIỆT VÕ ĐẠO', avatar: 'nghi',
@@ -774,6 +774,21 @@ class BossVinhTam extends BaseEnemy {
   }
 }
 
+class BossVinhTamRevenge extends BossVinhTam {
+  constructor(x, y) {
+    super(x, y);
+    this.characterId = 'vinhtam';
+    this.equippedSkin = 'vovinam';
+    this.hp = this.maxHp = 4500;
+    this.poise = this.maxPoise = 175;
+    this.speed = 190;
+    this.tauntLines = [
+      'Lần này ngươi không phá được thế thủ của ta.',
+      'Đại Điện mất rồi. Món nợ vẫn còn.'
+    ];
+  }
+}
+
 // ============================================================================
 // NGÔ GIANG MẠNH — Đọc thói quen, trừng phạt combo lặp, né ngang + áp sát
 // ============================================================================
@@ -934,4 +949,5 @@ window.BossDungHai = BossDungHai;
 window.BossHoangAnh = BossHoangAnh;
 window.BossDinhAn = BossDinhAn;
 window.BossVinhTam = BossVinhTam;
+window.BossVinhTamRevenge = BossVinhTamRevenge;
 window.BossGiangManh = BossGiangManh;

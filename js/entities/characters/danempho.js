@@ -1,15 +1,15 @@
 /**
- * NHÂN VẬT HỖ TRỢ: PHÓ MỘC ĐĂNG
- * js/entities/characters/mocdang.js
+ * NHÂN VẬT HỖ TRỢ: ĐÀN EM HỌ PHÓ
+ * js/entities/characters/danempho.js
  * Chứa toàn bộ: Hồ sơ, Ngoại hình & Kỹ năng Đồng minh Chi viện (EMP Drone).
  */
 
 (function () {
   window.CharacterRegistry.register({
-    id: 'mocdang',
+    id: 'danempho',
 
     appearance: {
-      styleKey: 'npc_mocdang',
+      styleKey: 'npc_danempho',
       style: {
         scale: 1.3,
         skin: '#edd0b7',
@@ -27,16 +27,16 @@
     },
 
     dossier: {
-      id: 'mocdang',
-      name: 'Phó Mộc Đăng',
+      id: 'danempho',
+      name: 'Đàn Em Họ Phó',
       title: 'THIÊN TÀI CÔNG NGHỆ',
       faction: 'pho',
-      styleType: 'npc_mocdang',
-      portrait: 'npc_mocdang',
+      styleType: 'npc_danempho',
+      portrait: 'npc_danempho',
       playable: false,
-      role: 'Người đứng đầu Phó gia — hỗ trợ chiến trường thay vì chiến đấu.',
+      role: 'Đàn em cốt cán đặc trách tình báo của họ Phó — hỗ trợ chiến trường thay vì chiến đấu.',
       motive: 'Giữ hệ thống giám sát của họ Phó hoạt động, và đảm bảo hồ sơ không rơi vào tay kẻ không đủ năng lực sử dụng nó.',
-      bio: 'Mộc Đăng không cần là võ sĩ giỏi nhất game. Hắn cung cấp thông tin chiến trường, mở khóa khu vực, phân tích điểm yếu boss và thay đổi điều kiện nhiệm vụ — xuất hiện đúng lúc, nói đúng điều cần nói, rồi biến mất.',
+      bio: 'Đàn Em Họ Phó không cần là võ sĩ giỏi nhất game. Hắn cung cấp thông tin chiến trường, mở khóa khu vực, phân tích điểm yếu boss và thay đổi điều kiện nhiệm vụ — xuất hiện đúng lúc, nói đúng điều cần nói, rồi biến mất.',
       fightingStyle: 'Không chiến đấu trực tiếp. Thử thách của hắn (nếu có) sẽ là chiến thuật, không phải là bản sao của Nghị.',
       strengths: 'Phân tích điểm yếu boss, cung cấp intel, mở cửa khu vực, hồi phục giữa màn.',
       weaknesses: 'Không thể tự vệ; mọi hỗ trợ của hắn đều cần người chơi sống đủ lâu để nhận.',
@@ -49,7 +49,7 @@
       stats: { power: 1, speed: 2, defense: 1, technique: 5, range: 5 },
       relations: [
         { who: 'Phó Đặng Hoàng Anh', rel: 'Cùng họ, khác cách nhìn' },
-        { who: 'Phó Dung Hải', rel: 'Kẻ đã ký quyết định khai trừ' },
+        { who: 'Phó Dung Hải', rel: 'Người thừa hành lệnh khai trừ của họ Phó' },
         { who: 'Ngô Giang Mạnh', rel: 'Kẻ thù không đội trời chung' }
       ],
       events: ['Xuất hiện ở Màn 7, 9, 10 như sự kiện hỗ trợ giữa màn'],
@@ -60,13 +60,13 @@
 
     ally: {
       profile: {
-        id: 'mocdang',
-        name: 'Phó Mộc Đăng',
+        id: 'danempho',
+        name: 'Đàn Em Họ Phó',
         title: 'Kiến Trúc Sư Thần Số',
         icon: '💻',
         role: 'Khống Chế & Tê Liệt',
         roleColor: '#00d2ff',
-        styleType: 'npc_mocdang',
+        styleType: 'npc_danempho',
         speed: 180,
         dmg: 68,
         hp: 1100,

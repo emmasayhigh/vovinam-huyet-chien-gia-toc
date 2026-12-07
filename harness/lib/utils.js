@@ -77,9 +77,10 @@ function findChromiumExecutable() {
 /**
  * Safely runs a Git command and returns output.
  */
-function git(args, cwd = process.cwd()) {
+function git(args, cwd = process.cwd(), raw = false) {
   try {
-    return execSync(`git ${args}`, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    const output = execSync(`git ${args}`, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    return raw ? output : output.trim();
   } catch (err) {
     return null;
   }

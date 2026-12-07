@@ -1,0 +1,236 @@
+.banner-roll-dialog[open] {
+  --roll-color: #e64156;
+  --roll-light: #ffe5c5;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: clamp(12px, 3vh, 34px) max(16px, env(safe-area-inset-left));
+  overflow: hidden;
+  border: 0;
+  isolation: isolate;
+  background: #08070e;
+  color: #fff1dc;
+}
+
+.banner-roll-dialog::backdrop { background: #07060b; }
+.banner-roll-dialog::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: radial-gradient(ellipse at center, transparent, #050409 80%),
+    linear-gradient(#08070ed9, #08070ed9),
+    url('../assets/images/cards/event_ma_quy_dan_gian_ky.png') center / cover;
+}
+
+.banner-roll-camera, .banner-roll-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.banner-roll-camera { z-index: -1; }
+.banner-roll-dialog[data-phase="reveal"] .banner-roll-camera { opacity: 0; transition: opacity .38s ease; }
+.banner-roll-title {
+  z-index: 1;
+  margin: 0;
+  color: #ffdc9a;
+  font: 700 clamp(17px, 2.7vw, 29px)/1.1 Georgia, serif;
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px #000;
+}
+
+.banner-roll-reveal {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  width: min(760px, 100%);
+  min-height: 0;
+  isolation: isolate;
+}
+
+.banner-roll-reveal[hidden], .banner-roll-icon[hidden] { display: none; }
+.banner-roll-reveal::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--roll-color) 32%, transparent), transparent);
+  animation: banner-roll-halo .85s ease-out both;
+}
+
+.banner-roll-prize {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  text-align: center;
+  animation: banner-roll-arrive .55s cubic-bezier(.18,.7,.2,1) both;
+}
+
+.banner-roll-icon {
+  display: grid;
+  width: clamp(56px, 18vh, 116px);
+  aspect-ratio: 1;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 1px solid var(--roll-light);
+  border-radius: 50%;
+  background: #17111b;
+  color: var(--roll-light);
+  font-size: clamp(28px, 9vh, 52px);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--roll-color) 50%, transparent), inset 0 0 18px #000a;
+}
+
+.banner-roll-image {
+  display: block;
+  width: auto;
+  height: min(55vh, 430px);
+  max-width: 100%;
+  object-fit: contain;
+  border: 1px solid #e4ac79;
+  border-radius: 3px;
+  box-shadow: 0 0 25px #f73a504d, 0 10px 26px #0009;
+}
+
+.banner-roll-label {
+  color: var(--roll-light);
+  font: 700 clamp(10px, 1.7vw, 14px)/1.1 system-ui, sans-serif;
+  letter-spacing: .2em;
+}
+
+.banner-roll-name {
+  color: #fff2dc;
+  font: 750 clamp(20px, 4.8vw, 46px)/1.15 'Segoe UI', system-ui, sans-serif;
+  text-shadow: 0 2px 8px #000;
+}
+
+.banner-roll-action {
+  z-index: 1;
+  grid-row: 3;
+  min-width: 112px;
+  border-color: #b98c61;
+  border-radius: 4px;
+  background: #3b2226;
+  color: #ffe9c7;
+}
+
+.banner-roll-gate { display: none; }
+.banner-roll-dialog[data-rarity="mythic"] .banner-roll-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.banner-roll-gate::before, .banner-roll-gate::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  content: '';
+  border-inline: 1px solid #e99a6f;
+  background: repeating-linear-gradient(90deg, #210d15 0 17%, #17090f 18% 20%, #350d1d 21% 23%);
+  box-shadow: inset 0 0 32px #000c, 0 0 14px #f8595a8c;
+  animation: banner-roll-open .74s cubic-bezier(.65,0,.36,1) both;
+}
+
+.banner-roll-gate::before { left: 0; --roll-door: -105%; }
+.banner-roll-gate::after { right: 0; --roll-door: 105%; }
+.banner-roll-dialog[data-rarity="mythic"] .banner-roll-prize { animation-delay: .22s; }
+
+@keyframes banner-roll-open { to { transform: translateX(var(--roll-door)); opacity: .2; } }
+@keyframes banner-roll-arrive {
+  from { transform: translateY(10px) scale(.91); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes banner-roll-halo { from { opacity: 0; transform: scale(.7); } }
+
+@media (max-height: 400px) {
+  .banner-roll-dialog[open] { gap: 4px; padding-block: 8px; }
+  .banner-roll-prize { gap: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-roll-dialog *, .banner-roll-dialog *::before, .banner-roll-dialog *::after { animation: none !important; transition: none !important; }
+  .banner-roll-dialog[data-rarity="mythic"] .banner-roll-gate { display: none; }
+}
+
+/* Lưới tổng kết Quay x10 Gacha */
+.brm-reveal-wrap {
+  width: min(880px, 100%) !important;
+  gap: 10px;
+}
+
+.brm-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.brm-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 6px;
+  background: rgba(16, 13, 24, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  text-align: center;
+  animation: banner-roll-arrive .35s cubic-bezier(.18,.7,.2,1) both;
+  animation-delay: calc(var(--slot-idx, 0) * 45ms);
+}
+
+.brm-slot.rarity-rare { border-color: #38bdf8; box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.16); }
+.brm-slot.rarity-epic { border-color: #c084fc; box-shadow: inset 0 0 14px rgba(192, 132, 252, 0.24); }
+.brm-slot.rarity-mythic {
+  border-color: #fbbf24;
+  background: linear-gradient(160deg, rgba(127, 29, 29, 0.55), rgba(16, 13, 24, 0.95));
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35), inset 0 0 14px rgba(245, 158, 11, 0.22);
+}
+
+.brm-slot-ico { font-size: clamp(20px, 3.6vh, 30px); line-height: 1; }
+.brm-slot-img { width: 48px; height: 60px; object-fit: contain; border-radius: 4px; border: 1px solid #fbbf24; }
+.brm-slot-name { font-size: 11px; font-weight: 800; color: #fff1dc; line-height: 1.2; }
+.brm-slot-tag { font-size: 8.5px; font-weight: 900; letter-spacing: 0.6px; color: #94a3b8; }
+.brm-slot.rarity-rare .brm-slot-tag { color: #38bdf8; }
+.brm-slot.rarity-epic .brm-slot-tag { color: #e879f9; }
+.brm-slot.rarity-mythic .brm-slot-tag { color: #fde047; }
+
+.brm-summary-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (max-height: 430px) {
+  .brm-grid { gap: 5px; }
+  .brm-slot { padding: 5px 4px; gap: 2px; }
+  .brm-slot-name { font-size: 9.5px; }
+  .brm-slot-img { width: 34px; height: 42px; }
+}

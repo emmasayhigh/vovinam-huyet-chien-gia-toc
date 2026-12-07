@@ -89,9 +89,9 @@
       styleType: 'boss_giangmanh',
       portrait: 'boss_giangmanh',
       playable: true,
-      role: 'Chủ gia tộc họ Ngô, kẻ thù của họ Phó, bước ra khỏi bóng tối ở Hồi V.',
-      motive: 'Mối thù sâu sắc với Phó Mộc Đăng và sự nghi ngờ tuyệt đối với tất cả — kể cả Nghị.',
-      bio: 'Giang Mạnh không cần thuyết phục ai. Hắn quan sát, ghi nhớ thói quen chiến đấu của đối thủ và trừng phạt sự lặp lại. Hắn không phải phản diện cuối cùng: nếu Nghị đưa ra lựa chọn đúng, hắn trở thành đồng minh bất đắc dĩ.',
+      role: 'Chủ gia tộc Họ Ngô Tô Châu — Kình địch sinh tử của Đàn Em Họ Phó từ đêm Đoạn Nghĩa Đài.',
+      motive: 'Rửa mối nhục đêm tiệc hồ Kim Kê khi Đàn Em Họ Phó buông lời xấc xược đòi quan hệ thân xác với vị hôn thê Hạ Thanh Lam; dốc toàn lực kéo sập đế chế họ Phó.',
+      bio: 'Từng là huynh đệ kết bái vào sinh ra tử cùng Đàn Em Họ Phó thời lập nghiệp, nhưng tình nghĩa vỡ nát khi Đàn Em Họ Phó liên tục ve vãn thanh mai trúc mã Hạ Thanh Lam và buột miệng thốt lời nhục mạ tại hồ Kim Kê. Trên Đoạn Nghĩa Đài đêm mưa bão, Giang Mạnh đập vỡ ly rượu, bẻ gãy đoản kiếm thề đoạn tuyệt nghĩa huynh đệ. Dù thù họ Phó sâu thấu xương, hắn vẫn giữ khí phách quý tộc — lạnh lùng từ chối bắt tay với lũ cặn bã Triệu gia.',
       fightingStyle: 'Đòn chính xác, di chuyển tiết kiệm, phản công mạnh khi người chơi lặp lại một combo, né ngang và áp sát bất ngờ.',
       strengths: 'Đọc thói quen (không đọc đầu vào tương lai), trừng phạt combo lặp, phản công chính xác, dodge ngang có cooldown.',
       weaknesses: 'Ít hành động thừa nghĩa là mỗi sai lầm của hắn đều đáng giá — hắn không có lượng HP vô nghĩa.',
@@ -105,13 +105,14 @@
       ultimate: null,
       stats: { power: 4, speed: 4, defense: 3, technique: 5, range: 2 },
       relations: [
-        { who: 'Ngô Nhất Nghị', rel: 'Cùng họ — nhưng Giang Mạnh không tin hắn' },
-        { who: 'Phó Mộc Đăng', rel: 'Kẻ thù không đội trời chung' },
-        { who: 'Phó Đặng Hoàng Anh', rel: 'Có thể thành đồng minh bất đắc dĩ' }
+        { who: 'Đàn Em Họ Phó', rel: 'Cựu tri kỷ thành tử thù từ vết nhơ cuộc rượu hồ Kim Kê và lời thề Đoạn Nghĩa Đài' },
+        { who: 'Ngô Đào Tử', rel: 'Họ hàng xa thạo Thái Cực Điếu Pháp từng bắt nạt Đàn Em Họ Phó thuở nhỏ' },
+        { who: 'Triệu Vinh Tâm', rel: 'Bị Giang Mạnh khinh miệt và tự tay bán tháo trái phiếu Triệu gia trên sông Hoàng Phố' },
+        { who: 'Ngô Nhất Nghị', rel: 'Cùng họ Ngô nhưng giữ khoảng cách dè chừng' }
       ],
       events: [
-        'Hồi V: Đoạn Nghĩa Đài — trận chiến cuối của tuyến truyện',
-        'Quyết định của người chơi quyết định hắn là thù hay bạn'
+        'Hồi II: Đoạn Nghĩa Đài Tô Châu — Bẻ gãy đoản kiếm đoạn tuyệt tình huynh đệ với Đàn Em Họ Phó',
+        'Hồi VIII: Xuất hiện trên du thuyền sông Hoàng Phố, từ chối hợp lực cùng Triệu Vinh Tâm và tự tay kết liễu tài chính Triệu gia'
       ],
       unlock: { type: 'stage', stage: 11, text: 'Hoàn thành Hồi V (Màn 11 — Đoạn Nghĩa Đài)' }
     },
@@ -129,7 +130,7 @@
       color: '#38bdf8',
       image: 'assets/images/characters/char_giangmanh.png',
       vovinamImage: 'assets/images/characters/char_giangmanh_vovinam.png',
-      bio: 'Chủ nhân bí ẩn của bóng tối họ Ngô. Ít di chuyển, không động tác thừa, nắm rõ từng thói quen của đối thủ để tung ra đòn phản công trừng phạt chí mạng.',
+      bio: 'Gia chủ Họ Ngô Tô Châu, khoác vest xám thủ công và đồng hồ bạch kim. Từng là tri kỷ vào sinh ra tử của Đàn Em Họ Phó trước đêm Đoạn Nghĩa Đài vì mối nhục Hạ Thanh Lam. Ra đòn chuẩn xác không động tác thừa, đọc thói quen đối thủ để phản công chí mạng.',
       stats: { power: 90, speed: 85, defense: 75, technique: 100 },
       skills: [
         { key: 'J / K', icon: '🗡️', name: 'Nhất Kiếm Tuyệt Sát', desc: 'Đòn kiếm chuẩn xác, không động tác thừa, trừng phạt sơ hở.' },
@@ -145,7 +146,7 @@
         { icon: '🧊', name: 'Băng Thân Tuyệt Ảnh', type: 'BỊ ĐỘNG', desc: 'Né đòn hồi 10 thể lực; tạo luồng sương băng làm chậm kẻ địch 25%.' }
       ],
       mechanic: 'Trừng phạt combo lặp — Né ngang tiếp cận — Đòn chém chuẩn xác.',
-      quote: '“Thói quen của ngươi chính là nhược điểm chí tử.”'
+      quote: '“Tình Đoạn Nghĩa Tuyệt, Kiếm Định Càn Khôn — Ta không bao giờ chung xuồng với lũ cặn bã!”'
     },
 
     // =========================================================================

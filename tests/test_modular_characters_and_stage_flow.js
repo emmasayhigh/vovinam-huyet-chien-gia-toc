@@ -81,11 +81,11 @@ function check(cond, msg) {
   console.log('✅ PASSED:', msg);
 }
 
-console.log('--- TEST 1: KIẾN TRÚC PHÂN TÁCH 16 FILE NHÂN VẬT ĐỘC LẬP ---');
+console.log('--- TEST 1: KIẾN TRÚC PHÂN TÁCH 18 FILE NHÂN VẬT ĐỘC LẬP ---');
 const expectedChars = [
   'nghi', 'bichlam', 'huavudai', 'dinhan', 'hoanganh', 'dunghai', 'giangmanh',
-  'mocdang', 'haclang', 'thietquyen', 'huyetanh', 'longvuong', 'vinhtam',
-  'vananh', 'tiendang', 'thienkhanh'
+  'danempho', 'haclang', 'thietquyen', 'huyetanh', 'longvuong', 'vinhtam',
+  'vananh', 'tiendang', 'thienkhanh', 'danhthuan', 'daotu'
 ];
 for (const id of expectedChars) {
   const filePath = path.join(__dirname, '..', 'js', 'entities', 'characters', `${id}.js`);
@@ -97,7 +97,13 @@ for (const id of expectedChars) {
   check(!!window.STYLE_DEFS[styleKey], `window.STYLE_DEFS['${styleKey}'] được xuất từ module ${id}`);
 }
 check(window.CharacterRegistry.get('trieu_vinhtam')?.id === 'vinhtam', 'Alias trieu_vinhtam trỏ chính xác về module vinhtam');
-check(window.CHAR_SLOTS.filter(s => s.id !== 'coming_soon' && !s.isLocked).length === 10, 'CHAR_SLOTS xuất đúng 10 võ sĩ điều khiển được theo uiSlotOrder (bao gồm Phó Văn Anh, Phó Tiến Đăng & Châu Ngọc Thiên Khánh)');
+check(window.CHAR_SLOTS.filter(s => s.id !== 'coming_soon' && !s.isLocked).length === 13, 'CHAR_SLOTS xuất đúng 13 võ sĩ điều khiển được');
+const vinhTamSlot = window.CHAR_SLOTS.find(s => s.id === 'vinhtam');
+check(vinhTamSlot && fs.existsSync(path.join(__dirname, '..', vinhTamSlot.image)), 'Thẻ Triệu Vinh Tâm dùng chân dung có trên đĩa');
+const vinhTamSkin = window.SkinRegistry.getSkin(vinhTamSlot, 'vovinam');
+check(vinhTamSkin.image !== vinhTamSlot.image && fs.existsSync(path.join(__dirname, '..', vinhTamSkin.image)),
+  'Tủ trang phục Triệu Vinh Tâm dùng chân dung võ phục Vovinam riêng');
+check(window.TRAINING_CHARACTERS.some(char => char.id === 'vinhtam'), 'Triệu Vinh Tâm có trong danh sách Võ Đường');
 check(Object.keys(window.ALLY_PROFILES).length === 8, 'ALLY_PROFILES xuất đúng 8 đồng minh hỗ trợ từ các file nhân vật');
 const tkSlot = window.CHAR_SLOTS.find(s => s.id === 'thienkhanh');
 check(tkSlot && tkSlot.shopUnlock === true && tkSlot.shopCurrency === 'gold' && tkSlot.shopPrice === 12000, 'Châu Ngọc Thiên Khánh mở bán độc quyền 12.000 Vàng trong Khu Chiêu Mộ Võ Sĩ');
@@ -170,7 +176,16 @@ check(window.saveManager.data.currentStage === 6, `Hoàn thành Màn 4 chuyển 
 window.saveManager.completeStage(5);
 check(window.saveManager.data.currentStage === 6, `Hoàn thành Màn phụ 5 KHÔNG làm tụt hoặc lệch currentStage=6 (thực tế: ${window.saveManager.data.currentStage})`);
 window.saveManager.completeStage(20);
-check(window.saveManager.data.currentStage === 20, `Hoàn thành Màn cuối 20 giữ currentStage=20, không vọt lên 21 (thực tế: ${window.saveManager.data.currentStage})`);
+check(window.saveManager.data.currentStage === 21, 'Hoàn thành Màn 20 đặt mốc chiến dịch ở Màn 21');
+check(!window.saveManager.isStageUnlocked(21), 'Màn 21 vẫn yêu cầu hoàn thành đủ chuỗi màn chính');
+const oldVinhTamSave = { currentStage: 20, completedStages: [17, 20], bossesDefeated: ['vinhtam'] };
+const migratedVinhTamSave = window.saveManager.sanitize(oldVinhTamSave);
+check(migratedVinhTamSave.currentStage === 21 && !migratedVinhTamSave.unlockedCharacters.includes('vinhtam'),
+  'Save cũ chuyển tới Hồi VI mà không cấp nhân vật chỉ vì đã thắng trận Đại Điện');
+check(window.saveManager.sanitize({ ...oldVinhTamSave, unlockedCharacters: ['vinhtam'] }).unlockedCharacters.includes('vinhtam'),
+  'Save cũ đã sở hữu Triệu Vinh Tâm vẫn giữ quyền sử dụng nhân vật');
+check(window.saveManager.sanitize({ completedStages: [21] }).unlockedCharacters.includes('vinhtam'),
+  'Nạp lại save hoàn thành Màn 21 khôi phục quyền sử dụng Triệu Vinh Tâm');
 check(!('nghi' in window.saveManager.data.allyAvailability), 'Ngô Nhất Nghị không bị chèn nhầm vào danh sách allyAvailability');
 
 const s1 = window.STAGE_DEFINITIONS[1], s2 = window.STAGE_DEFINITIONS[2], s3 = window.STAGE_DEFINITIONS[3], s4 = window.STAGE_DEFINITIONS[4];
@@ -219,7 +234,7 @@ const st19 = window.STAGE_DEFINITIONS[19];
 check(st2.timeLimit === 95 && window.STAGE_DEFINITIONS[12].timeLimit === 85, 'Màn 2 và Màn 12 có đồng hồ đếm ngược nhiệm vụ khẩn (95s / 85s)');
 check(st7.storyAlly === 'bichlam' && window.STAGE_DEFINITIONS[15].storyAlly === 'hoanganh' && window.STAGE_DEFINITIONS[18].storyAlly === 'tiendang', 'Các màn trọng điểm gắn đồng minh cốt truyện tự động xuất chiến');
 check(st19.hazardMode === 'fire_talismans' && st19.timeLimit === 105, 'Màn 19 kích hoạt cơ chế Đàn Tràng Bùa Hỏa Ngục + giới hạn 105s');
-check(Array.isArray(window.STAGE_DEFINITIONS[11].waves[1].dialogue) && window.STAGE_DEFINITIONS[11].waves[1].dialogue.length > 0, 'Màn 11 có thoại giữa trận (file ghi âm Phó Mộc Đăng)');
+check(Array.isArray(window.STAGE_DEFINITIONS[11].waves[1].dialogue) && window.STAGE_DEFINITIONS[11].waves[1].dialogue.length > 0, 'Màn 11 có thoại giữa trận (file ghi âm Đàn Em Họ Phó)');
 
 game.startStage(2);
 check(game.stageTimeLimit === 95, `Vào Màn 2 khởi tạo stageTimeLimit=95 (thực tế: ${game.stageTimeLimit})`);
@@ -287,12 +302,17 @@ game.startStage(4);
 check(game.player.charId === 'nghi' && game.player.incomingDamageMul === 1.0, 'Đổi sang Ngô Nhất Nghị reset incomingDamageMul về 1.0');
 check(game.player._summonedFiends.length === 0 && window.effectManager.skillProps.filter((sp) => sp && sp.kind === 'taoist_fiend').length === 0, 'Vào màn chơi mới không mang theo tàn dư Tiểu Quỷ từ Võ Đường/màn trước');
 
-// Kiểm chứng tất cả 20 màn chiến dịch (M1-M20) đều chuyển sang STAGE_CLEAR hoặc CHOICE sau khi dọn sạch địch (không kẹt PLAYING)
-console.log('\n--- TEST 9: RÀ SOÁT 20 MÀN CHIẾN DỊCH (KHÔNG KẸT SAU KHI DỌN ĐỊCH) ---');
+window.trainingManager.startTraining('free', 0, 'vinhtam');
+check(game.state === 'TRAINING' && game.player.charId === 'vinhtam' && !window.saveManager.isCharacterUnlocked('vinhtam'),
+  'Có thể vào Võ Đường với Vinh Tâm trước khi mở khóa chiến dịch');
+window.trainingManager.quitTraining();
+
+// Kiểm chứng tất cả màn chiến dịch có thể hoàn thành sau khi dọn sạch địch.
+console.log('\n--- TEST 9: RÀ SOÁT 21 MÀN CHIẾN DỊCH ---');
 const origLaterFn = game.later;
 game.later = (fn) => { fn(); return 1; };
-let clearedAll20 = true;
-for (let stId = 1; stId <= 20; stId++) {
+let clearedAllStages = true;
+for (let stId = 1; stId <= 21; stId++) {
   game.startStage(stId);
   if (game.state === 'CUTSCENE' && window.stageManager) window.stageManager.skipDialogue();
   let guardSteps = 0;
@@ -312,12 +332,22 @@ for (let stId = 1; stId <= 20; stId++) {
     game.updatePlaying(0.1);
   }
   if (game.state !== 'STAGE_CLEAR' && game.state !== 'CHOICE') {
-    clearedAll20 = false;
+    clearedAllStages = false;
     console.error(`Màn M${stId} bị kẹt ở trạng thái ${game.state}!`);
+  }
+  if (stId === 17) check(!window.saveManager.isCharacterUnlocked('vinhtam'), 'Thắng Đại Điện không mở khóa Vinh Tâm');
+  if (stId === 20) {
+    check(window.saveManager.isStageUnlocked(21), 'Thắng Màn 20 mở Hồi VI');
+    check(game._pendingEndingAfterStageClear, 'Màn 20 vẫn dẫn vào kết thúc cốt truyện');
+  }
+  if (stId === 21) {
+    check(game.currentBoss instanceof window.BossVinhTamRevenge, 'Màn 21 có Vinh Tâm tái đấu');
+    check(window.saveManager.isCharacterUnlocked('vinhtam'), 'Thắng trận tái đấu mở khóa Vinh Tâm');
+    check(!game._pendingEndingAfterStageClear, 'Màn 21 có bảng kết quả riêng, không lặp lại kết thúc Màn 20');
   }
 }
 game.later = origLaterFn;
-check(clearedAll20, 'Toàn bộ 20 màn (M1-M20) đều kết thúc màn sạch sẽ sau khi tiêu diệt hết địch');
+check(clearedAllStages, 'Toàn bộ 21 màn đều kết thúc sau khi tiêu diệt hết địch');
 
 game.clearLaterTimers();
 game.cancelGameOverTimer();

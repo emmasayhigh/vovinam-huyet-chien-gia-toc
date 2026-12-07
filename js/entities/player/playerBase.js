@@ -151,6 +151,15 @@ class PlayerBase {
     this.allyDmgReduction = 0;
     this.allyEnergyRate = 1.0;
     this.allyCounterBuff = 1.0;
+    this.synergyDmgMul = 1.0;
+    this.synergyDmgReduction = 0;
+    this.synergyEnergyRate = 1.0;
+    this.synergyPoiseMul = 1.0;
+    this.synergyCooldownMul = 1.0;
+    this.synergyCounterMul = 1.0;
+    this.synergySpeedMul = 1.0;
+    this.synergyGuardDodgeEnergy = 0;
+    this._clanSynergy = null;
     this.nextHitCrit = false;
     this.stanceSkillCooldown = 0;
     this._dodgeFollowupTimer = 0;
@@ -208,9 +217,17 @@ class PlayerBase {
 
     this.maxHp = combat.hp || 1000;
     this.hp = this.maxHp;
+    // Định Lực (Poise) PvP: chỉ số riêng của từng nhân vật — cạn thì bị Phá Định Lực (choáng + sơ hở)
+    this.baseMaxPoise = Math.round(combat.maxPoise || (PlayerBase.PVP_POISE_BY_CHAR && PlayerBase.PVP_POISE_BY_CHAR[this.charId]) || 100);
+    this.maxPoise = this.baseMaxPoise;
+    this.poise = this.maxPoise;
+    this.poiseBreakCount = 0;
+    this.poiseBreakTimer = 0;
+    this.poiseGraceTimer = 0;
+    this._poiseIdleTimer = 0;
     this.speed = combat.speed || 230;
     this.runSpeed = combat.runSpeed || 380;
-    this.jumpForce = combat.jumpForce || 520;
+    this.jumpForce = combat.jumpForce ?? 520;
 
     this.dmgMul = combat.damage || 1;
     this.reachMul = combat.reach || 1;
@@ -263,6 +280,7 @@ class PlayerBase {
     this._activeNguTinhUltFx = null;
     this._fiendSummonCd = 0;
 
+    this._vinhTam = null;
     this.applySelectedPassives();
 
     if (window.uiManager) {
@@ -278,6 +296,17 @@ class PlayerBase {
     if (window.CharacterRegistry) {
       window.CharacterRegistry.applyPassives(this);
     }
+    const activeAllyId = (window.allyManager && window.allyManager.selectedAllyId)
+      || (window.saveManager && window.saveManager.data && window.saveManager.data.selectedAlly)
+      || 'auto';
+    this.applyClanSynergy(activeAllyId);
+  }
+
+  applyClanSynergy(allyId = null, opts = {}) {
+    if (window.ClanSystem && typeof window.ClanSystem.applyPlayerSynergy === 'function') {
+      return window.ClanSystem.applyPlayerSynergy(this, allyId, opts);
+    }
+    return null;
   }
 
   reset(x = 150, y = 580) {
@@ -334,6 +363,12 @@ class PlayerBase {
     this.counterSuccess = false;
     this.guardGauge = this.maxGuardGauge;
     this.lastGuardHitTime = -99;
+    this.poiseBreakCount = 0;
+    this.maxPoise = this.baseMaxPoise || this.maxPoise || 100;
+    this.poise = this.maxPoise;
+    this.poiseBreakTimer = 0;
+    this.poiseGraceTimer = 0;
+    this._poiseIdleTimer = 0;
     this.clearAllDebuffs();
     this._xichHuyetArmorTriggered = false;
     this._thienKhanhHitSeq = 0;
@@ -347,6 +382,15 @@ class PlayerBase {
     this.allyDmgReduction = 0;
     this.allyEnergyRate = 1.0;
     this.allyCounterBuff = 1.0;
+    this.synergyDmgMul = 1.0;
+    this.synergyDmgReduction = 0;
+    this.synergyEnergyRate = 1.0;
+    this.synergyPoiseMul = 1.0;
+    this.synergyCooldownMul = 1.0;
+    this.synergyCounterMul = 1.0;
+    this.synergySpeedMul = 1.0;
+    this.synergyGuardDodgeEnergy = 0;
+    this._clanSynergy = null;
     this.nextHitCrit = false;
     this.stanceSkillCooldown = 0;
     this._dodgeFollowupTimer = 0;
@@ -358,6 +402,16 @@ class PlayerBase {
     this._baseAttackDurationMul = 1.0;
     this.superArmorTimer = 0;
     this.superArmor = !!this._baseSuperArmor;
+    if (this._vinhTam) window.CharacterRegistry?.get('vinhtam')?.passives.onApply(this);
+  }
+
+  getCombatReplacement() {
+    const bodyguard = this._vinhTam?.bodyguard;
+    return !this.isDead && bodyguard && !bodyguard.isDead && bodyguard.hp > 0 ? bodyguard : null;
+  }
+
+  getLowHealthDamageMultiplier() {
+    return this._vinhTam && this.hp < this.maxHp * 0.25 ? 0.75 : 1;
   }
 
   // Xóa sạch mọi hiệu ứng xấu & cờ trạng thái giữa các trận/hiệp
@@ -380,6 +434,88 @@ class PlayerBase {
     this.hitJitterTimer = 0;
     if (window.uiManager) {
       window.uiManager._lastHudDebuffsSig = null;
+    }
+  }
+
+  // ==========================================================================
+  // ĐỊNH LỰC PVP (POISE): mỗi nhân vật có 1 lượng Poise tối đa riêng.
+  // Trúng đòn / đỡ đòn / bị đòn nặng làm Poise tụt. Poise thấp -> hào quang cảnh báo quanh người.
+  // Poise cạn -> PHÁ ĐỊNH LỰC: choáng ~1.5s, nhận thêm 35% sát thương. Sau đó hồi 50% + miễn phá lại 2s.
+  // Không bị đánh trong 2.2s -> Poise tự hồi 14%/giây. Phản đòn thành công hồi +18 Poise.
+  // ==========================================================================
+  isPvpPoiseActive() {
+    const om = window.onlineManager;
+    return !!(om && om.isActive && om.mode === 'pvp' && !om._roundOver && (om._introLockTimer || 0) <= 0);
+  }
+
+  applyPvpPoiseDamage(weight = 'light', isKnockdown = false, blocked = false, unblockable = false) {
+    if (!this.isPvpPoiseActive() || this.isDead) return false;
+    if ((this.poiseBreakTimer || 0) > 0) return false;
+    const max = this.maxPoise || 100;
+    let cost = PlayerBase.pvpPoiseCost(weight, isKnockdown, blocked, unblockable);
+    if ((this.poiseGraceTimer || 0) > 0) cost = Math.round(cost * 0.5);
+    this._poiseIdleTimer = 0;
+    const floor = (this.poiseGraceTimer || 0) > 0 ? 1 : 0;
+    this.poise = Math.max(floor, (typeof this.poise === 'number' ? this.poise : max) - cost);
+    if (this.poise <= 0) {
+      this.triggerPoiseBreak();
+      return true;
+    }
+    return false;
+  }
+
+  triggerPoiseBreak() {
+    this.poise = 0;
+    this.poiseBreakCount = (this.poiseBreakCount || 0) + 1;
+    // Gục càng nhiều -> Định Lực tối đa tăng dần (+15%/lần, tối đa +45%) để chống lặp stun, nhưng sát thương trừng phạt khi bị phá cũng tăng!
+    const baseMax = this.baseMaxPoise || this.maxPoise || 100;
+    const scale = 1 + Math.min(3, this.poiseBreakCount) * 0.15;
+    this.maxPoise = Math.round(baseMax * scale);
+    this.poiseBreakTimer = PlayerBase.PVP_POISE_BREAK_DURATION;
+    this.stunTimer = Math.max(this.stunTimer || 0, PlayerBase.PVP_POISE_BREAK_DURATION);
+    this.comboStep = 0;
+    this.grabbedTarget = null;
+    this.isAttacking = false;
+    this.vx = -(this.facing || 1) * 70;
+    this.invincibleTimer = 0.1;
+    this.setState('hurt', PlayerBase.PVP_POISE_BREAK_DURATION);
+    if (window.audioManager) {
+      window.audioManager.playHeavyHit();
+      if (typeof window.audioManager.playGong === 'function') window.audioManager.playGong(0.55);
+    }
+    if (window.effectManager) {
+      window.effectManager.triggerScreenShake(10, 0.28);
+      window.effectManager.createShockRing(this.x, this.y, '#f59e0b');
+      window.effectManager.createHitSparks(this.x, (this.y || 580) - 85, 20, true);
+      window.effectManager.addFloatingText('💥 PHÁ ĐỊNH LỰC! SƠ HỞ!', this.x, (this.y || 580) - 175, 'counter');
+    }
+  }
+
+  updatePvpPoise(dt) {
+    const max = this.maxPoise || 100;
+    if (!this.isPvpPoiseActive()) {
+      if (!window.onlineManager || !window.onlineManager.isActive) {
+        this.poise = max;
+        this.poiseBreakTimer = 0;
+        this.poiseGraceTimer = 0;
+      }
+      return;
+    }
+    if ((this.poiseGraceTimer || 0) > 0) this.poiseGraceTimer = Math.max(0, this.poiseGraceTimer - dt);
+    if ((this.poiseBreakTimer || 0) > 0) {
+      this.poiseBreakTimer = Math.max(0, this.poiseBreakTimer - dt);
+      if (this.poiseBreakTimer <= 0) {
+        this.poise = Math.round(max * 0.5);
+        this.poiseGraceTimer = PlayerBase.PVP_POISE_GRACE_DURATION;
+        this._poiseIdleTimer = 0;
+        this.stunTimer = 0;
+        if (this.state === 'hurt') this.setState('idle');
+      }
+      return;
+    }
+    this._poiseIdleTimer = (this._poiseIdleTimer || 0) + dt;
+    if (this._poiseIdleTimer > 2.8 && this.poise < max) {
+      this.poise = Math.min(max, this.poise + max * 0.11 * dt);
     }
   }
 
@@ -421,10 +557,12 @@ class PlayerBase {
   addEnergy(amount) {
     const safeAmt = (typeof amount === 'number' && Number.isFinite(amount)) ? amount : 0;
     const rate = (typeof this.allyEnergyRate === 'number' && Number.isFinite(this.allyEnergyRate) && this.allyEnergyRate > 0) ? this.allyEnergyRate : 1;
+    const isPvpFight = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+    const synRate = (!isPvpFight && typeof this.synergyEnergyRate === 'number' && Number.isFinite(this.synergyEnergyRate) && this.synergyEnergyRate > 0) ? this.synergyEnergyRate : 1;
     const cur = (typeof this.energy === 'number' && Number.isFinite(this.energy)) ? this.energy : 0;
     const max = (typeof this.maxEnergy === 'number' && Number.isFinite(this.maxEnergy) && this.maxEnergy >= 0) ? this.maxEnergy : 100;
     this.maxEnergy = max;
-    this.energy = Math.max(0, Math.min(max, cur + safeAmt * rate));
+    this.energy = Math.max(0, Math.min(max, cur + safeAmt * rate * synRate));
     if (window.uiManager) window.uiManager.updatePlayerEnergy(this.energy, this.maxEnergy);
   }
 
@@ -550,6 +688,8 @@ class PlayerBase {
       }
     }
 
+    this.updatePvpPoise(dt);
+
     // Hiệu ứng Choáng Váng (Stun từ Côn / Gậy)
     if (this.stunTimer > 0) {
       this.stunTimer = Math.max(0, this.stunTimer - dt);
@@ -574,7 +714,7 @@ class PlayerBase {
       this.bleedTickTimer = (this.bleedTickTimer || 0) - dt;
       if (this.bleedTickTimer <= 0) {
         this.bleedTickTimer = 0.8;
-        const tickDmg = this.bleedDmg || 2;
+        const tickDmg = (this.bleedDmg || 2) * this.getLowHealthDamageMultiplier();
         this.hp = Math.max(0, this.hp - tickDmg);
         if (window.effectManager) {
           window.effectManager.addFloatingText(`-${tickDmg} 🩸`, this.x, (this.y || 580) + (this.z || 0) - 120, 'bleed');
@@ -596,7 +736,7 @@ class PlayerBase {
       this.burnTickTimer = (this.burnTickTimer || 0) - dt;
       if (this.burnTickTimer <= 0) {
         this.burnTickTimer = 0.7;
-        const tickDmg = this.burnDmg || 6;
+        const tickDmg = (this.burnDmg || 6) * this.getLowHealthDamageMultiplier();
         this.hp = Math.max(0, this.hp - tickDmg);
         if (window.effectManager) {
           window.effectManager.addFloatingText(`-${tickDmg} 🔥`, this.x, (this.y || 580) + (this.z || 0) - 132, 'crit');
@@ -696,10 +836,21 @@ class PlayerBase {
   }
 
   updateStateLogic(dt, enemies) {
+    if (this.state === 'oni_slash_suspend') {
+      this.vx = 0;
+      this.vy = 0;
+      this.vz = 0;
+      if (this.stateTimer >= (this.stateDuration || 1.90)) {
+        this.isDead = true;
+        this.setState('knockdown', 1.2);
+      }
+      return;
+    }
     if (this.isDead) {
       if (this.state !== 'knockdown') this.setState('knockdown', 1.2);
       return;
     }
+    if (window.CharacterRegistry?.updateCharacterAction?.(this, enemies)) return;
     const st = this.state;
     const p = window.AnimUtil ? AnimUtil.progress(this) : 0;
 
@@ -924,6 +1075,12 @@ class PlayerBase {
       return;
     }
 
+    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom') {
+      this.vx = 0;
+      this.vy = 0;
+      return;
+    }
+
     this.handlePlayerInput(enemies);
   }
 
@@ -1026,6 +1183,16 @@ class PlayerBase {
   // 'gold'  = Kim Cang Bất Khuất (Kháng choáng/ngã, giảm 35% DMG, BẤT KHẢ PHÁ)
   // 'white' = Bất Hoại Thân Pháp (BẤT TỬ HOÀN TOÀN 0 DMG, kháng mọi hiệu ứng)
   // ==========================================================================
+  // Tương thích hàm activateAuraArmor(duration, colorOrTier) dùng ở một số tướng/nội tại
+  activateAuraArmor(duration = 3.0, colorOrTier = 'gold', hp = 100, hits = 5) {
+    const raw = String(colorOrTier || 'gold').toLowerCase().trim();
+    let tier = 'gold';
+    if (raw === 'white' || raw === '#ffffff' || raw === '#fff') tier = 'white';
+    else if (raw === 'red' || raw === '#ef4444' || raw === '#dc2626') tier = 'red';
+    else if (raw === 'gold') tier = 'gold';
+    this.setAuraArmor(tier, duration, hp, hits);
+  }
+
   setAuraArmor(type, duration = 3.0, hp = 100, hits = 5) {
     this.auraArmor = type;
     this.auraArmorTimer = duration;
@@ -1061,5 +1228,25 @@ class PlayerBase {
   }
 }
 
+// Lượng Định Lực (Poise) riêng của từng nhân vật: tanh cao, sát thủ mong manh
+PlayerBase.PVP_POISE_BY_CHAR = {
+  nghi: 100, bichlam: 90, dinhan: 130, dunghai: 105, giangmanh: 100, hoanganh: 140,
+  huavudai: 85, thienkhanh: 80, vinhtam: 115, vananh: 95, tiendang: 85, danempho: 100,
+  danhthuan: 110, linhhao: 105, daotu: 90
+};
+PlayerBase.PVP_POISE_BREAK_DURATION = 1.5;
+PlayerBase.PVP_POISE_GRACE_DURATION = 2.0;
+PlayerBase.PVP_POISE_BREAK_DAMAGE_MUL = 1.35;
+// Poise bị trừ theo độ nặng của đòn: tăng lực phá Định Lực để tạo nhịp PvP kịch tính, đỡ đòn vẫn bị mài mòn rõ rệt
+PlayerBase.pvpPoiseCost = function (weight = 'light', isKnockdown = false, blocked = false, unblockable = false) {
+  let w = weight || 'light';
+  if (isKnockdown && w === 'light') w = 'heavy';
+  const hit = { light: 14, medium: 22, heavy: 34, ultimate: 48 };
+  const chip = { light: 5, medium: 8, heavy: 14, ultimate: 20 };
+  let cost = (blocked ? chip : hit)[w] ?? (blocked ? 6 : 16);
+  if (unblockable && !blocked) cost += 10;
+  return cost;
+};
+window.PVP_POISE_BY_CHAR = PlayerBase.PVP_POISE_BY_CHAR;
 window.PlayerBase = PlayerBase;
 })();

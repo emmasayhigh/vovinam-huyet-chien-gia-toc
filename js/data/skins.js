@@ -103,6 +103,16 @@
       name: 'Huyết Bào Tà Sư Kiếm Xu',
       sub: 'Đạo bào huyết sắc thêu kim văn, mạng che đồng xu cổ & Kiếm Xu Đồng Đỏ bùng lửa',
       fx: ['Kiếm Xu Rực Lửa', 'Hỏa Âm Binh']
+    },
+    danhthuan: {
+      name: 'Cẩm Bào Thủy Các Thiên Trì',
+      sub: 'Âu phục lụa ngọc bích thêu vảy cá Koi vàng, kính một tròng ánh kim & Tán Cán Thép',
+      fx: ['Thiên Trì Thủy Các', 'Cá Chép Vượt Vũ Môn']
+    },
+    daotu: {
+      name: 'Áo Thợ Câu Thái Cực Điếu Pháp',
+      sub: 'Nón lá thợ câu, võ phục xanh ngọc thắt đai Âm Dương & Cần Câu Trúc Đen vạn cân',
+      fx: ['Cần Câu Thái Cực', 'Thủy Quái Vạn Cân']
     }
   };
 
@@ -285,6 +295,12 @@
       return slot.image || 'assets/images/characters/char_hero_nghi.png';
     }
 
+    getBannerSkins() {
+      return Object.values(this.customByChar).flat()
+        .filter(skin => skin.bannerOrder && !skin.hidden)
+        .sort((a, b) => a.bannerOrder - b.bannerOrder);
+    }
+
     /**
      * Lấy toàn bộ trang phục đang mở bán tại Khu Skin (tự động render ra Cửa Hàng).
      */
@@ -328,21 +344,21 @@
     shopRibbon: '🔥 CHÍ TÔN PHẨM • ĐÌNH BÍCH LÂM',
     shopRoleSub: SKIN_TIERS.chiton.shopRoleSub,
     quote: '“Sông Cửu Long cuộn sóng dữ — một mái chèo định giang sơn bến cảng!”',
-    bio: 'Trang phục bậc Chí Tôn Phẩm cho Đình Bích Lâm: Đấm móc (W+J) triệu hồi Cá Sấu Đỏ Mũi lao lên đớp mồi; Tuyệt kỹ (I) cưỡi thuyền tam bản rẽ sóng lao đi kèm hình bóng Cá Sấu 5 Chân khổng lồ phía sau!',
+    bio: 'Trang phục bậc Chí Tôn Phẩm cho Đình Bích Lâm: Đeo đôi Bao Tay Đầu Cá Sấu Đỏ Mũi hầm hố, mọi chiêu đấm/đá/né đều bung vảy nước & ngàm Cá Sấu Đớp Mồi; Tuyệt Kỹ [I] sở hữu 2 DẠNG (Dạng 1: Cưỡi Thuyền Tam Bản Cá Sấu 5 Chân • Dạng 2 [hoặc bấm S+I]: Ông Năm Chèo Cưỡi Sóng Thần Khổng Lồ mang Cá Sấu bên trong)!',
     skillsGrid: [
-      { key: 'W+J', name: 'Cá Sấu Đớp Mồi' },
-      { key: 'S+K/W+U', name: 'Xoáy Đuôi Cá Sấu' },
-      { key: 'U+J/U+K', name: 'Mái Chèo Xé Nước' },
-      { key: 'I', name: 'Cưỡi Thuyền Cá Sấu 5 Chân' }
+      { key: 'Ngoại Hình', name: 'Bao Tay Đầu Cá Sấu Đỏ Mũi' },
+      { key: 'J / S+J / U+J', name: 'Ngàm Bao Tay Cá Sấu & Đuôi Thủy Triều' },
+      { key: 'I (Dạng 1)', name: 'Cưỡi Thuyền Tam Bản Cá Sấu 5 Chân' },
+      { key: 'I / S+I (Dạng 2)', name: 'Sóng Thần Ông Năm Chèo — Cá Sấu Trong Sóng' }
     ],
     passiveNote: {
       icon: '🌊',
-      title: 'Thay Đổi Toàn Bộ Hiệu Ứng:',
-      desc: 'Kình lực xanh ngọc - hoàng kim, vệt đòn thủy triều và tên chiêu thức riêng cho Đình Bích Lâm.'
+      title: 'Trang Phục 2 Dạng Tuyệt Kỹ & Bao Tay Cá Sấu:',
+      desc: 'Bấm [I] luân phiên 2 Dạng Tuyệt Kỹ (hoặc giữ [S+I] để gọi thẳng Sóng Thần Cá Sấu), kèm hiệu ứng Bao Tay Đầu Cá Sấu táp mồi, Đuôi Cá Sấu quất nước & Giáp Vảy Cá Sấu 5 Chân!'
     },
-    fx: ['🔥 Chí Tôn Phẩm (Đỏ)', '🐊 W+J: Cá Sấu Đớp Mồi', '🚣 Ulti: Cưỡi Thuyền & Cá Sấu 5 Chân'],
-    sub: 'Trang phục Chí Tôn Phẩm (Bậc Đỏ tối thượng) trong Cửa Hàng: khoác Bà Ba Chàm & Khăn Rằn, đấm móc W+J triệu hồi Cá Sấu Đỏ Mũi đớp mồi, tuyệt kỹ ngồi thuyền gỗ rẽ sóng kèm bóng Cá Sấu 5 Chân!',
-    toast: '🌊 Đã trang bị Ông Năm Chèo — Thủy Bá Bến Cảng!'
+    fx: ['🔥 Chí Tôn Phẩm (Đỏ)', '🐊 Bao Tay Đầu Cá Sấu + Vảy Thủy Triều', '🌊 2 Dạng Ulti: Thuyền Tam Bản & Sóng Thần Cá Sấu'],
+    sub: 'Trang phục Chí Tôn Phẩm trong Cửa Hàng: Bà Ba Chàm, Khăn Rằn & Bao Tay Đầu Cá Sấu Đỏ Mũi; 2 Dạng Tuyệt Kỹ [I / S+I] gồm Cưỡi Thuyền Cá Sấu 5 Chân và Cưỡi Sóng Thần bên trong là Cá Sấu khổng lồ!',
+    toast: '🌊 Đã trang bị Ông Năm Chèo — Bao Tay Cá Sấu & Song Dạng Tuyệt Kỹ!'
   });
 
   // Cấu hình runtime của các Skin đặc biệt (tách khỏi js/entities/characters/ để dễ mở rộng)
@@ -365,6 +381,7 @@
       scarfColor: '#0ea5e9',
       stripedWraps: true,
       wrapColor: '#38bdf8',
+      crocGauntlets: true,
       shoes: 'brawler_boots',
       shoeColor: '#0c4a6e',
       eyeColor: '#0ea5e9',
@@ -380,11 +397,19 @@
     },
     cinematic: {
       title: 'THẦN THOẠI SSS • ÔNG NĂM CHÈO',
-      ult: 'CỬU LONG CUỘN SÓNG — CÁ SẤU 5 CHÂN',
+      ult: 'CỬU LONG CUỘN SÓNG — THUYỀN CÁ SẤU 5 CHÂN',
       color: '#ef4444',
       accent: '#0ea5e9',
       style: 'wind',
-      duration: 1.4
+      duration: 1.4,
+      altTsunami: {
+        title: '🌊 THẦN THOẠI SSS • SÓNG THẦN ÔNG NĂM CHÈO',
+        ult: 'ĐẠI HỒNG THỦY — CƯỠI SÓNG THẦN CÁ SẤU 5 CHÂN',
+        color: '#06b6d4',
+        accent: '#ef4444',
+        style: 'wind',
+        duration: 1.48
+      }
     }
   });
 
@@ -422,19 +447,21 @@
     id: 'thantrung',
     name: 'Thần Trùng — Hắc Ám Tử Thần',
     shortName: 'Thần Trùng 🖤',
-    tier: SKIN_TIERS.thien.tier,
-    tierKey: 'thien',
-    badgeClass: SKIN_TIERS.thien.badgeClass,
-    rarity: SKIN_TIERS.thien.rarity,
-    themeClass: SKIN_TIERS.thien.themeClass,
+    tier: SKIN_TIERS.dia.tier,
+    tierKey: 'dia',
+    badgeClass: SKIN_TIERS.dia.badgeClass,
+    rarity: SKIN_TIERS.dia.rarity,
+    themeClass: SKIN_TIERS.dia.themeClass,
     image: 'assets/images/characters/char_thienkhanh_thantrung.png',
     styleKey: 'thienkhanh_thantrung',
     shopSkin: false,
     shopKey: 'skin_thienkhanh_thantrung',
+    bannerOrder: 4,
+    bannerName: 'Thần Trùng',
     shopCurrency: 'diamond',
     shopPrice: 120,
-    shopRibbon: '🖤 THẦN PHẨM • CHÂU NGỌC THIÊN KHÁNH',
-    shopRoleSub: 'TRANG PHỤC THẦN PHẨM (VÀNG) • HẮC NGUYỆT U MINH & BẦY QUẠ TỬ THẦN',
+    shopRibbon: '💜 ĐỊA PHẨM • CHÂU NGỌC THIÊN KHÁNH',
+    shopRoleSub: 'TRANG PHỤC ĐỊA PHẨM (TÍM) • HẮC NGUYỆT U MINH & BẦY QUẠ TỬ THẦN',
     quote: '“Vầng Hắc Nguyệt treo cao — đàn Quạ Thần Trùng xé toạc không gian và linh hồn kẻ bội tín!”',
     bio: 'Phiên bản nâng cấp Thần Phẩm Hắc Ám cho Châu Ngọc Thiên Khánh: khoác áo trùm đen viền tím U Minh rụng lông quạ kèm Linh Quạ hộ vệ sau vai; đòn đánh tung Bầy Quạ Đen Xé Gió, né/W+U mở Hắc Nguyệt Phong Ấn và Tuyệt Kỹ (I) triệu hồi Cự Quạ Thần Trùng dưới Vầng Hắc Nguyệt tung bão trảm không gian Đen-Tím!',
     skillsGrid: [
@@ -525,18 +552,18 @@
     themeClass: SKIN_TIERS.chiton.themeClass,
     image: 'assets/images/characters/char_thienkhanh_quydaxoa.png',
     styleKey: 'thienkhanh_quydaxoa',
-    shopSkin: false,
+    shopSkin: true,
     shopKey: 'skin_thienkhanh_quydaxoa',
     shopCurrency: 'diamond',
-    shopPrice: 180,
+    shopPrice: 3000,
     shopRibbon: '👹 CHÍ TÔN PHẨM • CHÂU NGỌC THIÊN KHÁNH',
     shopRoleSub: 'TRANG PHỤC CHÍ TÔN (ĐỎ) • MẶT NẠ DẠ XOA, KATANA & TRẢM ĐOẠN HỒN',
     quote: '“Kiếm ra khỏi vỏ — nhát chém ghim hồn; kiếm tra vào bao — máu nhuộm nhật thực!”',
     bio: 'Chí Tôn Phẩm dành cho Châu Ngọc Thiên Khánh: khoác mặt nạ Quỷ Dạ Xoa đỏ rực với cặp sừng quỷ cong vút, mái tóc bạc tung bay và bộ giáp Samurai Đỏ-Vàng quấn thừng hoàng kim cùng thanh Katana mạ vàng. Mọi chiêu thức thức tỉnh Quỷ Thủ Địa Ngục và Tuyệt Kỹ Iaijutsu Cutscene ghim nhát chém chờ khoảnh khắc đút kiếm vào bao mới kích nổ toàn bộ sát thương!',
     skillsGrid: [
-      { key: 'W+J', name: 'Quỷ Trảo Địa Ngục — Bàn Tay Quỷ Trồi Đất Đấm Lên' },
-      { key: 'S+K', name: 'Dạ Xoa Đẩy Chưởng — Bàn Tay Quỷ Xuyên Phá' },
-      { key: 'Space+K', name: 'Không Trảm Quỷ Ảnh — Dạ Xoa Phi Trảm' },
+      { key: 'W+J / S+K', name: 'Quỷ Trảo Địa Ngục & Dạ Xoa Đẩy Chưởng' },
+      { key: 'U+J / U+K', name: 'Quỷ Vương Phản Trảm (Vuốt X) & Xích Hỏa Quỷ Luân' },
+      { key: 'L / Space+K', name: 'Quỷ Ảnh Thuấn Bộ (Mặt Nạ Dạ Xoa) & Không Trảm Quỷ Ảnh' },
       { key: 'I (Ulti)', name: 'Cutscene Nhất Đao Đoạn Hồn — Tra Kiếm Nổ Sát Thương' }
     ],
     passiveNote: {
@@ -706,19 +733,21 @@
     id: 'hoxam',
     name: 'Hổ Xám Sơn Lâm — Bạch Hổ Quyền',
     shortName: 'Hổ Xám 🐯',
-    tier: SKIN_TIERS.dia.tier,
-    tierKey: 'dia',
-    badgeClass: SKIN_TIERS.dia.badgeClass,
-    rarity: SKIN_TIERS.dia.rarity,
-    themeClass: SKIN_TIERS.dia.themeClass,
+    tier: SKIN_TIERS.thien.tier,
+    tierKey: 'thien',
+    badgeClass: SKIN_TIERS.thien.badgeClass,
+    rarity: SKIN_TIERS.thien.rarity,
+    themeClass: SKIN_TIERS.thien.themeClass,
     image: 'assets/images/characters/char_nghi_hoxam.png',
     styleKey: 'nghi_hoxam',
     shopSkin: false,
     shopKey: 'skin_nghi_hoxam',
+    bannerOrder: 3,
+    bannerName: 'Hổ Xám',
     shopCurrency: 'diamond',
     shopPrice: 90,
-    shopRibbon: '💜 ĐỊA PHẨM • NGÔ NHẤT NGHỊ',
-    shopRoleSub: 'TRANG PHỤC ĐỊA PHẨM (TÍM) • HỔ XÁM VỒ MỒI & ĐẤM HỔ NGOẠM',
+    shopRibbon: '💛 THẦN PHẨM • NGÔ NHẤT NGHỊ',
+    shopRoleSub: 'TRANG PHỤC THẦN PHẨM (VÀNG) • HỔ XÁM VỒ MỒI & ĐẤM HỔ NGOẠM',
     quote: '“Khoác da hổ xám, giữ trọn hình nhân — một quyền tung ra mãnh hổ gầm vang!”',
     bio: 'Trang phục Chí Tôn Phẩm dành riêng cho Ngô Nhất Nghị: giữ nguyên dung mạo võ sĩ Việt Võ Đạo, khoác bộ võ phục da Hổ Xám vằn đen oai phong; mỗi cú đấm tung ra bóng Hổ Xám ngoạm mồi và Tuyệt Kỹ (I) lao vồ như mãnh hổ kèm linh thú Hổ Xám vồ phía sau!',
     skillsGrid: [
@@ -798,6 +827,8 @@
     styleKey: 'vananh_thuongluong',
     shopSkin: false,
     shopKey: 'skin_vananh_thuongluong',
+    bannerOrder: 1,
+    bannerName: 'Thuồng Luồng',
     shopCurrency: 'diamond',
     shopPrice: 150,
     shopRibbon: '🌊 CHÍ TÔN PHẨM • PHÓ VĂN ANH',
@@ -871,6 +902,99 @@
   });
 
   // =========================================================================
+  // TRANG PHỤC CHÍ TÔN PHẨM: SIÊU TRỘM ÁNH TRĂNG (PHÓ VĂN ANH)
+  // =========================================================================
+  registry.register('vananh', {
+    id: 'sieutrom',
+    name: 'Siêu Trộm Ánh Trăng — Ảo Thuật Nguyệt Ảnh',
+    shortName: 'Siêu Trộm 🎩',
+    tier: SKIN_TIERS.chiton.tier,
+    tierKey: 'chiton',
+    badgeClass: SKIN_TIERS.chiton.badgeClass,
+    rarity: SKIN_TIERS.chiton.rarity,
+    themeClass: SKIN_TIERS.chiton.themeClass,
+    image: 'assets/images/characters/char_vananh_sieutrom.jpg',
+    styleKey: 'vananh_sieutrom',
+    shopSkin: true,
+    shopKey: 'skin_vananh_sieutrom',
+    shopCurrency: 'diamond',
+    shopPrice: 4000,
+    shopRibbon: '🌙 CHÍ TÔN PHẨM • PHÓ VĂN ANH',
+    shopRoleSub: 'TRANG PHỤC CHÍ TÔN (ĐỎ) • SÚNG BẮN BÀI, BỒ CÂU TRẮNG & CÁNH LƯỢN ÁNH TRĂNG',
+    quote: '“Dưới ánh trăng bạc của thành phố đêm — mọi bảo vật và chiến thắng đều thuộc về màn ảo thuật này!”',
+    bio: 'Trang phục Chí Tôn Phẩm dành riêng cho Phó Văn Anh: khoác bộ Tuxedo trắng tinh khôi, mũ chóp cao dải lụa tím than, kính đơn tròng ánh lam và áo choàng trắng tung bay. Toàn bộ chiêu thức biến hóa thành ảo thuật lá bài Tây, khói sân khấu và đàn chim bồ câu trắng; Tuyệt Kỹ (I) triệu hồi đường chân trời thành phố đêm ánh trăng cùng bão bài Tây & bồ câu trắng, kèm màn chiến thắng PvP bắn móc bay vút lên trời bung cánh lượn cực bá khí!',
+    skillsGrid: [
+      { key: 'Chạy / Shift+J', name: 'Ảo Ảnh Lá Bài Bồ Câu & Súng Bài Phóng Quân JOKER' },
+      { key: 'W+J / W+K', name: 'Súng Bắn Bài Chùm Quạt & Lốc Bài Bồ Câu' },
+      { key: 'U+J / U+K / L', name: 'Phản Kích Joker, Nguyệt Cước Ảo Ảnh & Khói Biến Mất' },
+      { key: 'I / Thắng PvP', name: 'Thành Phố Ánh Trăng — Bão Bài & Bắn Móc Bung Cánh Lượn' }
+    ],
+    passiveNote: {
+      icon: '🎩',
+      title: 'Ảo Thuật Gia Dưới Ánh Trăng (Non-P2W 100%):',
+      desc: 'Giữ nguyên toàn bộ chỉ số & tầm đánh chuẩn của Phó Văn Anh; đổi toàn bộ hoạt ảnh quyền cước thành ảo thuật bài Tây – chim bồ câu trắng – cánh lượn, Tuyệt Kỹ (I) mở nền thành phố đêm mờ ảo và hoạt cảnh chiến thắng PvP bắn móc bay lên trời bung cánh lượn!'
+    },
+    fx: ['🎩 Tuxedo Trắng, Mũ Chóp Cao & Kính Đơn Tròng', '🃏 Bão Bài Tây, Khói Ảo Thuật & Chim Bồ Câu Trắng', '🌙 Ulti Thành Phố Đêm & Thắng PvP Bắn Móc Bung Cánh Lượn'],
+    sub: 'Trang phục Chí Tôn Phẩm cho Phó Văn Anh: bộ Tuxedo trắng, mũ chóp cao, kính đơn tròng & áo choàng trắng; toàn bộ đòn J/K/W+J/W+K/Space+K mang hiệu ứng ảo thuật bài Tây & bồ câu trắng, Tuyệt Kỹ (I) hiện nền thành phố đêm mờ ảo và hoạt cảnh thắng PvP bắn móc bay lên trời bung cánh lượn!',
+    toast: '🎩 Đã trang bị: Siêu Trộm Ánh Trăng — Ảo Thuật Nguyệt Ảnh!'
+  });
+
+  registry.registerRuntimeStyle('vananh', 'sieutrom', {
+    style: {
+      archetype: 'mafia_overcoat',
+      phantomTopHat: true,
+      phantomMonocle: true,
+      phantomCardGun: true,
+      phantomCape: true,
+      suit: true,
+      drapedOvercoat: true,
+      coat: true,
+      coatColor: '#f8fafc',
+      coatTrim: '#38bdf8',
+      liningColor: '#dbeafe',
+      cigar: false,
+      facialHair: null,
+      under: '#1e3a8a',
+      tieColor: '#dc2626',
+      leatherBelt: true,
+      leatherBeltColor: '#1e293b',
+      hair: '#1e293b',
+      hairStyle: 'slicked',
+      gi: '#f8fafc',
+      giD: '#cbd5e1',
+      giL: '#ffffff',
+      vestColor: '#f8fafc',
+      pants: '#e2e8f0',
+      pantsD: '#94a3b8',
+      belt: '#1e3a8a',
+      beltD: '#0f172a',
+      beltTrim: '#38bdf8',
+      cuffTrim: '#38bdf8',
+      gloves: '#ffffff',
+      shoes: 'dress',
+      shoeColor: '#f1f5f9',
+      eyeColor: '#38bdf8',
+      aura: '#38bdf8'
+    },
+    trailProfile: {
+      primary: '#e0f2fe',
+      secondary: '#38bdf8',
+      core: '#ffffff',
+      width: 14,
+      dual: true,
+      dodgeGhost: 'rgba(224, 242, 254, 0.62)'
+    },
+    cinematic: {
+      title: 'CHÍ TÔN PHẨM • SIÊU TRỘM ÁNH TRĂNG',
+      ult: 'NGUYỆT ẢNH ẢO THUẬT — BÃO BÀI BỒ CÂU',
+      color: '#38bdf8',
+      accent: '#f8fafc',
+      style: 'wind',
+      duration: 1.55
+    }
+  });
+
+  // =========================================================================
   // TRANG PHỤC CHÍ TÔN PHẨM: NGƯ TINH HẢI QUÁI ĐẠI VIỆT (PHÓ TIẾN ĐĂNG)
   // =========================================================================
   registry.register('tiendang', {
@@ -886,6 +1010,8 @@
     styleKey: 'tiendang_ngutinh',
     shopSkin: false,
     shopKey: 'skin_tiendang_ngutinh',
+    bannerOrder: 2,
+    bannerName: 'Ngư Tinh',
     shopCurrency: 'diamond',
     shopPrice: 120,
     shopRibbon: '🐟 THẦN PHẨM • PHÓ TIẾN ĐĂNG',
@@ -956,6 +1082,275 @@
       accent: '#2dd4bf',
       style: 'lightning',
       duration: 1.5
+    }
+  });
+
+  // =========================================================================
+  // TRANG PHỤC PHÀM PHẨM (BẬC THẤP): SƠN PHU KHAI HOANG (PHÓ ĐẶNG HOÀNG ANH)
+  // =========================================================================
+  registry.register('hoanganh', {
+    id: 'sonphu',
+    name: 'Sơn Phu Khai Hoang',
+    shortName: 'Sơn Phu ⛏️',
+    tier: SKIN_TIERS.pham.tier,
+    tierKey: 'pham',
+    badgeClass: SKIN_TIERS.pham.badgeClass,
+    rarity: SKIN_TIERS.pham.rarity,
+    themeClass: SKIN_TIERS.pham.themeClass,
+    image: 'assets/images/characters/char_hoanganh_sonphu.png',
+    styleKey: 'hoanganh_sonphu',
+    shopSkin: true,
+    shopKey: 'skin_hoanganh_sonphu',
+    shopCurrency: 'gold',
+    shopPrice: 1200,
+    shopRibbon: '⛰️ PHÀM PHẨM • PHÓ ĐẶNG HOÀNG ANH',
+    shopRoleSub: 'TRANG PHỤC BẬC THẤP • CHỈ ĐỔI NGOẠI HÌNH',
+    quote: '“Áo nâu vai sờn mở lối đại ngàn — cuốc sắt khai hoang dựng nền gia tộc!”',
+    bio: 'Trang phục Phàm Phẩm (Bậc Thấp) dành cho Phó Đặng Hoàng Anh: áo tiều phu nâu đất viền vàng nghệ buộc đai vải đỏ sẫm, quần chàm nâu, xà cạp quấn chân vải thô và nón tre đan sau lưng. Thuần thay đổi ngoại hình bên ngoài, giữ nguyên 100% chiêu thức và hiệu ứng gốc.',
+    fx: ['⛰️ Phàm Phẩm (Bậc Thấp)', '🪵 Áo Nâu Khai Hoang', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Phàm Phẩm bậc thấp (1.200 Vàng tại Shop): đổi ngoại hình Sơn Phu Khai Hoang áo nâu đất — giữ nguyên 100% chiêu thức & hiệu ứng gốc.',
+    toast: '⛏️ Đã trang bị: Sơn Phu Khai Hoang — Phó Đặng Hoàng Anh!'
+  });
+
+  registry.registerRuntimeStyle('hoanganh', 'sonphu', {
+    style: {
+      scale: 1.32,
+      archetype: 'mountain_guardian',
+      baggyPants: true,
+      skin: '#c99468',
+      hair: '#1f1812',
+      hairStyle: 'hoanganh_buzz',
+      jawStyle: 'rugged_square',
+      stubbleJaw: true,
+      gi: '#9a5226',
+      giD: '#5c2d12',
+      giL: '#ca8a04',
+      pants: '#292524',
+      pantsD: '#1c1917',
+      belt: '#991b1b',
+      beltD: '#450a0a',
+      beltTrim: '#d97706',
+      wovenHat: true,
+      mountainWraps: true,
+      sleeveless: true,
+      weapon: 'hoe',
+      scar: true,
+      aura: '#f59e0b',
+      under: '#78350f',
+      wrapColor: '#d6d3d1',
+      shoes: 'shin_wraps',
+      shoeColor: '#78350f',
+      eyeColor: '#d97706'
+    }
+  });
+
+  // =========================================================================
+  // CÁC TRANG PHỤC PHÀM PHẨM (BẬC THẤP) BỔ SUNG — CHỈ ĐỔI NGOẠI HÌNH
+  // =========================================================================
+  registry.register('dinhan', {
+    id: 'bachhac',
+    name: 'Cận Vệ Bạch Hạc',
+    shortName: 'Bạch Hạc 🛡️',
+    tier: SKIN_TIERS.pham.tier,
+    tierKey: 'pham',
+    badgeClass: SKIN_TIERS.pham.badgeClass,
+    rarity: SKIN_TIERS.pham.rarity,
+    themeClass: SKIN_TIERS.pham.themeClass,
+    image: 'assets/images/characters/char_dinhan_bachhac.png',
+    styleKey: 'dinhan_bachhac',
+    shopSkin: true,
+    shopKey: 'skin_dinhan_bachhac',
+    shopCurrency: 'gold',
+    shopPrice: 1200,
+    shopRibbon: '🛡️ PHÀM PHẨM • TRIỆU ĐÌNH AN',
+    shopRoleSub: 'TRANG PHỤC BẬC THẤP • CHỈ ĐỔI NGOẠI HÌNH',
+    quote: '“Giáp sắt sơn bạc thuở mới tòng quân — chưa rực lửa phụng hoàng nhưng lòng chẳng đổi!”',
+    bio: 'Trang phục Phàm Phẩm (Bậc Thấp) dành cho Triệu Đình An: chiến giáp vảy sắt xám bạc giản dị của đội cận vệ Triệu gia thời trẻ, áo chàm xám, khiên thép khắc cánh hạc và chùy sắt nguyên bản. Thuần thay đổi ngoại hình bên ngoài, giữ nguyên 100% chiêu thức gốc.',
+    fx: ['🛡️ Phàm Phẩm (Bậc Thấp)', '⚪ Giáp Sắt Bạch Hạc', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Phàm Phẩm bậc thấp (1.200 Vàng tại Shop): đổi ngoại hình Cận Vệ Bạch Hạc giáp bạc — giữ nguyên 100% chiêu thức gốc.',
+    toast: '🛡️ Đã trang bị: Cận Vệ Bạch Hạc — Triệu Đình An!'
+  });
+
+  registry.registerRuntimeStyle('dinhan', 'bachhac', {
+    style: {
+      scale: 1.34,
+      archetype: 'phoenix_general',
+      skin: '#d4a179',
+      hair: '#1c1917',
+      hairStyle: 'buzz',
+      jawStyle: 'rugged_square',
+      stubbleJaw: true,
+      gi: '#cbd5e1',
+      giD: '#64748b',
+      giL: '#f8fafc',
+      pants: '#475569',
+      pantsD: '#1e293b',
+      belt: '#334155',
+      shield: true,
+      weapon: 'mace',
+      weaponLen: 48,
+      armor: true,
+      cape: false,
+      helmet: 'silver_guard',
+      metal: '#94a3b8',
+      aura: '#94a3b8',
+      under: '#334155',
+      shoes: 'general_greaves',
+      eyeColor: '#94a3b8'
+    }
+  });
+
+  registry.register('dunghai', {
+    id: 'truongbach',
+    name: 'Lữ Khách Trường Bạch',
+    shortName: 'Trường Bạch 🐺',
+    tier: SKIN_TIERS.pham.tier,
+    tierKey: 'pham',
+    badgeClass: SKIN_TIERS.pham.badgeClass,
+    rarity: SKIN_TIERS.pham.rarity,
+    themeClass: SKIN_TIERS.pham.themeClass,
+    image: 'assets/images/characters/char_dunghai_truongbach.png',
+    styleKey: 'dunghai_truongbach',
+    shopSkin: true,
+    shopKey: 'skin_dunghai_truongbach',
+    shopCurrency: 'gold',
+    shopPrice: 1400,
+    shopRibbon: '🐺 PHÀM PHẨM • PHÓ DUNG HẢI',
+    shopRoleSub: 'TRANG PHỤC BẬC THẤP • CHỈ ĐỔI NGOẠI HÌNH',
+    quote: '“Bảy năm tuyết trắng Hắc Long Giang — chỉ còn áo da sờn vai và cặp đoản đao lạnh ngắt.”',
+    bio: 'Trang phục Phàm Phẩm (Bậc Thấp) dành cho Phó Dung Hải: áo khoác da nâu viền lông xám vùng Trường Bạch, khăn choàng vải thô màu tro và cặp đoản đao thép xám. Thuần thay đổi ngoại hình bên ngoài, giữ nguyên 100% chiêu thức gốc.',
+    fx: ['🐺 Phàm Phẩm (Bậc Thấp)', '🧥 Áo Da Viền Lông', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Phàm Phẩm bậc thấp (1.400 Vàng tại Shop): đổi ngoại hình Lữ Khách Trường Bạch — giữ nguyên 100% chiêu thức gốc.',
+    toast: '🐺 Đã trang bị: Lữ Khách Trường Bạch — Phó Dung Hải!'
+  });
+
+  registry.registerRuntimeStyle('dunghai', 'truongbach', {
+    style: {
+      scale: 1.23,
+      archetype: 'shinobi_assassin',
+      baggyPants: true,
+      skin: '#e0b28a',
+      hair: '#121318',
+      hairStyle: 'dunghai_spiky',
+      jawStyle: 'lean_angular',
+      gi: '#5c3a21',
+      giD: '#3b2413',
+      giL: '#854d0e',
+      pants: '#292524',
+      pantsD: '#1c1917',
+      belt: '#57534e',
+      crimsonScarf: true,
+      scarfColor: '#4b5563',
+      shinobiArmor: true,
+      weapon: 'twin_daggers',
+      aura: '#94a3b8',
+      under: '#27272a',
+      shoes: 'tabi_guards',
+      eyeColor: '#94a3b8'
+    }
+  });
+
+  registry.register('giangmanh', {
+    id: 'macy',
+    name: 'Mặc Y Đoạn Nghĩa',
+    shortName: 'Mặc Y 🖤',
+    tier: SKIN_TIERS.pham.tier,
+    tierKey: 'pham',
+    badgeClass: SKIN_TIERS.pham.badgeClass,
+    rarity: SKIN_TIERS.pham.rarity,
+    themeClass: SKIN_TIERS.pham.themeClass,
+    image: 'assets/images/characters/char_giangmanh_macy.png',
+    styleKey: 'giangmanh_macy',
+    shopSkin: true,
+    shopKey: 'skin_giangmanh_macy',
+    shopCurrency: 'gold',
+    shopPrice: 1500,
+    shopRibbon: '🖤 PHÀM PHẨM • NGÔ GIANG MẠNH',
+    shopRoleSub: 'TRANG PHỤC BẬC THẤP • CHỈ ĐỔI NGOẠI HÌNH',
+    quote: '“Chưa vướng phong sương Đoạn Nghĩa Đài — trường bào mực đen giữ trọn phong thái Tô Châu.”',
+    bio: 'Trang phục Phàm Phẩm (Bậc Thấp) dành cho Ngô Giang Mạnh: trường bào cổ đứng màu đen tro viền xám giản dị và thanh đao thép rèn mộc mạc. Thuần thay đổi ngoại hình bên ngoài, giữ nguyên 100% chiêu thức gốc.',
+    fx: ['🖤 Phàm Phẩm (Bậc Thấp)', '👘 Trường Bào Mặc Y', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Phàm Phẩm bậc thấp (1.500 Vàng tại Shop): đổi ngoại hình Mặc Y Đoạn Nghĩa — giữ nguyên 100% chiêu thức gốc.',
+    toast: '🖤 Đã trang bị: Mặc Y Đoạn Nghĩa — Ngô Giang Mạnh!'
+  });
+
+  registry.registerRuntimeStyle('giangmanh', 'macy', {
+    style: {
+      scale: 1.29,
+      archetype: 'patriarch_sword_robe',
+      skin: '#e2b690',
+      hair: '#e2e8f0',
+      hairStyle: 'giangmanh_topknot',
+      jawStyle: 'elder_dignified',
+      gi: '#1f2937',
+      giD: '#111827',
+      giL: '#6b7280',
+      pants: '#111827',
+      pantsD: '#090d16',
+      belt: '#4b5563',
+      beard: true,
+      robe: true,
+      wideSleeves: true,
+      highCollar: true,
+      frostBlade: false,
+      weapon: 'machete',
+      weaponLen: 44,
+      aura: '#94a3b8',
+      under: '#0f172a',
+      shoes: 'patriarch_boots',
+      eyeColor: '#cbd5e1'
+    }
+  });
+
+  registry.register('danhthuan', {
+    id: 'thudam',
+    name: 'Thủ Đầm Tây Hồ',
+    shortName: 'Thủ Đầm 🧥',
+    tier: SKIN_TIERS.pham.tier,
+    tierKey: 'pham',
+    badgeClass: SKIN_TIERS.pham.badgeClass,
+    rarity: SKIN_TIERS.pham.rarity,
+    themeClass: SKIN_TIERS.pham.themeClass,
+    image: 'assets/images/characters/char_danhthuan_thudam.png',
+    styleKey: 'danhthuan_thudam',
+    shopSkin: false,
+    raidSkin: true,
+    raidId: 'thuy_cac',
+    raidMatId: 'koi_jade',
+    raidMatIcon: '🎏',
+    raidCost: 6,
+    shopKey: 'skin_danhthuan_thudam',
+    fx: ['🧥 Phàm Phẩm (Bậc Thấp)', '🎏 Đổi tại Raid I (6 Lệnh Bài Cá Koi)', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Phàm Phẩm (Đổi 6 🎏 Lệnh Bài Cá Koi ở Raid I): áo gió rêu thủy trại, sơ mi trắng cổ mở và ô cán gỗ thường ngày — giữ nguyên 100% chiêu thức gốc.',
+    toast: '🧥 Đã trang bị: Thủ Đầm Tây Hồ — Đình Danh Thuần!'
+  });
+
+  registry.registerRuntimeStyle('danhthuan', 'thudam', {
+    style: {
+      scale: 1.25,
+      archetype: 'gentleman_umbrella',
+      skin: '#efd1ba',
+      hair: '#cbd5e1',
+      hairStyle: 'slicked',
+      jawStyle: 'lean_angular',
+      gi: '#4d5d44',
+      giD: '#323d2b',
+      giL: '#788b6b',
+      pants: '#334155',
+      pantsD: '#1e293b',
+      belt: '#451a03',
+      beltD: '#271004',
+      aura: '#84cc16',
+      under: '#f1f5f9',
+      suit: true,
+      tieColor: null,
+      pocketSquare: null,
+      glasses: true,
+      gloves: null,
+      weapon: 'steel_umbrella',
+      weaponLen: 44,
+      shoes: 'dress',
+      eyeColor: '#10b981'
     }
   });
 

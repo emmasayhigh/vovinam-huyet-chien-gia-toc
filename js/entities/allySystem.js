@@ -24,7 +24,7 @@ function clearPlayerAllyBuffs(player) {
 }
 
 class SummonedAlly {
-  constructor(charId, x, y) {
+  constructor(charId, x, y, profile = ALLY_PROFILES[charId] || ALLY_PROFILES.bichlam) {
     this.charId = charId;
     this.x = x;
     this.y = y;
@@ -56,7 +56,7 @@ class SummonedAlly {
     this.exitTimer = 0;
     this.vz = 0;
 
-    this.profile = ALLY_PROFILES[charId] || ALLY_PROFILES.bichlam;
+    this.profile = profile;
     const baseHp = Math.round((this.profile.hp || 1200) * 0.5); // Cân bằng: đồng minh có 1/2 máu gốc, hết máu sẽ rút lui
     this.hp = baseHp;
     this.maxHp = baseHp;
@@ -408,7 +408,7 @@ class SummonedAlly {
 
     const isBossTarget = !!(target.isBoss || String(target.type || '').startsWith('boss_'));
     const rawDmg = this.profile.dmg || 75;
-    const dmg = isBossTarget ? Math.max(16, Math.round(rawDmg * 0.40)) : rawDmg;
+    const dmg = isBossTarget ? Math.max(16, Math.round(rawDmg * (this.profile.bossDamageScale ?? 0.40))) : rawDmg;
 
     if (window.CharacterRegistry && window.CharacterRegistry.performAllyAttack(this, target, dmg, isBossTarget)) {
       return;
@@ -573,7 +573,7 @@ class AllyManager {
       { id: 'giangmanh', minTrust: 0 },
       { id: 'hoanganh', minTrust: 40 },
       { id: 'dunghai', minTrust: 30 },
-      { id: 'mocdang', minTrust: 0 },
+      { id: 'danempho', minTrust: 0 },
       { id: 'dinhan', minTrust: 0 },
       { id: 'huavudai', minTrust: 0 },
       { id: 'bichlam', minTrust: 0 }

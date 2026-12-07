@@ -10,7 +10,7 @@ class TrainingDummy extends BaseEnemy {
     this.hp = 1000;
     this.isTrainingDummy = true;
     this.styleType = 'dummy_wood'; // Hình nhân gỗ mộc nhân võ đường
-    this.attackMode = 'idle'; // 'idle', 'telegraph_hand', 'telegraph_leg', 'sparring', 'free', 'guard'
+    this.attackMode = 'idle'; // 'idle', 'telegraph_hand', 'telegraph_leg', 'sparring', 'free', 'guard', 'passive_test'
     this.telegraphTimer = 0;
     this.telegraphDuration = 1.3;
     this.telegraphState = 'idle'; // 'idle', 'telegraph', 'active'
@@ -188,7 +188,7 @@ class TrainingDummy extends BaseEnemy {
       if (player) this.facing = (player.x >= this.x) ? 1 : -1;
       // Chỉ vào thế thủ một lần (không reset hoạt ảnh mỗi frame)
       if (this.state !== 'guard') this.setState('guard');
-    } else if (this.attackMode === 'sparring' || this.attackMode === 'free') {
+    } else if (this.attackMode === 'sparring' || this.attackMode === 'free' || this.attackMode === 'passive_test') {
       this._updateSparring(dt, player, this.attackMode === 'free');
     } else {
       this.isAttacking = false;
@@ -233,6 +233,10 @@ class TrainingDummy extends BaseEnemy {
     this.sparCooldown = (this.sparCooldown === undefined ? 1.0 : this.sparCooldown) - dt;
     if (!player) return;
     const kit = this.getAttackKit();
+    const passiveTest = this.attackMode === 'passive_test';
+    const target = (passiveTest && player.getCombatReplacement?.()) || player;
+    const dx = target.x - this.x;
+    const dy = target.y - this.y;
 
     // Đang ra đòn: đứng yên, trúng đòn ở giữa chu kỳ, hết chu kỳ thì thu thế
     if (this.isAttacking) {
@@ -241,8 +245,10 @@ class TrainingDummy extends BaseEnemy {
         this.hasStruckThisCycle = true;
         const m = this.curMove;
         if (m && window.combatSystem) {
-          window.combatSystem.checkAttackHit(this, player, {
-            damage: gentle ? Math.ceil(m.dmg * 0.6) : m.dmg,
+          if (passiveTest) this.facing = dx >= 0 ? 1 : -1;
+          const damage = passiveTest ? 100 : (gentle ? Math.ceil(m.dmg * 0.6) : m.dmg);
+          window.combatSystem.checkAttackHit(this, target, {
+            damage,
             counterType: m.counterType,
             isKick: !!m.kick,
             width: m.w, height: 55, offsetX: m.ox, offsetY: m.oy
@@ -257,8 +263,6 @@ class TrainingDummy extends BaseEnemy {
       return;
     }
 
-    const dx = player.x - this.x;
-    const dy = player.y - this.y;
     this.facing = dx >= 0 ? 1 : -1;
     const inRange = Math.abs(dx) < kit.reach && Math.abs(dy) < 28;
 

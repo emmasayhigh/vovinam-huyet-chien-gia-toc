@@ -133,7 +133,7 @@ console.log('✓ Triệu Đình An: Cấp lá chắn 100 HP, sát thương 30 dm
 // =========================================================================
 // TEST 3: CÁC ĐỒNG MINH KHÁC & CHIÊU CO-OP COMBO
 // =========================================================================
-console.log('\n[TEST 3: Dung Hải, Mộc Đăng, Vũ Đại, Giang Mạnh & Co-op Attack]');
+console.log('\n[TEST 3: Dung Hải, Đàn Em Họ Phó, Vũ Đại, Giang Mạnh & Co-op Attack]');
 
 // Phó Dung Hải không được xóa Super Armor của Boss nhưng gây sát thương tốt
 allyMgr.activeAlly = null;

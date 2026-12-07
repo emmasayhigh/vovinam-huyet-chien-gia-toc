@@ -176,6 +176,13 @@ class TrainingManagerModes extends window.TrainingManagerBase {
     p.comboStep = 0;
     p.comboWindowTimer = 0;
     p.setCharacter(charId);
+    if (typeof p.applyClanSynergy === 'function') {
+      const trainingAlly = this.selectedTrainingAlly
+        || (window.allyManager && window.allyManager.selectedAllyId)
+        || (window.saveManager && window.saveManager.data && window.saveManager.data.selectedAlly)
+        || 'auto';
+      p.applyClanSynergy(trainingAlly, { isPvp: false });
+    }
     if (this.dummy) {
       this.dummy._maMarks = 0;
       this.dummy.burnTimer = 0;

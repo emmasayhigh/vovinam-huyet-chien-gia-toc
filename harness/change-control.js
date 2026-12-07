@@ -24,13 +24,13 @@ function getChangedFiles(baseRef = null, cwd = process.cwd()) {
     output = git(`diff --name-status ${baseRef}`, cwd);
   } else {
     // Check working tree against HEAD
-    output = git('status --porcelain', cwd);
+    output = git('status --porcelain --no-renames -z', cwd, true);
   }
 
   if (!output) return [];
 
   const files = [];
-  const lines = output.split('\n').filter(Boolean);
+  const lines = output.split(baseRef ? '\n' : '\0').filter(Boolean);
 
   for (const line of lines) {
     if (baseRef) {

@@ -109,7 +109,7 @@ class UIManager {
       // Nhân vật mới
       bichlam: 'boss_bichlam', dunghai: 'boss_dunghai', hoanganh: 'boss_hoanganh',
       dinhan: 'boss_dinhan', vinhtam: 'boss_vinhtam', giangmanh: 'boss_giangmanh',
-      mocdang: 'npc_mocdang'
+      danempho: 'npc_danempho'
     };
     return map[avatarType] || avatarType || 'player';
   }
@@ -148,7 +148,9 @@ class UIManager {
         giangmanh: 'linear-gradient(90deg, #4c1d95, #8b5cf6, #6d28d9)',
         vananh: 'linear-gradient(90deg, #92400e, #f59e0b, #fbbf24)',
         tiendang: 'linear-gradient(90deg, #0369a1, #22d3ee, #38bdf8)',
-        thienkhanh: 'linear-gradient(90deg, #7f1d1d, #dc2626, #f59e0b)'
+        thienkhanh: 'linear-gradient(90deg, #7f1d1d, #dc2626, #f59e0b)',
+        danhthuan: 'linear-gradient(90deg, #065f46, #10b981, #fde047)',
+        daotu: 'linear-gradient(90deg, #0f766e, #14b8a6, #fde047)'
       };
       beltEl.style.background = beltColors[charKey] || beltColors.nghi;
       beltEl.style.boxShadow = `0 0 8px ${charKey === 'dunghai' ? 'rgba(239, 68, 68, 0.8)' : 'rgba(255, 255, 255, 0.85)'}`;

@@ -119,12 +119,10 @@ assert(uiJs.includes('Number.isFinite(currentEnergy)') && uiJs.includes('Number.
 // 8. Verify Stage Clear "VỀ MENU" button (#btn-victory-menu) and Character Skills/Passives Runtime
 const mainJs = fs.readFileSync(path.join(rootDir, 'js/core/main.js'), 'utf8');
 const baseEnemyJs = fs.readFileSync(path.join(rootDir, 'js/entities/enemy/baseEnemy.js'), 'utf8');
-const combatJs = fs.readFileSync(path.join(rootDir, 'js/combat/combat.js'), 'utf8');
 const collectionsJs = fs.readFileSync(path.join(rootDir, 'js/ui/menu/collections.js'), 'utf8');
 assert(indexHtml.includes('id="btn-victory-menu"') && indexHtml.includes('VỀ MENU'), 'index.html has #btn-victory-menu in #stage-clear-modal');
 assert(mainJs.includes("getElementById('btn-victory-menu')") && mainJs.includes('returnToMenu()'), 'main.js wires #btn-victory-menu to returnToMenu()');
 assert(baseEnemyJs.includes('this.slowTimer') && baseEnemyJs.includes('this.frozenTimer') && baseEnemyJs.includes('this.blindTimer'), 'baseEnemy.js ticks and applies slowTimer, frozenTimer, and blindTimer');
-assert(combatJs.includes('window.CharacterRegistry.onGuardReflect(defender, attacker, riposteDmg)'), 'combat.js triggers onGuardReflect on mechRiposte block');
 
 // 9. Verify separation between Player Profile (#player-profile-modal) and Character Dossier (#dossier-modal)
 assert(indexHtml.includes('id="player-profile-modal"'), 'index.html has dedicated #player-profile-modal');

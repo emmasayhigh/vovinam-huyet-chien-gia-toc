@@ -56,6 +56,47 @@ class GameStory extends window.GameFlow {
     });
   }
 
+  // Cao trào ẩn Màn 21: Huyết Thư & Khăn Tay của bà Cao Thúy Chi khiến Vinh Tâm sụp đổ khóc lóc và Đình An hạ đao quy hàng
+  triggerVinhTamBloodLetterEnding() {
+    const boss = this.currentBoss;
+    if (!boss || boss.bloodLetterTriggered) return;
+    boss.bloodLetterTriggered = true;
+    boss.setState('idle', 0);
+    boss.vx = 0;
+    this.state = 'CUTSCENE';
+    if (window.audioManager) window.audioManager.setBGMIntensity(1);
+    const sequence = [
+      { speaker: 'PHÓ ĐẶNG HOÀNG ANH', role: 'TRẤN THỦ ĐẠI SƠN', avatar: 'hoanganh',
+        text: 'Dừng tay đi, Vinh Tâm! Đặt trước mặt ngươi là chiếc hộp gỗ chứa bức Huyết Thư và chiếc khăn tay thêu hoa của bà Cao Thúy Chi!' },
+      { speaker: 'HUYẾT THƯ MẪU HẬU', role: 'DI NGUYỆN CAO THÚY CHI', avatar: 'hoanganh',
+        text: '"Ngày nào nghịch tử Triệu Vinh Tâm chưa quỳ sám hối trước bách tính, vĩnh viễn đừng bén mảng đến mộ phần ta!"' },
+      { speaker: 'TRIỆU VINH TÂM', role: 'SỤP ĐỔ TRƯỚC NGAI VÀNG', avatar: 'vinhtam',
+        text: '(Khuỵu gối bật khóc nức nở, chuỗi phỉ thúy đứt tung tóe) Mẹ ơi... Cả đời con tranh đoạt, thứ con đánh mất lại là người duy nhất từng muốn cứu con...' },
+      { speaker: 'TRIỆU ĐÌNH AN', role: 'NHỊ GIA TRIỆU GIA', avatar: 'dinhan',
+        text: 'Đại ca... đủ rồi. Trước Huyết Thư của mẫu hậu, đệ không thể vung đao thêm nữa. Từ hôm nay, Triệu Đình An xin hạ vũ khí quy hàng!' }
+    ];
+    const finishScene = () => {
+      const isOnline = !!(window.onlineManager && window.onlineManager.isActive);
+      if (window.saveManager && !isOnline) {
+        window.saveManager.setStoryFlag('vinhtam_blood_letter_resolved', true);
+        window.saveManager.unlockAchievement('blood_letter_redemption');
+        window.saveManager.defeatBoss('vinhtam');
+        window.saveManager.unlockCharacter('vinhtam');
+      }
+      if (window.uiManager && !isOnline) {
+        window.uiManager.showToast('📜 HUYẾT THƯ CAO THÚY CHI — TRIỆU GIA HẠ ĐAO QUY HÀNG!');
+      }
+      boss.isDead = true;
+      boss.setState('knockdown', 1.2);
+      this.triggerStageVictory();
+    };
+    if (window.stageManager && typeof window.stageManager.playDialogueSequence === 'function') {
+      window.stageManager.playDialogueSequence(sequence, finishScene);
+    } else {
+      finishScene();
+    }
+  }
+
   // ==========================================================================
   // HỆ THỐNG CHI VIỆN ĐỒNG MINH VOVINAM / HỌ PHÓ (ALLY SUMMON)
   // ==========================================================================
@@ -82,7 +123,7 @@ class GameStory extends window.GameFlow {
     if (!activeAlly) {
       if (allies.hoanganh && trust.hoanganh >= 55) activeAlly = 'hoanganh';
       else if (allies.dunghai && trust.dunghai >= 45) activeAlly = 'dunghai';
-      else if (allies.mocdang && trust.mocdang >= 65) activeAlly = 'mocdang';
+      else if (allies.danempho && trust.danempho >= 65) activeAlly = 'danempho';
       else if (allies.bichlam) activeAlly = 'bichlam';
       else if (window.trainingManager && window.trainingManager.isActive) activeAlly = 'bichlam';
     }
@@ -125,12 +166,12 @@ class GameStory extends window.GameFlow {
         this.currentBoss.attackCooldown = 4.5;
         this.currentBoss.setState('idle', 0);
       }
-    } else if (activeAlly === 'mocdang') {
+    } else if (activeAlly === 'danempho') {
       if (window.audioManager) window.audioManager.playChime();
       if (window.effectManager) {
         window.effectManager.triggerFlash('#00d2ff', 0.4);
       }
-      if (window.uiManager) window.uiManager.showToast('CHI VIỆN: MỘC ĐĂNG — HACK DRONE & XUNG ĐIỆN EMP!');
+      if (window.uiManager) window.uiManager.showToast('CHI VIỆN: ĐÀN EM HỌ PHÓ — HACK DRONE & XUNG ĐIỆN EMP!');
       this.player.energy = this.player.maxEnergy;
       if (window.uiManager) window.uiManager.updatePlayerEnergy(this.player.energy, this.player.maxEnergy);
     } else if (activeAlly === 'bichlam') {
@@ -203,17 +244,17 @@ class GameStory extends window.GameFlow {
         if (optId === 'trust') {
           if (inv) {
             inv.adjustTrust('dunghai', +30, 'Bạn chọn lắng nghe thay vì bạo lực');
-            inv.adjustTrust('mocdang', -15, 'Mộc Đăng phát hiện bạn không chấp hành lệnh');
-            inv.collectEvidence('DOC_AUDIO_MOCDANG');
+            inv.adjustTrust('danempho', -15, 'Đàn Em Họ Phó phát hiện bạn không chấp hành lệnh');
+            inv.collectEvidence('DOC_AUDIO_DANEMPHO');
           }
           this.playInlineDialogue([
             {
               speaker: 'PHÓ DUNG HẢI', role: 'KẺ BỊ KHAI TRỪ', avatar: 'dunghai',
-              text: 'Cậu không giống những con chó săn khác của Hứa Vũ Đại. Cầm lấy chiếc bộ đàm này — nó có đoạn ghi âm Mộc Đăng muốn thủ tiêu cả hai chúng ta.'
+              text: 'Cậu không giống những con chó săn khác của Hứa Vũ Đại. Cầm lấy chiếc bộ đàm này — nó có đoạn ghi âm Đàn Em Họ Phó muốn thủ tiêu cả hai chúng ta.'
             },
             {
               speaker: 'NGÔ NHẤT NGHỊ', role: 'SÁT THẦN VIỆT VÕ ĐẠO', avatar: 'nghi',
-              text: 'Tôi sẽ lên Thập Vạn Đại Sơn tìm Hoàng Anh để đối chứng. Rời khỏi thành phố đi trước khi người của Mộc Đăng đến.'
+              text: 'Tôi sẽ lên Thập Vạn Đại Sơn tìm Hoàng Anh để đối chứng. Rời khỏi thành phố đi trước khi người của Đàn Em Họ Phó đến.'
             }
           ], () => {
             const isOnline = !!(window.onlineManager && window.onlineManager.isActive);
@@ -227,7 +268,7 @@ class GameStory extends window.GameFlow {
           const isOnline = !!(window.onlineManager && window.onlineManager.isActive);
           if (inv && !isOnline) {
             inv.adjustTrust('dunghai', +40, 'Bạn chứng minh được sự ngụy tạo của lệnh khai trừ');
-            inv.collectEvidence('DOC_AUDIO_MOCDANG');
+            inv.collectEvidence('DOC_AUDIO_DANEMPHO');
             inv.ensureState(window.saveManager);
             if (window.saveManager && window.saveManager.data && window.saveManager.data.allyAvailability) {
               window.saveManager.data.allyAvailability.dunghai = true;
@@ -236,11 +277,11 @@ class GameStory extends window.GameFlow {
           this.playInlineDialogue([
             {
               speaker: 'NGÔ NHẤT NGHỊ', role: 'ĐỐI CHẤT', avatar: 'nghi',
-              text: 'Nhìn cho kỹ: Lệnh khai trừ anh đề ngày 14, nhưng kho dữ liệu bị tấn công ngày 19. Mộc Đăng đã chuẩn bị bản án này từ trước.'
+              text: 'Nhìn cho kỹ: Lệnh khai trừ anh đề ngày 14, nhưng kho dữ liệu bị tấn công ngày 19. Đàn Em Họ Phó đã chuẩn bị bản án này từ trước.'
             },
             {
               speaker: 'PHÓ DUNG HẢI', role: 'KINH NGẠC', avatar: 'dunghai',
-              text: 'Cái gì?! (Nhìn vào bản sao văn bản) Con số 14... Mộc Đăng... Thằng khốn nạn đó! Vậy ra cái bẫy này đã giăng sẵn từ đầu!'
+              text: 'Cái gì?! (Nhìn vào bản sao văn bản) Con số 14... Đàn Em Họ Phó... Thằng khốn nạn đó! Vậy ra cái bẫy này đã giăng sẵn từ đầu!'
             },
             {
               speaker: 'PHÓ DUNG HẢI', role: 'ĐỒNG MINH MỚI', avatar: 'dunghai',
@@ -290,7 +331,7 @@ class GameStory extends window.GameFlow {
     ], () => {
       const isOnline = !!(window.onlineManager && window.onlineManager.isActive);
       const inv = window.investigationManager;
-      if (inv && !isOnline) inv.collectEvidence('DOC_AUDIO_MOCDANG');
+      if (inv && !isOnline) inv.collectEvidence('DOC_AUDIO_DANEMPHO');
       if (window.saveManager && !isOnline) {
         window.saveManager.unlockCharacter('dunghai');
         window.saveManager.unlockAlly('dunghai');

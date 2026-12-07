@@ -90,8 +90,8 @@
       styleType: 'boss_bichlam',
       portrait: 'boss_bichlam',
       playable: true,
-      role: 'Đồng minh ngang tàng, có cá tính mạnh — đến vì tò mò, ở lại vì ghét giả trung thành.',
-      motive: 'Anh ta muốn xem Nghị có thật sự khác những kẻ trung thành khác không — và muốn một trận đánh đàng hoàng.',
+      role: 'Nhị Gia Gia Tộc Họ ĐÌNH (Tây Hồ Hàng Châu) — Em trai Đình Danh Thuần và bạn sinh tử của Phó Văn Anh.',
+      motive: 'Khinh ghét lũ tiểu nhân phản bội, trượng nghĩa hết mình vì bằng hữu và sẵn sàng sát cánh cùng Phó Văn Anh đột kích động quỷ Ma Cao.',
       fightingStyle: 'Đánh áp sát, tấn công mạnh cự ly gần, phản công và đẩy lùi, phối hợp được với Nghị trong các đoạn dàn dựng.',
       strengths: 'Nhanh, dồn ép liên tục, finisher lao tới, chống chịu tốt hơn Nghị.',
       weaknesses: 'Tầm đánh ngắn — nếu người chơi giữ cự ly và trừng phạt hồi phục, anh ta không có cách tiếp cận an toàn.',
@@ -105,11 +105,14 @@
       ultimate: { name: 'XUYÊN TẦN LIÊN KẾT', desc: 'Lao xuyên màn hình, liên hoàn nhiều hit, finish bằng đẩy lùi.' },
       stats: { power: 4, speed: 4, defense: 3, technique: 4, range: 2 },
       relations: [
-        { who: 'Ngô Nhất Nghị', rel: 'Đối thủ trước, đồng minh sau' },
-        { who: 'Hứa Vũ Đại', rel: 'Không ưa cách hắn dùng người' },
-        { who: 'Triệu Vinh Tâm', rel: 'Từng bị Triệu gia săn đuổi' }
+        { who: 'Đình Danh Thuần', rel: 'Anh trai — Chủ gia tộc Họ ĐÌNH nắm trang trại cá Koi Thiên Trì Thủy Các bên bờ Tây Hồ' },
+        { who: 'Phó Văn Anh', rel: 'Bạn sinh tử — Cùng đột kích hầm máy chủ Ma Cao của Triệu Đại Lực tóm gọn Hứa Vũ Đại' },
+        { who: 'Ngô Nhất Nghị', rel: 'Từ đối thủ bến cảng trở thành đồng minh tin cậy' }
       ],
-      events: ['Hồi II: Trận thử thách ở Bến cảng — hạ 30% máu anh ta sẽ có hiệp ước'],
+      events: [
+        'Hồi II: Thử thách bến cảng — lập hiệp ước đồng minh sau trận đấu sòng phẳng',
+        'Hồi VII: Cùng Phó Văn Anh đột kích hầm ngầm Ma Cao, táng Triệu Đại Lực một bạt tai tịch thu ổ cứng'
+      ],
       unlock: { type: 'stage', stage: 6, text: 'Hoàn thành Màn 6 (Bến Cảng Hạ Tầng)' }
     },
 
@@ -127,7 +130,7 @@
       image: 'assets/images/characters/char_bichlam.png',
       vovinamImage: 'assets/images/characters/char_bichlam_vovinam.png',
       namcheoImage: 'assets/images/characters/char_bichlam_namcheo.png',
-      bio: 'Bích Lâm là mãnh tướng ngang tàng của võ giới ngầm, tính tình bộc trực, phóng khoáng và trọng nghĩa khí. Anh khinh ghét thói giả nhân giả nghĩa, sẵn sàng tung quyền bảo vệ anh em bằng hữu.',
+      bio: 'Nhị Gia họ ĐÌNH tại Thiên Trì Thủy Các (Tây Hồ) và là em trai Đình Danh Thuần. Lưng xăm rồng vượt sóng, nghiện manga giấy cổ điển, tính ngang tàng nhưng cực kỳ trọng nghĩa — từng sát cánh cùng bạn sinh tử Phó Văn Anh san phẳng hầm ngầm Ma Cao.',
       stats: { power: 75, speed: 92, defense: 65, technique: 85 },
       skills: [
         { key: 'J / K', icon: '🌪️', name: 'Thần Phong Trảo', desc: 'Chuỗi cào xé cực nhanh áp sát cự ly gần.' },
@@ -229,7 +232,12 @@
         if (window.effectManager) {
           window.effectManager.addFloatingText(namCheo ? '🌊 CHÈO LƯỚT SÓNG NGẦM!' : 'PHI THÂN BẠO KÍCH!', player.x, player.y - 140, 'crit');
           window.effectManager.addGhostTrail(player, namCheo ? 'rgba(14, 165, 233, 0.58)' : 'rgba(34, 197, 94, 0.45)');
-          if (namCheo) emitTidalSplash(window.effectManager, player.x, player.y || 580, player.facing || 1, 10);
+          if (namCheo) {
+            emitTidalSplash(window.effectManager, player.x, player.y || 580, player.facing || 1, 12);
+            if (typeof window.effectManager.createCrocScaleArmorBurst === 'function') {
+              window.effectManager.createCrocScaleArmorBurst(player.x, (player.y || 580) - 42);
+            }
+          }
         }
       },
       onHandCounter(defender, attacker, combatSystem) {
@@ -279,6 +287,9 @@
         if (window.effectManager) {
           if (namCheo) {
             emitTidalSplash(window.effectManager, player.x, player.y || 580, player.facing || 1, 14);
+            if (typeof window.effectManager.createCrocScaleArmorBurst === 'function') {
+              window.effectManager.createCrocScaleArmorBurst(player.x, (player.y || 580) - 48);
+            }
             if (typeof window.effectManager.createCrocodileTailSweep === 'function') {
               window.effectManager.createCrocodileTailSweep(player.x, (player.y || 580) - 20, player.facing || 1, 95);
             }
@@ -327,7 +338,12 @@
           }
           if (window.effectManager && msg && typeof window.effectManager.addFloatingText === 'function') {
             window.effectManager.addFloatingText(msg, defender.x, (defender.y || 580) - 160, 'crit');
-            if (namCheo) emitTidalSplash(window.effectManager, defender.x, defender.y || 580, attacker.facing || 1, 8);
+            if (namCheo) {
+              emitTidalSplash(window.effectManager, defender.x, defender.y || 580, attacker.facing || 1, 8);
+              if (typeof window.effectManager.createCrocGauntletSnap === 'function') {
+                window.effectManager.createCrocGauntletSnap(defender.x, (defender.y || 580) - 56, attacker.facing || 1, 1.15);
+              }
+            }
           }
         }
         if (hitCtx && hitCtx.effectiveMove === 'kick_sweep' && typeof attacker.dodgeCooldown === 'number') {
@@ -495,7 +511,19 @@
         },
         ultimate_rush(P, { e, U, p, t }) {
           if (isNamCheoSkin(e)) {
-            // Ông Năm Chèo SSS: Ngồi/Đứng tấn trên thuyền gỗ tam bản, hai tay vung mái chèo rẽ sóng Cửu Long
+            if (e._namCheoUltForm === 1 || e.namCheoUltForm === 1) {
+              // Dạng 2: Sóng Thần Ông Năm Chèo — Đứng lướt trên đỉnh ngọn sóng thần khổng lồ bên trong là Cá Sấu 5 Chân
+              const surfBob = Math.sin(p * Math.PI * 6) * 4.0;
+              P.lift = -98 + surfBob;
+              P.torso = -0.22 + 0.12 * Math.sin(p * Math.PI * 4);
+              P.head = -0.14;
+              P.nT = 0.65; P.nS = -0.58; P.nF = 0.08;
+              P.fT = -0.72; P.fS = 0.28; P.fF = 0.08;
+              P.nA = p < 0.78 ? -0.92 : 1.38; P.nE = 0.42;
+              P.fA = p < 0.78 ? 1.18 : -0.55; P.fE = 0.48;
+              return true;
+            }
+            // Dạng 1: Thuyền Tam Bản Cá Sấu 5 Chân — Ngồi/Đứng tấn trên thuyền gỗ rẽ sóng Cửu Long
             const row = Math.sin(p * Math.PI * 8);
             const surge = Math.cos(p * Math.PI * 8);
             P.lift = 10 + 2 * surge;
@@ -565,13 +593,17 @@
           if (st === 'uppercut' && cross(0.10)) {
             if (typeof fx.createCrocodileBite === 'function') fx.createCrocodileBite(gx + dir * 44, gy - 6, dir, 1.05);
             else emitTidalSplash(fx, gx + dir * 44, gy - 24, dir, 14);
-          } else if ((st === 'punch_straight' || st === 'punch_hook') && cross(0.32)) {
-            if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * 36, gy - 58, dir, -0.25, 62);
-            emitTidalSplash(fx, gx + dir * 32, gy - 36, dir, 8);
+          } else if ((st === 'punch_straight' || st === 'punch_hook' || st === 'elbow_strike' || st === 'air_punch' || st === 'hook_run') && cross(0.32)) {
+            if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * 36, gy + gz - 58, dir, -0.25, 62);
+            if (st !== 'punch_straight' && typeof fx.createCrocGauntletSnap === 'function') {
+              fx.createCrocGauntletSnap(gx + dir * 48, gy + gz - 60, dir, st === 'hook_run' ? 1.2 : 0.95);
+            }
+            emitTidalSplash(fx, gx + dir * 32, gy + gz - 36, dir, 8);
           } else if (st === 'dodge' && cross(0.06)) {
             emitTidalSplash(fx, gx, gy, dir, 12);
           } else if (st === 'counter_hand_strike' && cross(0.36)) {
             if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * 38, gy - 62, dir, -0.1, 74);
+            if (typeof fx.createCrocGauntletSnap === 'function') fx.createCrocGauntletSnap(gx + dir * 52, gy - 58, dir, 1.25);
             emitTidalSplash(fx, gx + dir * 36, gy - 32, dir, 12);
             fx.createSonicBoomCone(gx + dir * 34, gy - 68, dir, '#0ea5e9');
           } else if (st === 'counter_leg_strike' && cross(0.38)) {
@@ -580,6 +612,7 @@
             fx.createSonicBoomCone(gx + dir * 38, gy - 46, dir, '#38bdf8');
           } else if ((st === 'kick_roundhouse' || st === 'wk') && cross(0.32)) {
             if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * 42, gy + gz - 54, dir, 0.18, 78);
+            if (typeof fx.createCrocodileTailSweep === 'function') fx.createCrocodileTailSweep(gx + dir * 30, gy + gz - 28, dir, 76);
             emitTidalSplash(fx, gx + dir * 36, gy + gz - 20, dir, 12);
             fx.createSonicBoomCone(gx + dir * 34, gy + gz - 60, dir, '#38bdf8');
           } else if (st === 'kick_sweep' && cross(0.36)) {
@@ -587,19 +620,28 @@
             emitTidalSplash(fx, gx + dir * 36, gy, dir, 14);
           } else if (st === 'flying_kick') {
             if (cross(0.18)) emitTidalSplash(fx, gx + dir * 24, gy + gz - 20, dir, 10);
+            if (cross(0.42) && typeof fx.createCrocodileTailSweep === 'function') fx.createCrocodileTailSweep(gx + dir * 34, gy + gz - 40, dir, 86);
             if (cross(0.45)) fx.createSonicBoomCone(gx + dir * 36, gy + gz - 56, dir, '#0ea5e9');
           } else if (st === 'ultimate_rush') {
+            const isTsunami = (e._namCheoUltForm === 1 || e.namCheoUltForm === 1);
             if (cross(0.05)) {
-              emitTidalSplash(fx, gx, gy, dir, 16);
-              if (typeof fx.addFloatingText === 'function') fx.addFloatingText('🐊 CÁ SẤU 5 CHÂN — THỦY BÁ XUẤT THẾ!', gx, gy - 170, 'ultimate');
+              emitTidalSplash(fx, gx, gy, dir, isTsunami ? 24 : 16);
+              if (typeof fx.createCrocScaleArmorBurst === 'function') fx.createCrocScaleArmorBurst(gx, gy - 48);
+              if (typeof fx.addFloatingText === 'function') {
+                fx.addFloatingText(isTsunami ? '🌊 SÓNG THẦN ÔNG NĂM CHÈO — CÁ SẤU ĐẠI HỒNG THỦY!' : '🐊 CÁ SẤU 5 CHÂN — THỦY BÁ XUẤT THẾ!', gx, gy - 175, 'ultimate');
+              }
             }
-            if (cross(0.35) || cross(0.65)) {
-              if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * 48, gy - 50, dir, 0, 88);
-              emitTidalSplash(fx, gx + dir * 35, gy - 12, dir, 16);
+            if (cross(0.28) || cross(0.55) || cross(0.75)) {
+              if (typeof fx.createWaterSlashArc === 'function') fx.createWaterSlashArc(gx + dir * (isTsunami ? 88 : 48), gy - 50, dir, 0, isTsunami ? 92 : 88);
+              if (typeof fx.createCrocodileTailSweep === 'function') fx.createCrocodileTailSweep(gx + dir * (isTsunami ? 94 : 30), gy - 16, dir, isTsunami ? 74 : 85);
+              if (!isTsunami && cross(0.55) && typeof fx.createCrocGauntletSnap === 'function') {
+                fx.createCrocGauntletSnap(gx + dir * 56, gy - 62, dir, 1.35);
+              }
+              emitTidalSplash(fx, gx + dir * 35, gy - 12, dir, isTsunami ? 20 : 14);
             }
-            if (cross(0.82)) {
-              if (typeof fx.createCrocodileBite === 'function') fx.createCrocodileBite(gx + dir * 56, gy - 4, dir, 1.35);
-              fx.createSonicBoomCone(gx + dir * 42, gy - 58, dir, '#ef4444');
+            if (cross(0.84)) {
+              if (typeof fx.createCrocodileBite === 'function') fx.createCrocodileBite(gx + dir * 56, gy - 4, dir, isTsunami ? 1.65 : 1.4);
+              fx.createSonicBoomCone(gx + dir * 42, gy - 58, dir, isTsunami ? '#06b6d4' : '#ef4444');
             }
           }
           return;
@@ -647,16 +689,21 @@
       },
       execute(player, st, dt, enemies, { p, hitEnemy }) {
         const namCheo = isNamCheoSkin(player);
-        player.vx = player.facing * 660;
+        const isTsunami = namCheo && (player._namCheoUltForm === 1 || player.namCheoUltForm === 1);
+        player.vx = player.facing * (isTsunami ? 620 : 660);
         if (window.effectManager) {
-          if (Math.random() < 0.7) window.effectManager.addGhostTrail(player, namCheo ? 'rgba(14, 165, 233, 0.8)' : 'rgba(16, 185, 129, 0.8)');
-          if (Math.random() < 0.4) window.effectManager.createShockRing(player.x, player.y, namCheo ? '#0ea5e9' : '#34d399');
-          if (Math.random() < 0.35) window.effectManager.createSonicBoomCone(player.x + player.facing * 30, player.y - 50, player.facing, namCheo ? '#38bdf8' : '#10b981');
+          if (Math.random() < 0.7) window.effectManager.addGhostTrail(player, isTsunami ? 'rgba(6, 182, 212, 0.85)' : (namCheo ? 'rgba(14, 165, 233, 0.8)' : 'rgba(16, 185, 129, 0.8)'));
+          if (Math.random() < 0.4) window.effectManager.createShockRing(player.x, player.y, isTsunami ? '#22d3ee' : (namCheo ? '#0ea5e9' : '#34d399'));
+          if (Math.random() < 0.35) window.effectManager.createSonicBoomCone(player.x + player.facing * 30, player.y - 50, player.facing, isTsunami ? '#06b6d4' : (namCheo ? '#38bdf8' : '#10b981'));
+          if (isTsunami && Math.random() < 0.55) {
+            emitTidalSplash(window.effectManager, player.x, player.y || 580, player.facing || 1, 6);
+          }
         }
+        const reachX = isTsunami ? 175 : 145;
         let rushIdx = 0;
         for (const e of enemies) {
           if (e.isDead) continue;
-          const inReach = (Math.abs(e.x - player.x) < 145 && Math.abs(e.y - player.y) < 70) || player.hitTargets.has(e.id);
+          const inReach = (Math.abs(e.x - player.x) < reachX && Math.abs(e.y - player.y) < 75) || player.hitTargets.has(e.id);
           if (inReach) {
             player.hitTargets.add(e.id);
             e.x = player.x + player.facing * (50 + rushIdx * 12);

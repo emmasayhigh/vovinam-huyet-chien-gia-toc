@@ -3,7 +3,7 @@
  * js/confrontation.js - Cao Trào Phó Gia: Ba Người, Ba Sự Thật
  *
  * Phân đoạn đối chất đỉnh cao giữa:
- * - Phó Mộc Đăng (Kiểm soát thông tin)
+ * - Đàn Em Họ Phó (Kiểm soát thông tin)
  * - Phó Dung Hải (Kẻ bị khai trừ)
  * - Phó Đặng Hoàng Anh (Người bảo vệ Thập Vạn Đại Sơn)
  * Với sự phán xét và chất vấn bằng chứng của Ngô Nhất Nghị.
@@ -56,13 +56,13 @@ class ClanConfrontation {
       </div>
 
       <div class="testimony-grid">
-        <!-- Phó Mộc Đăng -->
-        <div class="testimony-card mocdang-card">
+        <!-- Đàn Em Họ Phó -->
+        <div class="testimony-card danempho-card">
           <div class="card-speaker">
-            <canvas id="conf-face-mocdang" width="80" height="80"></canvas>
+            <canvas id="conf-face-danempho" width="80" height="80"></canvas>
             <div class="speaker-meta">
-              <h4>PHÓ MỘC ĐĂNG</h4>
-              <span>THIÊN TÀI CÔNG NGHỆ — CHỦ GIA TỘC</span>
+              <h4>ĐÀN EM HỌ PHÓ</h4>
+              <span>THIÊN TÀI CÔNG NGHỆ — ĐẶC TRÁCH HỆ THỐNG</span>
             </div>
           </div>
           <div class="testimony-quote">
@@ -205,15 +205,15 @@ class ClanConfrontation {
     if (docId === 'DOC_EXPULSION_ORDER') {
       reactionText = `
         <div class="reactions-box">
-          <div class="reaction-item"><strong style="color:#00d2ff">Phó Mộc Đăng:</strong> (Trầm ngâm né tránh ánh mắt) "...Tôi đã ký nó. Nhưng đó là cách duy nhất để cứu mạng Dung Hải khỏi sự truy lùng của Triệu gia!"</div>
+          <div class="reaction-item"><strong style="color:#00d2ff">Đàn Em Họ Phó:</strong> (Trầm ngâm né tránh ánh mắt) "...Tôi đã ký nó. Nhưng đó là cách duy nhất để cứu mạng Dung Hải khỏi sự truy lùng của Triệu gia!"</div>
           <div class="reaction-item"><strong style="color:#a3e635">Phó Dung Hải:</strong> "Cứu mạng tôi bằng 7 năm lưu đày tuyết trắng Hắc Long Giang sao?! Đồ đạo đức giả!"</div>
-          <div class="reaction-item"><strong style="color:#ffd700">Hoàng Anh:</strong> (Nghiến răng nhìn Mộc Đăng) "Cậu đã lừa tôi rằng chính Dung Hải làm phản. Cậu nợ anh em một câu trả lời."</div>
+          <div class="reaction-item"><strong style="color:#ffd700">Hoàng Anh:</strong> (Nghiến răng nhìn Đàn Em Họ Phó) "Cậu đã lừa tôi rằng chính Dung Hải làm phản. Cậu nợ anh em một câu trả lời."</div>
         </div>
       `;
     } else if (docId === 'DOC_LETTER_TORN') {
       reactionText = `
         <div class="reactions-box">
-          <div class="reaction-item"><strong style="color:#00d2ff">Phó Mộc Đăng:</strong> "Hứa Vũ Đại đã uy hiếp tôi! Ông ta nắm giữ mạng lưới ngầm và đe dọa phá huỷ nguồn chip lượng tử của họ Phó!"</div>
+          <div class="reaction-item"><strong style="color:#00d2ff">Đàn Em Họ Phó:</strong> "Hứa Vũ Đại đã uy hiếp tôi! Ông ta nắm giữ mạng lưới ngầm và đe dọa phá huỷ nguồn chip lượng tử của họ Phó!"</div>
           <div class="reaction-item"><strong style="color:#a3e635">Phó Dung Hải:</strong> "Vậy nên anh bán rẻ anh em mình cho một con cáo già như Hứa Vũ Đại?!"</div>
           <div class="reaction-item"><strong style="color:#ffd700">Hoàng Anh:</strong> "Đó là lý do tôi không bao giờ rời khỏi Thập Vạn Đại Sơn. Ở dưới phố chỉ toàn sự dối trá."</div>
         </div>
@@ -221,15 +221,15 @@ class ClanConfrontation {
     } else if (docId === 'DOC_PHOTO_FAMILY') {
       reactionText = `
         <div class="reactions-box">
-          <div class="reaction-item"><strong style="color:#00d2ff">Phó Mộc Đăng:</strong> (Giọng run rẩy) "Bức ảnh này... Anh Khắc Nghiệp... Tôi không rạch mặt anh ấy. Kẻ làm điều đó là Triệu Vinh Tâm để sỉ nhục gia tộc!"</div>
-          <div class="reaction-item"><strong style="color:#a3e635">Phó Dung Hải:</strong> "Nhưng anh đã giấu nó suốt 10 năm và xoá tên anh ấy khỏi gia phả để ngồi vào ghế Tộc Trưởng!"</div>
+          <div class="reaction-item"><strong style="color:#00d2ff">Đàn Em Họ Phó:</strong> (Giọng run rẩy) "Bức ảnh này... Anh Khắc Nghiệp... Tôi không rạch mặt anh ấy. Kẻ làm điều đó là Triệu Vinh Tâm để sỉ nhục gia tộc!"</div>
+          <div class="reaction-item"><strong style="color:#a3e635">Phó Dung Hải:</strong> "Nhưng anh đã giấu nó suốt 10 năm và xoá tên anh ấy khỏi gia phả để chiếm quyền kiểm soát!"</div>
           <div class="reaction-item"><strong style="color:#ffd700">Hoàng Anh:</strong> (Đặt tay lên ngực) "Anh Khắc Nghiệp... người đã trao cho tôi cây cuốc trấn sơn này..."</div>
         </div>
       `;
-    } else if (docId === 'DOC_AUDIO_MOCDANG') {
+    } else if (docId === 'DOC_AUDIO_DANEMPHO') {
       reactionText = `
         <div class="reactions-box">
-          <div class="reaction-item"><strong style="color:#00d2ff">Phó Mộc Đăng:</strong> (Cúi đầu) "Đoạn ghi âm... Tôi thừa nhận tôi đã toan tính sai lầm. Tôi sợ Nghị và Dung Hải sẽ bắt tay nhau lật đổ tôi..."</div>
+          <div class="reaction-item"><strong style="color:#00d2ff">Đàn Em Họ Phó:</strong> (Cúi đầu) "Đoạn ghi âm... Tôi thừa nhận tôi đã toan tính sai lầm. Tôi sợ Nghị và Dung Hải sẽ bắt tay nhau lật đổ tôi..."</div>
           <div class="reaction-item"><strong style="color:#a3e635">Phó Dung Hải:</strong> "Thấy chưa, Nghị?! Hắn coi cậu chỉ là một con dao để hắn gạt bỏ kẻ thù!"</div>
           <div class="reaction-item"><strong style="color:#ffd700">Hoàng Anh:</strong> "Nghị đã chiến đấu bằng cả tính mạng để tìm ra sự thật. Cậu không xứng đáng với lòng trung thành của cậu ấy."</div>
         </div>
@@ -274,15 +274,15 @@ class ClanConfrontation {
       <div class="confrontation-header">
         <span class="conf-badge">CAO TRÀO MÂU THUẪN</span>
         <h2 class="conf-title">BỨC TƯỜNG DỐI TRÁ SỤP ĐỔ</h2>
-        <p class="conf-subtitle">Giai đoạn 3: Mộc Đăng thừa nhận sai lầm, Dung Hải đòi lại danh dự, Hoàng Anh đưa ra thử thách.</p>
+        <p class="conf-subtitle">Giai đoạn 3: Đàn Em Họ Phó thừa nhận sai lầm, Dung Hải đòi lại danh dự, Hoàng Anh đưa ra thử thách.</p>
       </div>
 
       <div class="climax-narrative">
         <div class="climax-block">
           <p>
-            Phó Mộc Đăng tháo cặp kính gọng kim loại xuống, mệt mỏi xoa hai bên thái dương. 
+            Đàn Em Họ Phó tháo cặp kính gọng kim loại xuống, mệt mỏi xoa hai bên thái dương. 
             Không còn vẻ ngạo nghễ của một thiên tài công nghệ kiểm soát vạn tỷ Nhân dân tệ. 
-            Trước mắt Nghị chỉ là một người em trai đã gánh vác món nợ máu của gia tộc suốt bảy năm trong cô độc.
+            Trước mắt Nghị chỉ là một kẻ gánh vác món nợ máu của gia tộc suốt bảy năm trong cô độc.
           </p>
           <blockquote class="climax-quote">
             "Nghị... Cậu là người ngoài cuộc duy nhất bước vào vòng xoáy này mà không bị lòng tham làm vấy bẩn. 
@@ -290,7 +290,7 @@ class ClanConfrontation {
             Nhưng tôi xin thề: nếu hạch tâm này bị rò rỉ ra thế giới, cuộc huyết chiến sẽ không dừng lại ở ba gia tộc. Hàng triệu người sẽ rơi vào cảnh lầm than."
           </blockquote>
           <p>
-            Dung Hải nhìn Mộc Đăng, ánh mắt từ căm hận chuyển sang một nỗi chua xót khôn nguôi:
+            Dung Hải nhìn Đàn Em Họ Phó, ánh mắt từ căm hận chuyển sang một nỗi chua xót khôn nguôi:
             <em>"Bảy năm qua, thứ tôi muốn không phải là tiền của họ Phó... Tôi chỉ muốn người ta biết rằng tôi không phản bội anh Khắc Nghiệp."</em>
           </p>
           <p>
@@ -334,7 +334,7 @@ class ClanConfrontation {
         <!-- Lựa chọn 1: Công khai sự thật -->
         <div class="verdict-card" data-verdict="public_expose">
           <h4>1. CÔNG KHAI TOÀN BỘ SỰ THẬT</h4>
-          <p>Đưa hồ sơ lên truyền thông và cơ quan giám sát độc lập. Dung Hải được minh oan hoàn toàn, Mộc Đăng từ chức, nhưng họ Phó sẽ mất vị thế độc quyền công nghệ.</p>
+          <p>Đưa hồ sơ lên truyền thông và cơ quan giám sát độc lập. Dung Hải được minh oan hoàn toàn, Đàn Em Họ Phó từ chức, nhưng họ Phó sẽ mất vị thế độc quyền công nghệ.</p>
           <span class="verdict-effect">➔ Dẫn tới Kết Thúc Chân Tướng / Phản Bội</span>
         </div>
 
@@ -348,7 +348,7 @@ class ClanConfrontation {
         <!-- Lựa chọn 3: Hòa giải ba người — Hội đồng tam quyền -->
         <div class="verdict-card" data-verdict="reform_council">
           <h4>3. THÀNH LẬP HỘI ĐỒNG TAM QUYỀN</h4>
-          <p>Buộc Mộc Đăng chia sẻ quyền kiểm soát cho Dung Hải và Hoàng Anh. Khôi phục danh dự người đã khuất, cải tổ gia tộc từ gốc rễ.</p>
+          <p>Buộc Đàn Em Họ Phó chia sẻ quyền kiểm soát cho Dung Hải và Hoàng Anh. Khôi phục danh dự người đã khuất, cải tổ gia tộc từ gốc rễ.</p>
           <span class="verdict-effect">➔ Tăng mạnh tín nhiệm cả 3 nhân vật</span>
         </div>
 
@@ -363,7 +363,7 @@ class ClanConfrontation {
         ` : `
         <div class="verdict-card locked-verdict">
           <h4>🔒 KẾT THÚC BÍ MẬT (CHƯA ĐỦ ĐIỀU KIỆN)</h4>
-          <p>Yêu cầu thu thập và giải mã đủ các bằng chứng: Ảnh Cũ, Lệnh Khai Trừ, Ghi Âm Mộc Đăng, Bản Đồ Thập Vạn Đại Sơn và Hạch Tâm Mật Mã.</p>
+          <p>Yêu cầu thu thập và giải mã đủ các bằng chứng: Ảnh Cũ, Lệnh Khai Trừ, Ghi Âm Đàn Em Họ Phó, Bản Đồ Thập Vạn Đại Sơn và Hạch Tâm Mật Mã.</p>
         </div>
         `}
       </div>
@@ -386,7 +386,7 @@ class ClanConfrontation {
     if (verdictId === 'public_expose') {
       if (inv) {
         inv.adjustTrust('dunghai', +40, 'Được trả lại công bằng trước thiên hạ');
-        inv.adjustTrust('mocdang', -40, 'Mất quyền kiểm soát độc quyền');
+        inv.adjustTrust('danempho', -40, 'Mất quyền kiểm soát độc quyền');
         inv.adjustTrust('giangmanh', +30, 'Sự thật Đoạn Nghĩa Đài được phơi bày');
       }
       if (sm) sm.recordChoice('danghai', 'spare');
@@ -398,14 +398,14 @@ class ClanConfrontation {
       if (sm) sm.recordChoice('danghai', 'handover');
     } else if (verdictId === 'reform_council') {
       if (inv) {
-        inv.adjustTrust('mocdang', +20, 'Có cơ hội chuộc lỗi cùng gia tộc');
+        inv.adjustTrust('danempho', +20, 'Có cơ hội chuộc lỗi cùng gia tộc');
         inv.adjustTrust('dunghai', +35, 'Được đón trở lại vị thế xứng đáng');
         inv.adjustTrust('hoanganh', +30, 'Gia tộc tìm lại được tiếng nói chung');
       }
       if (sm) sm.recordChoice('danghai', 'spare');
     } else if (verdictId === 'secret_true_bloodline') {
       if (inv) {
-        inv.adjustTrust('mocdang', +50, 'Được cứu rỗi khỏi gánh nặng tội lỗi');
+        inv.adjustTrust('danempho', +50, 'Được cứu rỗi khỏi gánh nặng tội lỗi');
         inv.adjustTrust('dunghai', +50, 'Minh oan và đoàn tụ gia tộc');
         inv.adjustTrust('hoanganh', +50, 'Di nguyện của người đã khuất trọn vẹn');
         inv.adjustTrust('giangmanh', +40, 'Mối thù Đoạn Nghĩa Đài được hóa giải');
@@ -452,10 +452,10 @@ class ClanConfrontation {
 
   drawPortraits() {
     if (!window.skeletalRenderer) return;
-    const cM = document.getElementById('conf-face-mocdang');
+    const cM = document.getElementById('conf-face-danempho');
     const cD = document.getElementById('conf-face-dunghai');
     const cH = document.getElementById('conf-face-hoanganh');
-    if (cM) window.skeletalRenderer.drawPortrait(cM, 'npc_mocdang');
+    if (cM) window.skeletalRenderer.drawPortrait(cM, 'npc_danempho');
     if (cD) window.skeletalRenderer.drawPortrait(cD, 'boss_dunghai');
     if (cH) window.skeletalRenderer.drawPortrait(cH, 'boss_hoanganh');
   }

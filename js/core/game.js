@@ -12,6 +12,25 @@
  *   js/core/game.js  (file nay)
  */
 
+const VINH_TAM_VISUAL_KINDS = ['case', 'large-case', 'small-case', 'gas-cloud', 'cash-trap', 'helicopter', 'car'];
+const VINH_TAM_VISUAL_FIELDS = ['x', 'y', 'height', 'age', 'duration', 'facing', 'startX', 'distance', 'endY', 'radius', 'roll', 'hue'];
+
+function copyVinhTamVisuals(objects) {
+  if (!Array.isArray(objects)) return [];
+  return objects.slice(0, 24).flatMap(object => {
+    if (!VINH_TAM_VISUAL_KINDS.includes(object?.kind)) return [];
+    const visual = { kind: object.kind };
+    for (const key of VINH_TAM_VISUAL_FIELDS) {
+      visual[key] = Number.isFinite(object[key]) ? Math.max(-30000, Math.min(30000, object[key])) : 0;
+    }
+    visual.radius = Math.max(0, Math.min(250, visual.radius));
+    visual.duration = Math.max(0.05, Math.min(5, visual.duration));
+    visual.age = Math.max(0, Math.min(visual.duration, visual.age));
+    visual.facing = visual.facing < 0 ? -1 : 1;
+    return [visual];
+  });
+}
+
 // ============================================================================
 // REMOTE PLAYER (VÕ SĨ TỪ XA TRONG CHẾ ĐỘ ONLINE 1V1 PVP & 2P CO-OP)
 // ============================================================================
@@ -65,6 +84,7 @@ class RemotePlayer extends (window.Player || Object) {
     this.choDoiNonSkin = (resolvedSkin === 'chodoinon');
     this.hoXamSkin = (resolvedSkin === 'hoxam');
     this.thuongLuongSkin = (resolvedSkin === 'thuongluong');
+    this.sieuTromSkin = (resolvedSkin === 'sieutrom');
     this.nguTinhSkin = (resolvedSkin === 'ngutinh');
     this.quyDaXoaSkin = (resolvedSkin === 'quydaxoa');
     if (window.CharacterRegistry) {
@@ -101,6 +121,9 @@ class RemotePlayer extends (window.Player || Object) {
     this.guardGauge = 100;
     this.remoteFiends = [];
     this.hp = this.maxHp;
+    this.poise = this.maxPoise || 100;
+    this.poiseBreakTimer = 0;
+    this._poiseLockTimer = 0;
     this.energy = 0;
     this.stamina = this.maxStamina || 100;
     this.isDead = false;
@@ -140,7 +163,7 @@ class RemotePlayer extends (window.Player || Object) {
   getWorldBounds() {
     const mgr = window.onlineManager;
     const g = window.game;
-    if (mgr && mgr.mode === 'coop') {
+    if (mgr && (mgr.mode === 'coop' || mgr.mode === 'raid')) {
       const stageW = (window.stageManager && window.stageManager.stageWidth) || 2600;
       const minX = (g && g.arenaLocked && Number.isFinite(g.arenaMinX)) ? (g.arenaMinX + 24) : 24;
       const maxX = (g && g.arenaLocked && Number.isFinite(g.arenaMaxX)) ? (g.arenaMaxX - 24) : (stageW - 24);
@@ -193,6 +216,18 @@ class RemotePlayer extends (window.Player || Object) {
         if (Number.isFinite(rf.life)) existing.life = Math.max(0.05, rf.life);
         if (Number.isFinite(rf.maxLife)) existing.maxLife = rf.maxLife;
         if (rf.slash) existing.slashTimer = Math.max(existing.slashTimer || 0, 0.26);
+        if (existing.life > 0 && em && Array.isArray(em.skillProps) && typeof em.createTaoistFiend === 'function') {
+          const hasProp = em.skillProps.some((sp) => sp && sp.kind === 'taoist_fiend' && sp.fiend === existing);
+          if (!hasProp) {
+            const prevFlag = mgr ? mgr._applyingRemoteVfx : false;
+            if (mgr) mgr._applyingRemoteVfx = true;
+            try {
+              em.createTaoistFiend(existing);
+            } finally {
+              if (mgr) mgr._applyingRemoteVfx = prevFlag;
+            }
+          }
+        }
       }
     }
 
@@ -219,6 +254,8 @@ class RemotePlayer extends (window.Player || Object) {
     if (s.charId && (s.charId !== this.charId || (s.skinId || 'default') !== this.equippedSkin)) {
       this.setCharacter(s.charId, s.skinId || 'default');
     }
+    this._remoteVinhTamVisuals = this.charId === 'vinhtam' ? copyVinhTamVisuals(s.vinhTamVisuals) : [];
+    if (Number.isInteger(s.namCheoUltForm)) this._namCheoUltForm = s.namCheoUltForm;
     if (s.name) this.displayName = String(s.name).slice(0, 24);
     if (Number.isFinite(s.x)) this.netTargetX = s.x;
     if (Number.isFinite(s.y)) this.netTargetY = s.y;
@@ -233,18 +270,26 @@ class RemotePlayer extends (window.Player || Object) {
     }
     if (s.facing === 1 || s.facing === -1) this.facing = s.facing;
     if (typeof s.state === 'string') {
-      if (s.state !== this.state) {
-        this.state = s.state;
-        this.stateTimer = Number(s.stateTimer) || 0;
-        this.stateDuration = Number(s.stateDuration) || 0.5;
-        this.animTime = 0;
-        this.comboStep = Number.isFinite(s.comboStep) ? s.comboStep : 0;
-      } else if (Number.isFinite(s.comboStep) && s.comboStep !== this.comboStep) {
-        this.stateTimer = Number(s.stateTimer) || 0;
-        this.animTime = 0;
-        this.comboStep = s.comboStep;
+      const lockedInVictory = !!(window.onlineManager?._roundOver && (
+        this.state === 'victory' ||
+        this.state === 'victory_quydaxoa' ||
+        this.state === 'victory_sieutrom' ||
+        this.state === 'oni_slash_suspend'
+      ));
+      if (!lockedInVictory) {
+        if (s.state !== this.state) {
+          this.state = s.state;
+          this.stateTimer = Number(s.stateTimer) || 0;
+          this.stateDuration = Number(s.stateDuration) || 0.5;
+          this.animTime = 0;
+          this.comboStep = Number.isFinite(s.comboStep) ? s.comboStep : 0;
+        } else if (Number.isFinite(s.comboStep) && s.comboStep !== this.comboStep) {
+          this.stateTimer = Number(s.stateTimer) || 0;
+          this.animTime = 0;
+          this.comboStep = s.comboStep;
+        }
+        this.isAttacking = RemotePlayer.isAttackStateName(s.state);
       }
-      this.isAttacking = RemotePlayer.isAttackStateName(s.state);
     }
     if (Number.isFinite(s.maxHp) && s.maxHp > 0) this.maxHp = s.maxHp;
     if (Number.isFinite(s.hp)) {
@@ -262,6 +307,17 @@ class RemotePlayer extends (window.Player || Object) {
     }
     if (Number.isFinite(s.energy)) this.energy = s.energy;
     if (Number.isFinite(s.stamina)) this.stamina = s.stamina;
+    if (Number.isFinite(s.maxPoise) && s.maxPoise > 0) this.maxPoise = Math.min(400, s.maxPoise);
+    if (Number.isFinite(s.poise)) {
+      const incPoise = Math.max(0, Math.min(this.maxPoise || 100, s.poise));
+      if (!((this._poiseLockTimer || 0) > 0 && incPoise > (this.poise || 0))) this.poise = incPoise;
+    }
+    {
+      const prevBreak = this.poiseBreakTimer || 0;
+      this.poiseBreakTimer = Number.isFinite(s.poiseBreak) ? Math.max(0, Math.min(3, s.poiseBreak)) : 0;
+      if (this.poiseBreakTimer > 0) this.poise = 0;
+      if (prevBreak <= 0 && this.poiseBreakTimer > 0) this._onRemotePoiseBreak();
+    }
     if (Number.isFinite(s.shieldHp)) this.shieldHp = s.shieldHp;
     if (Number.isFinite(s.guardGauge)) {
       this.guardGauge = Math.max(0, Math.min(this.maxGuardGauge || 100, s.guardGauge));
@@ -286,6 +342,7 @@ class RemotePlayer extends (window.Player || Object) {
   updateRemote(dt) {
     const step = Math.min(0.1, Math.max(0, dt || 0.016));
     this._netRxAge = (this._netRxAge || 0) + step;
+    if (this._poiseLockTimer > 0) this._poiseLockTimer = Math.max(0, this._poiseLockTimer - step);
     if (this._optimisticHpLockTimer > 0) {
       this._optimisticHpLockTimer = Math.max(0, this._optimisticHpLockTimer - step);
     }
@@ -325,6 +382,29 @@ class RemotePlayer extends (window.Player || Object) {
     }
     this.animTime = (this.animTime || 0) + step;
     this.stateTimer = (this.stateTimer || 0) + step;
+    if ((this.state === 'victory' || this.state === 'victory_quydaxoa' || this.state === 'victory_sieutrom') && window.CharacterRegistry && window.effectManager && window.AnimUtil) {
+      const p = window.AnimUtil.progress(this);
+      const prevP = typeof this._prevSkillP === 'number' ? this._prevSkillP : -0.01;
+      if (p >= prevP) {
+        window.CharacterRegistry.emitSkillVFX(this, this.state, prevP, p, window.effectManager, []);
+      }
+      this._prevSkillP = p;
+    }
+    // Kết liễu Quỷ Dạ Xoa: địch đứng sững ngả ra sau với vết chém ngang rồi gục chết khi kiếm cắm xuống
+    if (this.state === 'oni_slash_suspend') {
+      this.vx = 0;
+      this.vy = 0;
+      this.vz = 0;
+      if (this.stateTimer >= (this.stateDuration || 1.90)) {
+        this.isDead = true;
+        this.state = 'knockdown';
+        this.stateTimer = 0;
+        this.stateDuration = 1.2;
+        this.animTime = 0;
+      }
+      if (this.hitJitterTimer > 0) this.hitJitterTimer = Math.max(0, this.hitJitterTimer - step);
+      return;
+    }
     // Giải kẹt tự động khi đối thủ chuyển tab / thu nhỏ trình duyệt lúc đang knockdown hoặc getup (chỉ kích hoạt khi packet thực sự ngưng >= 0.35s)
     if (!this.isDead) {
       if (this.state === 'knockdown' && (this._netRxAge || 0) >= 0.35 && (this.netTargetZ || 0) >= -2 && (this.z || 0) >= -2) {
@@ -359,6 +439,25 @@ class RemotePlayer extends (window.Player || Object) {
     if (this.armorBreakTimer > 0) this.armorBreakTimer = Math.max(0, this.armorBreakTimer - step);
   }
 
+  // Đối thủ bị Phá Định Lực (nhận từ player_state): hiệu ứng sơ hở + thưởng Hồi Nộ cho người đánh
+  _onRemotePoiseBreak() {
+    const fx = window.effectManager;
+    if (fx) {
+      fx.triggerScreenShake(8, 0.24);
+      fx.createShockRing(this.x, this.y || 580, '#f59e0b');
+      fx.createHitSparks(this.x, (this.y || 580) - 85, 18, true);
+      fx.addFloatingText('💥 ĐỊCH BỊ PHÁ ĐỊNH LỰC! TRỪNG PHẠT!', this.x, (this.y || 580) - 175, 'counter');
+    }
+    const mgr = window.onlineManager;
+    const lp = window.game && window.game.player;
+    if (lp && mgr && mgr.isActive && !mgr.isSpectator && mgr.mode === 'pvp' && !mgr._roundOver && typeof lp.addEnergy === 'function') {
+      lp.addEnergy(15);
+      if (window.bountyManager && typeof window.bountyManager.recordProgress === 'function') {
+        window.bountyManager.recordProgress('poise_break', 1);
+      }
+    }
+  }
+
   takeDamage(amount, knockbackX = 0, isKnockdown = false, opts = null) {
     const mgr = window.onlineManager;
     if (!mgr || !mgr.isActive || mgr.mode !== 'pvp') return;
@@ -375,10 +474,16 @@ class RemotePlayer extends (window.Player || Object) {
       return;
     }
 
-    const rawDmg = Math.max(1, Math.round(amount || 0));
+    const rawDmg = Math.max(1, Math.min(600, Math.round(amount || 0)));
     const isBlocked = !bypassInv && !hitUnblockable && (this.state === 'guard' || blockedHint);
     const mitigation = (this.incomingDamageMul || 1) * (1 - Math.max(0, Math.min(0.85, this.damageReduction || 0))) * (isBlocked ? 0.2 : 1);
-    const predictedDmg = Math.max(1, Math.round(rawDmg * mitigation));
+    const breakMul = (this.poiseBreakTimer || 0) > 0 ? (window.PlayerBase?.PVP_POISE_BREAK_DAMAGE_MUL || 1.35) : 1;
+    const predictedDmg = Math.max(1, Math.round(rawDmg * mitigation * breakMul));
+    // Dự đoán Định Lực của đối thủ ngay khi trúng đòn (giá trị chính thức do máy đối thủ gửi về qua player_state)
+    if (!bypassInv && typeof this.poise === 'number' && (this.poiseBreakTimer || 0) <= 0 && window.PlayerBase && typeof window.PlayerBase.pvpPoiseCost === 'function') {
+      this.poise = Math.max(1, this.poise - window.PlayerBase.pvpPoiseCost(hitWeight, isKnockdown, isBlocked, hitUnblockable));
+      this._poiseLockTimer = 0.35;
+    }
 
     const bounds = this.getWorldBounds();
     const rttLock = Math.max(1.1, Math.min(2.2, ((mgr.pingMs || 220) * 3.0) / 1000));
@@ -394,7 +499,7 @@ class RemotePlayer extends (window.Player || Object) {
       if (knockbackX) {
         this.netTargetX = Math.max(bounds.minX, Math.min(bounds.maxX, (this.netTargetX || this.x || 0) + Math.sign(knockbackX) * (isKnockdown ? 20 : 8)));
       }
-      if (!isBlocked && !this.superArmor && !this.auraArmor) {
+      if (!isBlocked && !this.superArmor && !this.auraArmor && (this.poiseBreakTimer || 0) <= 0) {
         this.state = isKnockdown ? 'knockdown' : 'hurt';
         this.stateTimer = 0;
       }
@@ -542,6 +647,18 @@ class OnlineManager {
     this._lastRoomsRenderSig = '';
     this._lastPlayersRenderSig = '';
     this._lastChatRoomCode = null;
+    this.raidId = 'thuy_cac';
+    this.diffId = 'normal';
+    this.roomMode = 'pvp';
+    this.isSpectator = false;
+    this.spectatorFighters = null;
+    this.cheerParticles = [];
+    this.tournamentBracket = null;
+    this._myMatchSlot = 0;
+  }
+
+  isCoopLike(mode = this.mode) {
+    return mode === 'coop' || mode === 'raid';
   }
 
   _escapeHtml(str) {
@@ -689,8 +806,11 @@ class OnlineManager {
         this._clearReconnectTimer();
         this.updateConnectionUI('connected');
         this.readProfileInputs();
+        const account = window.accountManager;
+        const accountToken = norm.httpBase && norm.httpBase === account?._apiBase?.() ? account.token : undefined;
         this.send({
           type: 'hello',
+          accountToken,
           name: this.playerName,
           charId: this.charId,
           skinId: this.skinId,
@@ -767,6 +887,71 @@ class OnlineManager {
     return false;
   }
 
+  _isCharOwnedForOnline(charId) {
+    let cid = String(charId || 'nghi').trim();
+    if (cid === 'danempho') cid = 'nghi';
+    if (cid === 'linhhao') cid = 'danhthuan';
+    if (cid === 'nghi') return true;
+    const sm = window.saveManager;
+    if (!sm || typeof sm.isCharacterUnlocked !== 'function') return true;
+    return !!sm.isCharacterUnlocked(cid);
+  }
+
+  _getFirstOwnedCharId() {
+    const sm = window.saveManager;
+    const saved = (sm && sm.data && sm.data.selectedCharacter) || 'nghi';
+    if (this._isCharOwnedForOnline(saved)) return saved === 'danempho' ? 'nghi' : saved;
+    const slots = (window.CHAR_SLOTS || []).filter((s) => s && !s.isLocked);
+    const first = slots.find((s) => this._isCharOwnedForOnline(s.id));
+    return (first && first.id) || 'nghi';
+  }
+
+  _populateCharOptions(preferredChar = null) {
+    const charEl = this._el('online-char-select');
+    const inRoomEl = this._el('online-inroom-char');
+    const slots = (window.CHAR_SLOTS || []).filter((s) => s && !s.isLocked);
+    if (!slots.length) return this.charId || 'nghi';
+
+    const requireOwned = (this.mode === 'pvp');
+    const targetPreferred = preferredChar || (charEl && charEl.value) || this.charId || 'nghi';
+
+    const buildInto = (sel) => {
+      if (!sel) return null;
+      sel.innerHTML = '';
+      if (Array.isArray(sel.children)) sel.children.length = 0;
+      let chosen = null;
+      for (const s of slots) {
+        const owned = this._isCharOwnedForOnline(s.id);
+        const lockedInMode = requireOwned && !owned;
+        const opt = (typeof document !== 'undefined' && typeof document.createElement === 'function')
+          ? document.createElement('option')
+          : { value: '', textContent: '', disabled: false };
+        const baseName = s.fullName || s.slotName || (window.CHARACTERS && window.CHARACTERS[s.id] && window.CHARACTERS[s.id].name) || s.id;
+        opt.value = s.id;
+        opt.disabled = lockedInMode;
+        opt.textContent = owned
+          ? baseName
+          : (requireOwned ? `🔒 ${baseName} (Chưa sở hữu — khóa PvP)` : `✧ ${baseName} (Chưa mở)`);
+        if (typeof sel.appendChild === 'function') sel.appendChild(opt);
+        if (s.id === targetPreferred && !lockedInMode) {
+          chosen = s.id;
+        }
+      }
+      if (!chosen) chosen = this._getFirstOwnedCharId();
+      sel.value = chosen;
+      return chosen;
+    };
+
+    const selected = buildInto(charEl) || targetPreferred;
+    if (inRoomEl) {
+      inRoomEl.__vovSynced = true;
+      buildInto(inRoomEl);
+      inRoomEl.value = selected;
+    }
+    this.charId = selected;
+    return selected;
+  }
+
   readProfileInputs() {
     const nameEl = this._el('online-player-name');
     const charEl = this._el('online-char-select');
@@ -775,16 +960,28 @@ class OnlineManager {
     const stageEl = this._el('online-coop-stage');
     if (nameEl && nameEl.value.trim()) this.playerName = nameEl.value.trim().slice(0, 24);
     if (charEl && charEl.value) this.charId = charEl.value;
-    if (this.charId === 'mocdang') {
+    if (this.charId === 'danempho') {
       this.charId = 'nghi';
       if (charEl) charEl.value = 'nghi';
+    }
+    if (this.charId === 'linhhao') {
+      this.charId = 'danhthuan';
+      if (charEl) charEl.value = 'danhthuan';
+    }
+    if (this.mode === 'pvp' && !this._isCharOwnedForOnline(this.charId)) {
+      this.charId = this._getFirstOwnedCharId();
+      if (charEl) charEl.value = this.charId;
     }
     if (skinEl && skinEl.value) {
       let nextSkin = skinEl.value;
       if (this.charId === 'nghi' && nextSkin === 'vovinam') {
         nextSkin = 'default';
       } else if (window.SkinRegistry && typeof window.SkinRegistry.getSkin === 'function' && nextSkin !== 'default' && nextSkin !== 'vovinam') {
-        if (!window.SkinRegistry.getSkin(this.charId, nextSkin)) nextSkin = 'default';
+        const skin = window.SkinRegistry.getSkin(this.charId, nextSkin);
+        if (skin?.id !== nextSkin || (skin.bannerOrder && !window.saveManager?.isSkinUnlocked?.(this.charId, nextSkin))) {
+          nextSkin = 'default';
+          skinEl.value = nextSkin;
+        }
       } else if (nextSkin === 'namcheo' && this.charId !== 'bichlam') {
         nextSkin = 'default';
       } else if (nextSkin === 'hoxam' && this.charId !== 'nghi') {
@@ -807,7 +1004,7 @@ class OnlineManager {
       if (allyEl.value !== this.allyId) allyEl.value = this.allyId;
     }
     if (stageEl && stageEl.value) {
-      const parsedStage = Math.max(1, Math.min(20, Number(stageEl.value) || 1));
+      const parsedStage = Math.max(1, Math.min(21, Number(stageEl.value) || 1));
       this.stageId = this.mode === 'coop' ? this._clampUnlockedCoopStage(parsedStage) : parsedStage;
       if (this.mode === 'coop' && String(stageEl.value) !== String(this.stageId)) {
         stageEl.value = String(this.stageId);
@@ -870,7 +1067,8 @@ class OnlineManager {
         : { value: '', textContent: '', disabled: false };
       const isLocked = sk.id !== 'default' && sk.id !== 'vovinam' && sm && typeof sm.isSkinUnlocked === 'function' && !sm.isSkinUnlocked(charId, sk.id);
       opt.value = sk.id;
-      opt.textContent = isLocked ? `${sk.name} (Chưa sở hữu)` : (sk.tier ? `${sk.name} (${sk.tier})` : sk.name);
+      opt.textContent = isLocked ? `${sk.name} (Chưa sở hữu)` : sk.name;
+      opt.title = sk.tier ? `${sk.name} · ${sk.tier}` : sk.name;
       if (isLocked) opt.disabled = true;
       if (typeof skinEl.appendChild === 'function') skinEl.appendChild(opt);
       if (sk.id === prevVal && !isLocked) {
@@ -894,19 +1092,35 @@ class OnlineManager {
     const tagEl = this._el('online-hero-preview-tag');
     const descEl = this._el('online-hero-preview-desc');
     const streakEl = this._el('aov-win-streak');
+    const account = window.accountManager;
+    const hasCloudAccount = !!(account?.isLoggedIn?.() && account.token && !account.token.startsWith('local_'));
+    const accountLabel = this._el('online-profile-account-badge');
+    const modeLabel = this._el('online-mode-label');
+    const loadout = this._el('online-current-loadout');
+    const skinSelect = this._el('online-skin-select');
+    const skinLabel = skinSelect?.selectedOptions?.[0]?.textContent;
+    if (skinSelect && skinLabel) skinSelect.title = skinLabel;
+    if (accountLabel) accountLabel.textContent = hasCloudAccount ? 'Có ghi hiệp thắng khi cả hai đăng nhập' : 'Đăng nhập Cloud để ghi hiệp thắng';
+    if (modeLabel) {
+      modeLabel.textContent = this.mode === 'coop'
+        ? 'Vượt ải 2P'
+        : (this.mode === 'tournament' ? 'Giải Đấu Lôi Đài 4P' : 'Võ Đài 1v1 (Chỉ tướng đã sở hữu)');
+    }
+    if (loadout) {
+      const ownedTxt = (this.mode === 'pvp' || this.mode === 'tournament') ? ' • ✔ Đã sở hữu (Hợp lệ PvP)' : '';
+      loadout.textContent = (skinLabel ? `Trang phục · ${skinLabel}` : '') + ownedTxt;
+    }
     if (imgEl) imgEl.src = meta.avatar;
     if (bgImgEl) bgImgEl.src = meta.avatar;
     if (nameEl) nameEl.textContent = meta.name.toUpperCase();
     if (tagEl) tagEl.textContent = this.skinId !== 'default' ? `${meta.tag} • ${this.skinId.toUpperCase()}` : meta.tag;
     const allyMeta = this._getAllyMeta(this.allyId);
     if (descEl) descEl.textContent = `${meta.desc} • 🤝 Trợ chiến: ${allyMeta.name}`;
-    if (streakEl && window.accountManager && window.accountManager.isLoggedIn() && window.accountManager.user) {
-      streakEl.textContent = String(window.accountManager.user.pvpWins || 1);
-    }
+    if (streakEl) streakEl.textContent = String(account?.user?.pvpWins || 0);
   }
 
   _isCoopStageUnlocked(stageId) {
-    const id = Math.max(1, Math.min(20, Number(stageId) || 1));
+    const id = Math.max(1, Math.min(21, Number(stageId) || 1));
     if (id <= 1) return true;
     const sm = window.saveManager;
     if (!sm || typeof sm.isStageUnlocked !== 'function') return true;
@@ -917,7 +1131,7 @@ class OnlineManager {
     const defs = window.STAGE_DEFINITIONS;
     const ids = defs
       ? Object.keys(defs).map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b)
-      : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+      : Array.from({ length: 21 }, (_, index) => index + 1);
     let best = 1;
     for (const id of ids) {
       if (this._isCoopStageUnlocked(id)) best = id;
@@ -926,7 +1140,7 @@ class OnlineManager {
   }
 
   _clampUnlockedCoopStage(stageId) {
-    const desired = Math.max(1, Math.min(20, Number(stageId) || 1));
+    const desired = Math.max(1, Math.min(21, Number(stageId) || 1));
     if (this._isCoopStageUnlocked(desired)) return desired;
     return this._getMaxUnlockedCoopStage();
   }
@@ -994,13 +1208,25 @@ class OnlineManager {
   }
 
   setLobbyMode(mode) {
-    this.mode = (mode === 'coop') ? 'coop' : 'pvp';
+    this.mode = (mode === 'coop') ? 'coop' : (mode === 'tournament' ? 'tournament' : 'pvp');
+    this.roomMode = this.mode;
     const btnPvp = this._el('online-mode-pvp');
     const btnCoop = this._el('online-mode-coop');
+    const btnTourn = this._el('online-mode-tournament');
     const stageRow = this._el('online-coop-stage-row');
+    const maxEl = this._el('online-create-max-players');
     if (btnPvp && btnPvp.classList) btnPvp.classList.toggle('active', this.mode === 'pvp');
     if (btnCoop && btnCoop.classList) btnCoop.classList.toggle('active', this.mode === 'coop');
+    if (btnTourn && btnTourn.classList) btnTourn.classList.toggle('active', this.mode === 'tournament');
     if (stageRow && stageRow.classList) stageRow.classList.toggle('hidden', this.mode !== 'coop');
+    if (maxEl) maxEl.value = this.mode === 'tournament' ? '4 / 4 Võ Sĩ' : '2 / 2 Võ Sĩ';
+    const prevChar = this.charId;
+    this._populateCharOptions(prevChar);
+    if ((this.mode === 'pvp' || this.mode === 'tournament') && prevChar && !this._isCharOwnedForOnline(prevChar)) {
+      this._toast(`🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được đấu PvP / Giải đấu! Đã chuyển về ${this._getCharMeta(this.charId).name}.`);
+    }
+    this._populateSkinOptions();
+    this._updateHeroShowcase();
     if (this.mode === 'coop') {
       this._populateCoopStages();
       this.stageId = this._clampUnlockedCoopStage(this.stageId);
@@ -1092,7 +1318,10 @@ class OnlineManager {
     };
     Object.keys(views).forEach((k) => {
       if (views[k] && views[k].classList) views[k].classList.toggle('hidden', k !== valid);
-      if (btns[k] && btns[k].classList) btns[k].classList.toggle('active', k === valid);
+      if (btns[k] && btns[k].classList) {
+        btns[k].classList.toggle('active', k === valid);
+        btns[k].setAttribute?.('aria-selected', String(k === valid));
+      }
     });
     if (valid === 'rooms' && this.connected) this.send({ type: 'list_rooms' });
     if (valid === 'players' && this.connected) this.send({ type: 'list_online_players' });
@@ -1172,7 +1401,7 @@ class OnlineManager {
   }
 
   startQuickMatch(modeOverride = null) {
-    if (modeOverride === 'coop' || modeOverride === 'pvp') {
+    if (modeOverride === 'coop' || modeOverride === 'pvp' || modeOverride === 'tournament') {
       this.setLobbyMode(modeOverride);
     }
     this.setOnlineSubtab('quickmatch');
@@ -1183,6 +1412,12 @@ class OnlineManager {
       return;
     }
     this.readProfileInputs();
+    if ((this.mode === 'pvp' || this.mode === 'tournament') && !this._isCharOwnedForOnline(this.charId)) {
+      this.charId = this._getFirstOwnedCharId();
+      this._populateCharOptions(this.charId);
+      this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được tìm trận PvP / Giải đấu!');
+      return;
+    }
     const maxUnlockedStage = this._getMaxUnlockedCoopStage();
     if (this.mode === 'coop' && !this._isCoopStageUnlocked(this.stageId)) {
       this.stageId = this._clampUnlockedCoopStage(this.stageId);
@@ -1222,6 +1457,12 @@ class OnlineManager {
       return;
     }
     this.readProfileInputs();
+    if ((this.mode === 'pvp' || this.mode === 'tournament') && !this._isCharOwnedForOnline(this.charId)) {
+      this.charId = this._getFirstOwnedCharId();
+      this._populateCharOptions(this.charId);
+      this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được mở phòng PvP / Giải đấu!');
+      return;
+    }
     const maxUnlockedStage = this._getMaxUnlockedCoopStage();
     if (this.mode === 'coop' && !this._isCoopStageUnlocked(this.stageId)) {
       const clamped = this._clampUnlockedCoopStage(this.stageId);
@@ -1276,11 +1517,20 @@ class OnlineManager {
         row.className = 'online-room-item';
         const statusTxt = p.status === 'in_room'
           ? `Trong phòng #${this._escapeHtml(p.roomCode || '?')}`
-          : (p.status === 'searching' ? 'Đang tìm trận' : 'Đang rảnh tại Sảnh');
+          : (p.status === 'spectating'
+            ? `Đang xem phòng #${this._escapeHtml(p.roomCode || '?')}`
+            : (p.status === 'searching' ? 'Đang tìm trận' : 'Đang rảnh tại Sảnh'));
         const safeName = this._escapeHtml(p.name || 'Võ Sĩ');
         const safeHero = this._escapeHtml(this._getCharMeta(p.charId, p.skinId).name);
         row.innerHTML = `<span>🟢 <strong>${safeName}</strong> • ${safeHero} • <em>${statusTxt}</em></span>`;
-        if (this.room && (inRoomMode || p.status !== 'in_room')) {
+        if (!inRoomMode && p.status === 'in_room' && p.canSpectate && p.roomCode) {
+          const specBtn = document.createElement('button');
+          specBtn.type = 'button';
+          specBtn.className = 'btn btn-sm btn-secondary';
+          specBtn.textContent = '👁 XEM';
+          specBtn.onclick = () => this.spectateRoom(p.roomCode);
+          row.appendChild(specBtn);
+        } else if (this.room && (inRoomMode || p.status !== 'in_room')) {
           const invBtn = document.createElement('button');
           invBtn.type = 'button';
           invBtn.className = 'btn btn-sm btn-primary';
@@ -1321,81 +1571,138 @@ class OnlineManager {
     } catch (_) {}
   }
 
+  spectateRoom(code, opts = {}) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return false;
+    if (!this.connected && !this._testTransport) {
+      this._pendingSpectateRoom = { code: clean, opts };
+      this._toast('Đang kết nối Server để vào xem trận...');
+      this.connect();
+      return true;
+    }
+    this.readProfileInputs();
+    this.send({
+      type: 'spectate_room',
+      code: clean,
+      password: opts.password || '',
+      viaFriend: !!opts.viaFriend,
+      name: this.playerName
+    });
+    return true;
+  }
+
+  sendSpectatorCheer(emote = '🔥', label = 'Cháy quá!') {
+    if (!this.room) return false;
+    this.send({
+      type: 'spectator_cheer',
+      emote,
+      label
+    });
+    return true;
+  }
+
   renderRoomsList() {
     const listEl = this._el('online-rooms-list');
     const countPill = this._el('online-rooms-count-pill');
     if (!listEl) return;
-    const waiting = (this.rooms || []).filter((r) => r && r.status === 'waiting');
-    if (countPill) countPill.textContent = `${waiting.length} phòng`;
-    const roomsSig = JSON.stringify(waiting.map((r) => [r.code, r.roomName, r.mode, r.stageId, r.isPrivate, r.hasPassword, r.playerCount, r.hostName]));
+    const visibleRooms = (this.rooms || []).filter((r) => r && (r.status === 'waiting' || (r.canSpectate && (r.status === 'playing' || r.status === 'round_over'))));
+    if (countPill) countPill.textContent = `${visibleRooms.length} phòng`;
+    const roomsSig = JSON.stringify(visibleRooms.map((r) => [r.code, r.roomName, r.mode, r.status, r.stageId, r.isPrivate, r.hasPassword, r.playerCount, r.maxPlayers, r.spectatorCount, r.hostName]));
     if (roomsSig === this._lastRoomsRenderSig && listEl.children && listEl.children.length > 0) return;
     this._lastRoomsRenderSig = roomsSig;
 
-    if (!waiting.length) {
+    if (!visibleRooms.length) {
       listEl.innerHTML = `
         <div class="online-empty-arena">
           <span class="empty-arena-ico">⚔️</span>
-          <strong>CHƯA CÓ LÔI ĐÀI ĐANG CHỜ</strong>
-          <span>Mở lôi đài mới để rủ bạn bè hoặc ghép đối thủ trực tuyến ngay!</span>
-          <div class="empty-arena-actions">
-            <button id="btn-online-empty-create" type="button" class="btn btn-sm btn-primary">➕ TẠO PHÒNG NGAY</button>
-            <button id="btn-online-empty-qm" type="button" class="btn btn-sm btn-secondary">⚡ TÌM NHANH</button>
-          </div>
+          <strong>CHƯA CÓ PHÒNG VÕ ĐÀI</strong>
+          <span>Chọn Tạo phòng để rủ bạn bè, hoặc Tìm nhanh để ghép trận.</span>
         </div>`;
-      const btnEmptyCreate = this._el('btn-online-empty-create');
-      if (btnEmptyCreate) btnEmptyCreate.onclick = () => this.setOnlineSubtab('create');
-      const btnEmptyQm = this._el('btn-online-empty-qm');
-      if (btnEmptyQm) btnEmptyQm.onclick = () => this.startQuickMatch();
       return;
     }
     listEl.innerHTML = '';
-    for (const r of waiting) {
+    for (const r of visibleRooms) {
       const row = document.createElement('div');
       row.className = 'online-room-item online-room-card-pro';
       const isCoop = r.mode === 'coop';
-      const modeBadge = isCoop
-        ? `<span class="orcp-mode coop">🤝 CO-OP M${Number(r.stageId) || 1}</span>`
-        : `<span class="orcp-mode pvp">⚔️ 1V1 PVP</span>`;
+      const isRaid = r.mode === 'raid';
+      const isTourn = r.mode === 'tournament';
+      const maxP = Number(r.maxPlayers) || (isTourn ? 4 : 2);
+      const rZone = isRaid && window.raidManager && typeof window.raidManager.getZone === 'function'
+        ? window.raidManager.getZone(r.raidId)
+        : null;
+      const modeBadge = isTourn
+        ? `<span class="orcp-mode pvp">🏆 GIẢI ĐẤU 4P</span>`
+        : (isRaid
+          ? `<span class="orcp-mode coop">🐉 RAID • ${this._escapeHtml(rZone ? rZone.materialIcon + ' ' + rZone.name.split('(')[0].trim() : (r.raidId || '2P'))}</span>`
+          : (isCoop
+            ? `<span class="orcp-mode coop">🤝 CO-OP M${Number(r.stageId) || 1}</span>`
+            : `<span class="orcp-mode pvp">⚔️ 1V1 PVP</span>`));
       const lockBadge = r.isPrivate ? '<span class="orcp-lock" title="Phòng riêng tư">🔒</span>' : '';
+      const liveBadge = r.status !== 'waiting' ? '<span class="orcp-live" style="color:#4ade80;font-weight:700;font-size:11px;margin-left:6px;">● ĐANG ĐẤU</span>' : '';
+      const specInfo = (r.canSpectate || isTourn || r.mode === 'pvp') ? ` • 👁 ${Number(r.spectatorCount) || 0}/8` : '';
       const rTitle = this._escapeHtml(r.roomName || `Võ Đài #${r.code}`);
       const safeCode = this._escapeHtml(r.code);
       const safeHost = this._escapeHtml(r.hostName || 'Võ Sĩ');
-      const occDots = r.playerCount >= 2 ? '●●' : '●○';
+      const curP = Number(r.playerCount) || 1;
+      const occDots = '●'.repeat(Math.min(maxP, curP)) + '○'.repeat(Math.max(0, maxP - curP));
       row.innerHTML = `
         <div class="orcp-info">
-          <div class="orcp-top">${modeBadge}${lockBadge}<strong class="orcp-title">${rTitle}</strong><span class="orcp-code">#${safeCode}</span></div>
-          <div class="orcp-sub">Chủ đài: <strong>${safeHost}</strong> • <span class="orcp-occ">${occDots} ${Number(r.playerCount) || 1}/2</span></div>
+          <div class="orcp-top">${modeBadge}${lockBadge}<strong class="orcp-title">${rTitle}</strong><span class="orcp-code">#${safeCode}</span>${liveBadge}</div>
+          <div class="orcp-sub">Chủ đài: <strong>${safeHost}</strong> • <span class="orcp-occ">${occDots} ${curP}/${maxP}</span>${specInfo}</div>
         </div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-sm btn-primary orcp-join-btn';
-      btn.textContent = (isCoop && !this._isCoopStageUnlocked(r.stageId))
-        ? `🔒 CHƯA MỞ M${Number(r.stageId) || 1}`
-        : (r.isPrivate && r.hasPassword ? '🔑 MỞ KHÓA' : 'VÀO ĐÀI ➔');
-      btn.onclick = () => {
-        if (isCoop && !this._isCoopStageUnlocked(r.stageId)) {
-          this._toast(`🔒 Bạn cần mở khóa Màn ${Number(r.stageId) || 1} trong Chiến Dịch trước khi vào phòng Co-op này!`);
-          return;
-        }
-        if (r.isPrivate && r.hasPassword) {
-          this._pendingPrivateRoomCode = r.code;
-          const pBar = this._el('online-private-join-bar');
-          const pCode = this._el('online-private-join-code');
-          if (pCode) pCode.textContent = r.code;
-          if (pBar && pBar.classList) pBar.classList.remove('hidden');
-          return;
-        }
-        this.readProfileInputs();
-        this.send({
-          type: 'join_room',
-          code: r.code,
-          name: this.playerName,
-          charId: this.charId,
-          skinId: this.skinId,
-          allyId: this.allyId
-        });
-      };
-      row.appendChild(btn);
+
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'orcp-actions-wrap';
+      if (r.status === 'waiting' && curP < maxP) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-primary orcp-join-btn';
+        btn.textContent = (isCoop && !this._isCoopStageUnlocked(r.stageId))
+          ? `🔒 CHƯA MỞ M${Number(r.stageId) || 1}`
+          : (r.isPrivate && r.hasPassword ? '🔑 MỞ KHÓA' : (isRaid ? '🐉 VÀO RAID' : 'VÀO ĐÀI ➔'));
+        btn.onclick = () => {
+          if (isCoop && !this._isCoopStageUnlocked(r.stageId)) {
+            this._toast(`🔒 Bạn cần mở khóa Màn ${Number(r.stageId) || 1} trong Chiến Dịch trước khi vào phòng Co-op này!`);
+            return;
+          }
+          if (r.isPrivate && r.hasPassword) {
+            this._pendingPrivateRoomCode = r.code;
+            const pBar = this._el('online-private-join-bar');
+            const pCode = this._el('online-private-join-code');
+            if (pCode) pCode.textContent = r.code;
+            if (pBar && pBar.classList) pBar.classList.remove('hidden');
+            return;
+          }
+          if (!this._isCharOwnedForOnline(this.charId) && (r.mode === 'pvp' || r.mode === 'tournament')) {
+            this.charId = this._getFirstOwnedCharId();
+            this._populateCharOptions(this.charId);
+            this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được vào phòng PvP / Giải đấu!');
+            return;
+          }
+          this.readProfileInputs();
+          this.send({
+            type: 'join_room',
+            code: r.code,
+            name: this.playerName,
+            charId: this.charId,
+            skinId: this.skinId,
+            allyId: this.allyId
+          });
+        };
+        actionsWrap.appendChild(btn);
+      }
+
+      if ((r.canSpectate || r.mode === 'pvp' || r.mode === 'tournament') && !r.isPrivate) {
+        const specBtn = document.createElement('button');
+        specBtn.type = 'button';
+        specBtn.className = 'btn btn-sm btn-secondary';
+        specBtn.textContent = '👁 XEM';
+        specBtn.title = 'Vào khán đài xem trận & cổ vũ trực tiếp';
+        specBtn.onclick = () => this.spectateRoom(r.code);
+        actionsWrap.appendChild(specBtn);
+      }
+      row.appendChild(actionsWrap);
       listEl.appendChild(row);
     }
   }
@@ -1404,12 +1711,8 @@ class OnlineManager {
     const charSel = this._el('online-inroom-char');
     const skinSel = this._el('online-inroom-skin');
     const allySel = this._el('online-inroom-ally');
-    const srcChar = this._el('online-char-select');
     const srcAlly = this._el('online-ally-select');
-    if (charSel && srcChar && !charSel.__vovSynced && srcChar.innerHTML) {
-      charSel.__vovSynced = true;
-      charSel.innerHTML = srcChar.innerHTML;
-    }
+    this._populateCharOptions(this.charId);
     if (allySel && srcAlly && !allySel.__vovSynced && srcAlly.innerHTML) {
       allySel.__vovSynced = true;
       allySel.innerHTML = srcAlly.innerHTML;
@@ -1420,8 +1723,12 @@ class OnlineManager {
       const list = (window.SkinRegistry && typeof window.SkinRegistry.getForCharacter === 'function')
         ? window.SkinRegistry.getForCharacter(this.charId)
         : [{ id: 'default', name: 'Mặc Định' }];
-      skinSel.innerHTML = list.map((sk) => `<option value="${this._escapeHtml(sk.id)}">${this._escapeHtml(sk.name)}</option>`).join('');
-      skinSel.value = list.some((s) => s.id === this.skinId) ? this.skinId : 'default';
+      skinSel.innerHTML = list.map((sk) => {
+        const locked = (sk.bannerOrder || sk.shopSkin || sk.raidSkin) && !window.saveManager?.isSkinUnlocked?.(this.charId, sk.id);
+        return `<option value="${this._escapeHtml(sk.id)}"${locked ? ' disabled' : ''}>${this._escapeHtml(sk.name)}${locked ? ' (Chưa sở hữu)' : ''}</option>`;
+      }).join('');
+      skinSel.value = list.some(skin => skin.id === this.skinId &&
+        (!(skin.bannerOrder || skin.shopSkin || skin.raidSkin) || window.saveManager?.isSkinUnlocked?.(this.charId, skin.id))) ? this.skinId : 'default';
     }
   }
 
@@ -1472,12 +1779,21 @@ class OnlineManager {
     if (roomNameEl) roomNameEl.textContent = this.room.roomName || `Võ Đài #${this.room.code || '----'}`;
     if (codeEl) codeEl.textContent = this.room.code || '----';
     if (modeEl) {
-      modeEl.textContent = this.room.mode === 'coop'
-        ? `🤝 2P Co-op Đánh Boss (Màn ${this.room.stageId || 1})`
-        : '⚔️ 1v1 PvP Võ Đài';
+      if (this.room.mode === 'raid') {
+        const z = window.raidManager && typeof window.raidManager.getZone === 'function' ? window.raidManager.getZone(this.room.raidId) : null;
+        const d = window.raidManager && typeof window.raidManager.getDifficulty === 'function' ? window.raidManager.getDifficulty(this.room.diffId) : null;
+        modeEl.textContent = `🐉 Raid 2P • ${(z && z.name) || 'Đột Kích'} [${(d && d.name) || 'THƯỜNG'}]`;
+      } else if (this.room.mode === 'tournament') {
+        modeEl.textContent = `🏆 Giải Đấu Lôi Đài 4P (${(this.room.players || []).length}/4)`;
+      } else {
+        modeEl.textContent = this.room.mode === 'coop'
+          ? `🤝 2P Co-op Đánh Boss (Màn ${this.room.stageId || 1})`
+          : '⚔️ 1v1 PvP Võ Đài';
+      }
     }
     if (privEl) {
-      privEl.textContent = this.room.isPrivate ? '🔒 Riêng tư' : '🌐 Công khai';
+      const specCount = Number(this.room.spectatorCount || (this.room.spectators && this.room.spectators.length) || 0);
+      privEl.textContent = `${this.room.isPrivate ? '🔒 Riêng tư' : '🌐 Công khai'}${specCount > 0 ? ` • 👁 ${specCount} Khán giả` : ''}`;
     }
 
     const players = this.room.players || [];
@@ -1502,7 +1818,7 @@ class OnlineManager {
       const safeAlly = this._escapeHtml(allyMeta.name);
       return `<img class="opfp-slot-avatar" src="${this._escapeHtml(meta.avatar)}" alt="" style="color:${isHostSlot ? '#facc15' : '#38bdf8'}">
         <div class="opfp-slot-info">
-          <div class="opfp-slot-head"><strong>${isHostSlot ? 'P1' : 'P2'}: ${safeName}</strong><span class="opfp-role-badge">${roleTag}</span></div>
+          <div class="opfp-slot-head"><strong>P${player.slot}: ${safeName}</strong><span class="opfp-role-badge">${roleTag}</span></div>
           <span>${safeChar}${skinLabel} • 🤝 ${safeAlly}</span>
           <div class="opfp-slot-badges">🟢 Online ${readyHtml}</div>
         </div>`;
@@ -1519,7 +1835,50 @@ class OnlineManager {
         : '<div class="opfp-slot-info"><strong>P2: Đang chờ đối thủ...</strong><span>Gửi mã phòng, 🔗 SAO CHÉP LINK hoặc bấm 📨 MỜI ONLINE</span></div>';
     }
 
-    const me = players.find((p) => p.slot === this.slot) || null;
+    const tournPanel = this._el('online-tournament-panel');
+    if (tournPanel) {
+      if (this.room.mode !== 'tournament') {
+        if (tournPanel.classList) tournPanel.classList.add('hidden');
+      } else {
+        if (tournPanel.classList) tournPanel.classList.remove('hidden');
+        const t = this.room.tournament;
+        const slotTxt = (slotNum) => {
+          const sp = players.find((x) => x.slot === slotNum);
+          if (!sp) return `<em>P${slotNum}: Đang chờ...</em>`;
+          return `<strong>P${slotNum}: ${this._escapeHtml(sp.name)}</strong> (${this._escapeHtml(charLabel(sp.charId))}) ${sp.ready ? '✓' : '⏳'}`;
+        };
+        const phaseTxt = t
+          ? (t.phase === 'champion' ? `🏆 VÔ ĐỊCH: ${this._escapeHtml(t.championName || '')}` : `VÒNG: ${t.phase.toUpperCase()}`)
+          : 'CHỜ ĐỦ 4 VÕ SĨ SẴN SÀNG';
+        tournPanel.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#fde68a;">
+            <strong>🏆 CÂY NHÁNH LÔI ĐÀI 4 NGƯỜI</strong>
+            <span>${phaseTxt}</span>
+          </div>
+          <div class="tournament-bracket-grid">
+            <div class="tb-col">
+              <h5>⚔️ BÁN KẾT 1 (P1 vs P2)</h5>
+              <div>${slotTxt(1)}</div>
+              <div>${slotTxt(2)}</div>
+              ${t?.semi1?.winnerName ? `<div style="margin-top:4px;color:#4ade80;">Thắng: <strong>${this._escapeHtml(t.semi1.winnerName)}</strong></div>` : ''}
+            </div>
+            <div class="tb-col">
+              <h5>⚔️ BÁN KẾT 2 (P3 vs P4)</h5>
+              <div>${slotTxt(3)}</div>
+              <div>${slotTxt(4)}</div>
+              ${t?.semi2?.winnerName ? `<div style="margin-top:4px;color:#4ade80;">Thắng: <strong>${this._escapeHtml(t.semi2.winnerName)}</strong></div>` : ''}
+            </div>
+            <div class="tb-col${t?.championSlot ? ' is-champion' : ''}">
+              <h5>🏆 CHUNG KẾT</h5>
+              <div>${t?.final?.p1Name ? this._escapeHtml(t.final.p1Name) : '<em>Thắng BK1</em>'}</div>
+              <div>${t?.final?.p2Name ? this._escapeHtml(t.final.p2Name) : '<em>Thắng BK2</em>'}</div>
+              ${t?.championName ? `<div style="margin-top:4px;color:#facc15;">👑 <strong>${this._escapeHtml(t.championName)}</strong></div>` : ''}
+            </div>
+          </div>`;
+      }
+    }
+
+    const me = (!this.isSpectator && players.find((p) => p.slot === this.slot)) || null;
     if (me) {
       this.charId = me.charId || this.charId;
       this.skinId = me.skinId || this.skinId;
@@ -1527,50 +1886,65 @@ class OnlineManager {
     }
     this._syncInRoomLoadoutControls();
 
+    const loadoutBar = this._el('online-inroom-loadout');
+    if (loadoutBar && loadoutBar.classList) {
+      loadoutBar.classList.toggle('hidden', !!this.isSpectator);
+    }
+
     const myReady = !!(me && me.ready === true);
     if (readyBtn) {
+      readyBtn.disabled = !!this.isSpectator;
       readyBtn.classList.toggle('active', myReady);
-      readyBtn.textContent = myReady ? '✓ ĐÃ SẴN SÀNG' : '⏳ BẤM SẴN SÀNG';
+      readyBtn.textContent = this.isSpectator ? '👁 KHÁN GIẢ' : (myReady ? '✓ ĐÃ SẴN SÀNG' : '⏳ BẤM SẴN SÀNG');
     }
-    const allReady = players.length >= 2 && players.every((p) => p.ready === true);
+    const needed = this.room.mode === 'tournament' ? 4 : 2;
+    const allReady = players.length >= needed && players.every((p) => p.ready === true);
     if (readyHint) {
-      if (players.length < 2) readyHint.textContent = 'Đang chờ đủ 2 võ sĩ trong phòng để giao đấu...';
+      if (this.isSpectator) readyHint.textContent = '👁 Bạn đang ở Khán Đài — trận bắt đầu sẽ tự động chuyển vào xem trực tiếp & cổ vũ!';
+      else if (players.length < needed) readyHint.textContent = `Đang chờ đủ ${needed} võ sĩ trong phòng (${players.length}/${needed})...`;
       else if (this.room.quickMatched) readyHint.textContent = '🔥 Đã ghép đối thủ! Tự động khai chiến sau 2 giây...';
-      else if (!allReady) readyHint.textContent = 'Chờ cả 2 võ sĩ nhấn [⏳ BẤM SẴN SÀNG] để Chủ phòng bắt đầu!';
-      else readyHint.textContent = '✓ Cả 2 võ sĩ đã sẵn sàng! Chủ phòng có thể khai chiến ngay!';
+      else if (!allReady) readyHint.textContent = `Chờ cả ${needed} võ sĩ nhấn [⏳ BẤM SẴN SÀNG] để Chủ phòng bắt đầu!`;
+      else readyHint.textContent = `✓ Đủ ${needed} võ sĩ sẵn sàng! Chủ phòng có thể khai chiến ngay!`;
     }
 
     if (startBtn) {
-      const canStart = this.slot === 1 && allReady;
+      const canStart = !this.isSpectator && this.slot === 1 && allReady;
       startBtn.disabled = !canStart;
-      startBtn.textContent = this.slot === 1
-        ? (allReady ? '🔥 BẮT ĐẦU TRẬN ĐẤU' : (players.length < 2 ? '⏳ CHỜ ĐỐI THỦ...' : '⏳ CHỜ SẴN SÀNG...'))
-        : '⏳ CHỜ CHỦ PHÒNG BẮT ĐẦU...';
+      startBtn.textContent = this.isSpectator
+        ? '👁 ĐANG CHỜ TRẬN ĐẤU...'
+        : (this.slot === 1
+          ? (allReady ? '🔥 BẮT ĐẦU TRẬN ĐẤU' : (players.length < needed ? `⏳ CHỜ ĐỦ ${needed} NGƯỜI...` : '⏳ CHỜ SẴN SÀNG...'))
+          : '⏳ CHỜ CHỦ PHÒNG BẮT ĐẦU...');
     }
   }
 
   openModal() {
     this.bindUI();
+    window.menuManager?.hideAll?.(true);
+    window.uiCore?.hideAllModals?.();
     const modal = this._el('online-modal');
-    if (modal && modal.classList) modal.classList.remove('hidden');
+    if (window.uiCore?.showModal) window.uiCore.showModal(modal);
+    else if (modal && modal.classList) modal.classList.remove('hidden');
 
     if (window.saveManager && window.saveManager.data) {
       let savedChar = window.saveManager.data.selectedCharacter || 'nghi';
-      if (savedChar === 'mocdang') savedChar = 'nghi';
-      const savedAlly = window.saveManager.data.selectedAlly || 'auto';
-      const charEl = this._el('online-char-select');
-      const allyEl = this._el('online-ally-select');
-      const eqSkin = (typeof window.saveManager.getEquippedSkin === 'function')
-        ? (window.saveManager.getEquippedSkin(savedChar) || 'default')
-        : 'default';
-      if (charEl && !this.room) {
-        charEl.value = savedChar;
+      if (savedChar === 'danempho') savedChar = 'nghi';
+      if (savedChar === 'linhhao') savedChar = 'danhthuan';
+      if (this.mode === 'pvp' && !this._isCharOwnedForOnline(savedChar)) {
+        savedChar = this._getFirstOwnedCharId();
       }
+      const savedAlly = window.saveManager.data.selectedAlly || 'auto';
+      const allyEl = this._el('online-ally-select');
+      const selectedChar = this._populateCharOptions(!this.room ? savedChar : this.charId);
+      const eqSkin = (typeof window.saveManager.getEquippedSkin === 'function')
+        ? (window.saveManager.getEquippedSkin(selectedChar) || 'default')
+        : 'default';
       if (allyEl && !this.room) {
-        allyEl.value = (savedAlly === savedChar) ? 'auto' : savedAlly;
+        allyEl.value = (savedAlly === selectedChar) ? 'auto' : savedAlly;
       }
       this._populateSkinOptions(!this.room ? eqSkin : null);
     } else {
+      this._populateCharOptions(!this.room ? this.charId : null);
       this._populateSkinOptions();
     }
     this._populateCoopStages();
@@ -1586,7 +1960,8 @@ class OnlineManager {
   closeModal() {
     this._stopQmTimer();
     const modal = this._el('online-modal');
-    if (modal && modal.classList) modal.classList.add('hidden');
+    if (window.uiCore?.hideModal) window.uiCore.hideModal(modal);
+    else if (modal && modal.classList) modal.classList.add('hidden');
   }
 
   bindUI() {
@@ -1634,15 +2009,40 @@ class OnlineManager {
     });
     bindClick('online-mode-pvp', () => this.setLobbyMode('pvp'));
     bindClick('online-mode-coop', () => this.setLobbyMode('coop'));
+    bindClick('online-mode-tournament', () => this.setLobbyMode('tournament'));
+    bindClick('btn-spectator-leave', () => this.leaveMatch(true));
+    if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('.spectator-cheer-btn').forEach((btn) => {
+        if (btn.__vovCheerBound) return;
+        btn.__vovCheerBound = true;
+        btn.addEventListener('click', () => {
+          const emote = btn.getAttribute('data-cheer-emote') || '🔥';
+          const label = btn.getAttribute('data-cheer-label') || '';
+          this.sendSpectatorCheer(emote, label);
+        });
+      });
+    }
     bindClick('btn-online-coop-quick', () => {
       this.setLobbyMode('coop');
       this.setOnlineSubtab('rooms');
       this._toast('🤝 Đã chuyển sang chế độ Hợp Tác 2P Co-op — chọn màn bên trái rồi Tìm Nhanh hoặc Tạo Phòng!');
     });
+    bindClick('btn-online-raid-mode', () => {
+      this.closeModal();
+      if (window.raidManager && typeof window.raidManager.openModal === 'function') {
+        window.raidManager.openModal({ returnToOnline: true });
+      }
+    });
     bindChange('online-player-name', () => this.syncLobbyProfile());
     bindChange('online-char-select', () => {
-      const eqSkin = (window.saveManager && typeof window.saveManager.getEquippedSkin === 'function' && this._el('online-char-select'))
-        ? window.saveManager.getEquippedSkin(this._el('online-char-select').value)
+      const sel = this._el('online-char-select');
+      if (this.mode === 'pvp' && sel && !this._isCharOwnedForOnline(sel.value)) {
+        const fb = this._getFirstOwnedCharId();
+        sel.value = fb;
+        this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được xuất chiến Đấu Trường PvP 1v1!');
+      }
+      const eqSkin = (window.saveManager && typeof window.saveManager.getEquippedSkin === 'function' && sel)
+        ? window.saveManager.getEquippedSkin(sel.value)
         : 'default';
       this._populateSkinOptions(eqSkin);
       this._updateHeroShowcase();
@@ -1669,7 +2069,6 @@ class OnlineManager {
       const pwRow = this._el('online-create-password-row');
       if (pwRow && pwRow.classList) pwRow.classList.toggle('hidden', !(priv && priv.value === 'private'));
     });
-    bindClick('btn-online-create-room', () => this.setOnlineSubtab('create'));
     bindClick('btn-online-submit-create', () => this.submitCreateRoom());
 
     // Online Players refresh + Private password join bar
@@ -1741,6 +2140,10 @@ class OnlineManager {
       const ch = this._el('online-inroom-char');
       const srcChar = this._el('online-char-select');
       if (ch && srcChar) {
+        if (this.mode === 'pvp' && !this._isCharOwnedForOnline(ch.value)) {
+          ch.value = this._getFirstOwnedCharId();
+          this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được dùng trong PvP 1v1!');
+        }
         srcChar.value = ch.value;
         const eqSkin = (window.saveManager && typeof window.saveManager.getEquippedSkin === 'function')
           ? window.saveManager.getEquippedSkin(ch.value)
@@ -1852,6 +2255,10 @@ class OnlineManager {
     bindClick('btn-online-start-match', () => {
       this._stopQmAutoStart();
       this.syncLobbyProfile();
+      if (this.mode === 'pvp' && !this._isCharOwnedForOnline(this.charId)) {
+        this._toast('🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được bắt đầu trận PvP 1v1!');
+        return;
+      }
       this.send({ type: 'start_match' });
     });
 
@@ -1860,6 +2267,14 @@ class OnlineManager {
     });
 
     bindClick('btn-online-leave-match', () => {
+      this.leaveMatch(true);
+    });
+
+    bindClick('btn-pvp-book-rematch', () => {
+      this.requestRematch();
+    });
+
+    bindClick('btn-pvp-book-exit', () => {
       this.leaveMatch(true);
     });
   }
@@ -1886,6 +2301,10 @@ class OnlineManager {
             sessionToken: this._resumeToken,
             roomCode: this._resumeRoomCode
           });
+        } else if (this._pendingSpectateRoom) {
+          const sp = this._pendingSpectateRoom;
+          this._pendingSpectateRoom = null;
+          this.spectateRoom(sp.code, sp.opts);
         } else if (this._pendingInviteRoom) {
           const code = this._pendingInviteRoom;
           this._pendingInviteRoom = null;
@@ -1922,6 +2341,9 @@ class OnlineManager {
       case 'rooms_list': {
         this.rooms = Array.isArray(msg.rooms) ? msg.rooms : [];
         this.renderRoomsList();
+        if (window.raidManager && typeof window.raidManager.renderOnlineRoomSection === 'function') {
+          window.raidManager.renderOnlineRoomSection();
+        }
         break;
       }
       case 'online_players': {
@@ -1935,6 +2357,9 @@ class OnlineManager {
         this.slot = 0;
         this.setQuickMatchState('cancelled');
         this.renderRoomPanel();
+        if (window.raidManager && typeof window.raidManager.renderOnlineRoomSection === 'function') {
+          window.raidManager.renderOnlineRoomSection();
+        }
         break;
       }
       case 'room_invite': {
@@ -1942,7 +2367,9 @@ class OnlineManager {
         const banner = this._el('online-invite-banner');
         const txt = this._el('online-invite-banner-text');
         if (txt) {
-          const mLabel = msg.mode === 'coop' ? `2P Co-op Màn ${msg.stageId || 1}` : '1v1 Võ Đài';
+          const mLabel = msg.mode === 'raid'
+            ? `🐉 Raid 2P`
+            : (msg.mode === 'coop' ? `2P Co-op Màn ${msg.stageId || 1}` : '1v1 Võ Đài');
           txt.textContent = `${msg.hostName || 'Võ sĩ'} mời bạn vào phòng "${msg.roomName || msg.roomCode}" (#${msg.roomCode} • ${mLabel})`;
         }
         if (banner && banner.classList) banner.classList.remove('hidden');
@@ -1960,14 +2387,20 @@ class OnlineManager {
           this._lastChatRoomCode = nextCode;
         }
         this.room = msg.room || null;
-        if (msg.slot) this.slot = msg.slot;
+        this.isSpectator = !!msg.isSpectator;
+        if (msg.slot !== undefined) this.slot = msg.slot;
         if (this.room) {
-          this.mode = this.room.mode === 'coop' ? 'coop' : 'pvp';
+          this.mode = ['coop', 'raid', 'tournament'].includes(this.room.mode) ? this.room.mode : 'pvp';
+          this.roomMode = this.mode;
           this.stageId = this.room.stageId || 1;
+          if (this.room.raidId) this.raidId = this.room.raidId;
+          if (this.room.diffId) this.diffId = this.room.diffId;
+          if (this.room.tournament) this.tournamentBracket = this.room.tournament;
           const pBar = this._el('online-private-join-bar');
           if (pBar && pBar.classList) pBar.classList.add('hidden');
           this._pendingPrivateRoomCode = null;
-          if (Array.isArray(this.room.players) && this.room.players.length >= 2) {
+          const needed = this.room.mode === 'tournament' ? 4 : 2;
+          if (Array.isArray(this.room.players) && this.room.players.length >= needed) {
             if (this.quickMatchState === 'searching' || this.room.quickMatched) {
               this.setQuickMatchState('match_ready');
             }
@@ -1977,18 +2410,26 @@ class OnlineManager {
           }
         }
         this.renderRoomPanel();
+        if (window.raidManager && typeof window.raidManager.renderOnlineRoomSection === 'function') {
+          window.raidManager.renderOnlineRoomSection();
+        }
         break;
       }
       case 'room_updated': {
         this.room = msg.room || this.room;
-        if (this.room && Array.isArray(this.room.players) && this.clientId) {
+        if (this.room && Array.isArray(this.room.players) && this.clientId && !this.isSpectator) {
           const me = this.room.players.find((p) => p.id === this.clientId);
           if (me) this.slot = me.slot;
         }
         if (this.room) {
-          this.mode = this.room.mode === 'coop' ? 'coop' : 'pvp';
+          this.mode = ['coop', 'raid', 'tournament'].includes(this.room.mode) ? this.room.mode : 'pvp';
+          this.roomMode = this.mode;
           this.stageId = this.room.stageId || 1;
-          if (Array.isArray(this.room.players) && this.room.players.length >= 2) {
+          if (this.room.raidId) this.raidId = this.room.raidId;
+          if (this.room.diffId) this.diffId = this.room.diffId;
+          if (this.room.tournament) this.tournamentBracket = this.room.tournament;
+          const needed = this.room.mode === 'tournament' ? 4 : 2;
+          if (Array.isArray(this.room.players) && this.room.players.length >= needed) {
             if (this.quickMatchState === 'searching' || this.room.quickMatched) {
               this.setQuickMatchState('match_ready');
             }
@@ -2000,11 +2441,15 @@ class OnlineManager {
           }
         }
         this.renderRoomPanel();
+        if (window.raidManager && typeof window.raidManager.renderOnlineRoomSection === 'function') {
+          window.raidManager.renderOnlineRoomSection();
+        }
         break;
       }
       case 'peer_left': {
         this._stopQmAutoStart();
         this.room = msg.room || this.room;
+        if (Number.isInteger(this.room?.matchEpoch)) this._matchEpoch = this.room.matchEpoch;
         if (this.room && Array.isArray(this.room.players) && this.clientId) {
           const me = this.room.players.find((p) => p.id === this.clientId);
           if (me) this.slot = me.slot;
@@ -2022,11 +2467,15 @@ class OnlineManager {
           this._toast('Người chơi kia đã rời phòng!');
         }
         this.renderRoomPanel();
+        if (window.raidManager && typeof window.raidManager.renderOnlineRoomSection === 'function') {
+          window.raidManager.renderOnlineRoomSection();
+        }
         break;
       }
       case 'match_started':
       case 'rematch_start': {
         this._stopQmAutoStart();
+        this._closePvpResultBook();
         this._resetRematchButton(false);
         this.room = msg.room || this.room;
         if (this.room && Number.isFinite(Number(this.room.matchEpoch))) {
@@ -2034,24 +2483,72 @@ class OnlineManager {
         } else {
           this._matchEpoch = (this._matchEpoch || 0) + 1;
         }
+        const serverRoomMode = this.room ? this.room.mode : this.mode;
+        this.roomMode = ['coop', 'raid', 'tournament'].includes(serverRoomMode) ? serverRoomMode : 'pvp';
         if (this.room) {
-          this.mode = this.room.mode === 'coop' ? 'coop' : 'pvp';
+          this.mode = (this.roomMode === 'coop' || this.roomMode === 'raid') ? this.roomMode : 'pvp';
           this.stageId = this.room.stageId || 1;
+          if (this.room.raidId) this.raidId = this.room.raidId;
+          if (this.room.diffId) this.diffId = this.room.diffId;
           if (this.room.scores) this.pvpScores = { ...this.room.scores };
+          if (this.room.tournament) this.tournamentBracket = this.room.tournament;
         }
+        const matchSlot = Number.isFinite(Number(msg.myMatchSlot))
+          ? Number(msg.myMatchSlot)
+          : (msg.isSpectator || this.isSpectator ? 0 : (this.slot || 1));
+        this._myMatchSlot = matchSlot;
+        const specMode = !!msg.isSpectator || matchSlot === 0;
         this.closeModal();
-        if (this.mode === 'coop') {
+        if (this.mode === 'raid') {
+          this.startRaidCoopMatch(this.room);
+        } else if (this.mode === 'coop') {
           this.startCoopMatch(this.room);
         } else {
-          this.startPvPMatch(this.room);
+          this.startPvPMatch(this.room, { isSpectator: specMode, matchSlot });
         }
         break;
       }
       case 'player_state': {
         if (this._isEpochMismatch(msg)) break;
         this._lastPeerPacketAt = Date.now();
-        if (this.remotePlayer && msg.state) {
+        if (this.isSpectator && this.spectatorFighters && msg.state) {
+          const target = this.spectatorFighters[Number(msg.fromSlot)];
+          if (target) target.applyRemoteState(msg.state);
+        } else if (this.remotePlayer && msg.state) {
           this.remotePlayer.applyRemoteState(msg.state);
+        }
+        break;
+      }
+      case 'spectator_cheer': {
+        const cw = (typeof window !== 'undefined' && window.game && window.game.width) || 1280;
+        const ch = (typeof window !== 'undefined' && window.game && window.game.height) || 720;
+        this.cheerParticles = this.cheerParticles || [];
+        this.cheerParticles.push({
+          emote: msg.emote || '🔥',
+          label: msg.label || '',
+          senderName: msg.senderName || 'Khán giả',
+          x: Math.round(cw * (0.22 + Math.random() * 0.56)),
+          y: Math.round(ch * 0.72),
+          vy: -78 - Math.random() * 34,
+          life: 2.3,
+          maxLife: 2.3
+        });
+        if (this.cheerParticles.length > 24) this.cheerParticles.shift();
+        break;
+      }
+      case 'spectate_ended': {
+        this._toast('Phòng đấu đã đóng — Quay lại Sảnh Online.');
+        this.leaveMatch(true, { skipServerNotify: true });
+        break;
+      }
+      case 'world_boss_updated': {
+        const wb = window.worldBossManager;
+        if (wb && wb.status && wb.status.weekKey === msg.weekKey) {
+          wb.status.currentHp = msg.currentHp;
+          wb.status.percentDefeated = msg.percentDefeated;
+          if (!document.getElementById('world-boss-modal')?.classList.contains('hidden')) {
+            wb.renderModal();
+          }
         }
         break;
       }
@@ -2074,7 +2571,7 @@ class OnlineManager {
         if (this._isEpochMismatch(msg)) break;
         this._lastPeerPacketAt = Date.now();
         const g = window.game;
-        const allowMode = this.mode === 'pvp' || (this.mode === 'coop' && !!msg.fromCoopProjectile);
+        const allowMode = this.mode === 'pvp' || (this.isCoopLike() && !!msg.fromCoopProjectile);
         if (!this.isActive || !allowMode || this._roundOver || !g || !g.player) break;
         if ((this._introLockTimer || 0) > 0) {
           if (this._introLockTimer <= 0.35) {
@@ -2220,7 +2717,10 @@ class OnlineManager {
         }
         if (!this._roundOver && (rp.isDead || rp.hp <= 0)) {
           this._roundOver = true;
-          this.send({ type: 'match_result', epoch: this._matchEpoch || 1, winnerSlot: this.slot || 1 });
+          const myMatchSlot = (this.roomMode === 'tournament' && (this._myMatchSlot === 1 || this._myMatchSlot === 2))
+            ? this._myMatchSlot
+            : (this.slot || 1);
+          this.send({ type: 'match_result', epoch: this._matchEpoch || 1, winnerSlot: myMatchSlot });
         }
         break;
       }
@@ -2228,7 +2728,7 @@ class OnlineManager {
         if (this._isEpochMismatch(msg)) break;
         this._lastPeerPacketAt = Date.now();
         const g = window.game;
-        if (!this.isActive || this.mode !== 'coop' || !g || !Array.isArray(g.enemies)) break;
+        if (!this.isActive || !this.isCoopLike() || !g || !Array.isArray(g.enemies)) break;
         if (Number.isFinite(msg.hitSeq)) {
           this._lastCoopHitAck = Math.max(this._lastCoopHitAck || 0, Number(msg.hitSeq));
         }
@@ -2263,7 +2763,7 @@ class OnlineManager {
         if (this._isEpochMismatch(msg)) break;
         this._lastPeerPacketAt = Date.now();
         const g = window.game;
-        if (!this.isActive || this.mode !== 'coop' || !g || !Array.isArray(g.enemies)) break;
+        if (!this.isActive || !this.isCoopLike() || !g || !Array.isArray(g.enemies)) break;
         const target = g.enemies.find((e) => e && e._netId === msg.netId);
         if (target) {
           if (Number.isFinite(msg.hitSeq) && msg.hitSeq >= (target._optimisticTargetHitSeq || 0)) {
@@ -2279,7 +2779,7 @@ class OnlineManager {
       case 'coop_enemies_sync': {
         if (this._isEpochMismatch(msg)) break;
         this._lastPeerPacketAt = Date.now();
-        if (this.isActive && this.mode === 'coop' && this.slot !== 1) {
+        if (this.isActive && this.isCoopLike() && this.slot !== 1) {
           this.applyCoopEnemiesSync(msg);
         }
         break;
@@ -2287,10 +2787,33 @@ class OnlineManager {
       case 'match_result': {
         if (this._isEpochMismatch(msg)) break;
         if (msg.scores) this.pvpScores = { ...msg.scores };
+        if (msg.tournament) this.tournamentBracket = msg.tournament;
         this._roundOver = true;
-        const iWon = Number(msg.winnerSlot) === Number(this.slot);
+        const myMatchSlot = (this.roomMode === 'tournament') ? (this._myMatchSlot || 0) : (this.isSpectator ? 0 : (this.slot || 1));
+        const iWon = myMatchSlot > 0 && Number(msg.winnerSlot) === Number(myMatchSlot);
+        const reason = msg.reason === 'timeout' ? 'Hết giờ' : (msg.reason === 'ko' ? 'Hạ đo ván' : 'Kết thúc hiệp');
+        const resultEl = this._el('online-hud-result');
+        if (resultEl) {
+          resultEl.hidden = false;
+          resultEl.textContent = this.isSpectator
+            ? `${msg.winnerName || 'P' + msg.winnerSlot} thắng · ${reason}`
+            : `${iWon ? 'Thắng hiệp' : 'Thua hiệp'} · ${reason}`;
+        }
         if (window.uiManager) {
-          window.uiManager.showAlertBanner(iWon ? '🏆 CHIẾN THẮNG VÕ ĐÀI 1V1!' : '💥 THẤT BẠI — HẸN HIỆP SAU!');
+          const label = this.isSpectator
+            ? `🏆 ${msg.winnerName || ('P' + msg.winnerSlot)} THẮNG TRẬN`
+            : (iWon ? '🏆 THẮNG HIỆP' : '💥 THUA HIỆP');
+          window.uiManager.showAlertBanner(`${label} · ${reason.toUpperCase()}`);
+        }
+        if (this.roomMode === 'tournament' && msg.tournament && msg.tournament.phase !== 'champion') {
+          const nextHint = msg.tournament.phase === 'between_semi2' ? '⚔️ Chuẩn bị Bán Kết 2 sau 4 giây...' : '🏆 Chuẩn bị CHUNG KẾT sau 4 giây!';
+          this._toast(nextHint);
+          this.updateMatchBar();
+          break;
+        }
+        if (this.isSpectator) {
+          this.updateMatchBar();
+          break;
         }
         if (window.effectManager && window.game && window.game.player) {
           window.effectManager.addFloatingText(
@@ -2307,8 +2830,26 @@ class OnlineManager {
           rematchBtn.textContent = '🔄 ĐẤU LẠI';
         }
         this._rematchRequested = false;
+        this._triggerPvpVictorySequence(msg, iWon);
         if (window.accountManager && typeof window.accountManager.recordPvPResult === 'function') {
           window.accountManager.recordPvPResult(iWon);
+        }
+        this.updateMatchBar();
+        break;
+      }
+      case 'tournament_champion': {
+        if (msg.tournament) this.tournamentBracket = msg.tournament;
+        if (msg.room) this.room = msg.room;
+        this._roundOver = true;
+        window.audioManager?.playAchievementFanfare?.();
+        const champTxt = `🏆 NHÀ VÔ ĐỊCH LÔI ĐÀI 4P: ${(msg.championName || 'CAO THỦ').toUpperCase()}!`;
+        if (window.uiManager) window.uiManager.showAlertBanner(champTxt);
+        this._toast(champTxt);
+        const rematchBtn = this._el('btn-online-rematch');
+        if (rematchBtn && !this.isSpectator) {
+          rematchBtn.classList?.remove('hidden');
+          rematchBtn.disabled = false;
+          rematchBtn.textContent = '🏆 GIẢI ĐẤU MỚI';
         }
         this.updateMatchBar();
         break;
@@ -2321,11 +2862,15 @@ class OnlineManager {
           this._resetRematchButton(true);
         }
         const g = window.game;
-        if (!wasOver && this.isActive && this.mode === 'coop' && g) {
-          if (msg.result === 'victory' && typeof g.triggerStageVictory === 'function' && !g.stageCompletedPending) {
+        if (!wasOver && this.isActive && this.isCoopLike() && g) {
+          if (this.mode === 'raid' && msg.result === 'victory' && window.raidManager && typeof window.raidManager.handleOnlineVictory === 'function') {
+            window.raidManager.handleOnlineVictory(msg.raidId || this.raidId, msg.diffId || this.diffId, msg.timeSec, msg.rank);
+          } else if (msg.result === 'victory' && typeof g.triggerStageVictory === 'function' && !g.stageCompletedPending) {
             g.triggerStageVictory();
           } else if (msg.result === 'defeat' && g.state === 'PLAYING') {
             g.state = 'GAME_OVER';
+            g.isRaid = false;
+            if (window.raidManager) window.raidManager.activeRaid = null;
             if (window.audioManager && typeof window.audioManager.stopBGM === 'function') window.audioManager.stopBGM();
             if (window.uiManager) {
               if (typeof window.uiManager.showAlertBanner === 'function') {
@@ -2340,7 +2885,7 @@ class OnlineManager {
         break;
       }
       case 'rematch_request': {
-        const peerLabel = this.mode === 'coop' ? 'Đồng đội' : 'Đối thủ';
+        const peerLabel = this.isCoopLike() ? 'Đồng đội' : 'Đối thủ';
         this._toast(`${peerLabel} đã sẵn sàng Đấu Lại — Nhấn [🔄 ĐẤU LẠI]!`);
         if (window.uiManager && typeof window.uiManager.showAlertBanner === 'function') {
           window.uiManager.showAlertBanner(`🔄 ${peerLabel.toUpperCase()} MỜI ĐẤU LẠI — BẤM [🔄 ĐẤU LẠI] ĐỂ VÀO TRẬN!`);
@@ -2353,6 +2898,13 @@ class OnlineManager {
             rematchBtn.textContent = '🔥 ĐẤU LẠI NGAY! (1/2)';
           }
         }
+        const bookBtn = this._el('btn-pvp-book-rematch');
+        if (bookBtn && !this._rematchRequested) {
+          bookBtn.disabled = false;
+          bookBtn.textContent = '🔥 ĐẤU LẠI NGAY! (1/2)';
+        }
+        const bookSt = this._el('pvp-book-rematch-status');
+        if (bookSt) bookSt.textContent = `${peerLabel} đã sẵn sàng Đấu Lại — Bấm Đấu Lại để khai chiến!`;
         break;
       }
       case 'pong_check': {
@@ -2422,41 +2974,83 @@ class OnlineManager {
     }
   }
 
+  _getActiveMatchPlayers(room) {
+    const players = (room && Array.isArray(room.players)) ? room.players : [];
+    if (room && room.mode === 'tournament' && Array.isArray(room.activeMatchSlots) && room.activeMatchSlots.length === 2) {
+      const f1 = players.find((p) => p.slot === room.activeMatchSlots[0]) || players[0];
+      const f2 = players.find((p) => p.slot === room.activeMatchSlots[1]) || players[1];
+      return { f1, f2 };
+    }
+    const f1 = players.find((p) => p.slot === 1) || players[0];
+    const f2 = players.find((p) => p.slot === 2) || players[1];
+    return { f1, f2 };
+  }
+
   _configureLocalAndRemotePlayers(room, mode) {
     const g = window.game;
     if (!g || !g.player) return;
-    const players = (room && Array.isArray(room.players)) ? room.players : [];
-    const myInfo = players.find((p) => p.slot === this.slot) || {
-      slot: this.slot || 1,
-      name: this.playerName,
-      charId: this.charId,
-      skinId: this.skinId
-    };
-    const peerInfo = players.find((p) => p.slot !== (myInfo.slot || 1)) || {
-      slot: (myInfo.slot === 1 ? 2 : 1),
-      name: 'Đối Thủ Online',
-      charId: myInfo.charId === 'bichlam' ? 'nghi' : 'bichlam',
-      skinId: 'default'
-    };
+    if (this.isSpectator && mode === 'pvp') {
+      const { f1, f2 } = this._getActiveMatchPlayers(room);
+      const p1 = f1 || { slot: 1, name: 'Võ Sĩ 1', charId: 'nghi', skinId: 'default' };
+      const p2 = f2 || { slot: 2, name: 'Võ Sĩ 2', charId: 'bichlam', skinId: 'default' };
+      g.player.setCharacter(p1.charId || 'nghi');
+      g.player.reset(-9999, 580);
+      g.player.isDead = false;
+      g.player.invincibleTimer = 999;
 
+      const r1 = new RemotePlayer(340, 580);
+      r1.resetForMatch(340, 580, 1, p1.charId || 'nghi', p1.skinId || 'default');
+      r1.displayName = p1.name || 'Võ Sĩ 1';
+      const r2 = new RemotePlayer(920, 580);
+      r2.resetForMatch(920, 580, -1, p2.charId || 'bichlam', p2.skinId || 'default');
+      r2.displayName = p2.name || 'Võ Sĩ 2';
+      this.remotePlayer = null;
+      this.spectatorFighters = { 1: r1, 2: r2 };
+      return;
+    }
+
+    const players = (room && Array.isArray(room.players)) ? room.players : [];
+    const { f1, f2 } = this._getActiveMatchPlayers(room);
+    const activeMatchSlot = (this.roomMode === 'tournament' && (this._myMatchSlot === 1 || this._myMatchSlot === 2))
+      ? this._myMatchSlot
+      : (this.slot || 1);
+    const myInfo = (mode === 'pvp' && this.roomMode === 'tournament')
+      ? ((activeMatchSlot === 2 ? f2 : f1) || { slot: activeMatchSlot, name: this.playerName, charId: this.charId, skinId: this.skinId })
+      : (players.find((p) => p.slot === this.slot) || {
+        slot: this.slot || 1,
+        name: this.playerName,
+        charId: this.charId,
+        skinId: this.skinId
+      });
+    const peerInfo = (mode === 'pvp' && this.roomMode === 'tournament')
+      ? ((activeMatchSlot === 2 ? f1 : f2) || { slot: activeMatchSlot === 2 ? 1 : 2, name: 'Đối Thủ Online', charId: 'bichlam', skinId: 'default' })
+      : (players.find((p) => p.slot !== (myInfo.slot || 1)) || {
+        slot: (myInfo.slot === 1 ? 2 : 1),
+        name: 'Đối Thủ Online',
+        charId: myInfo.charId === 'bichlam' ? 'nghi' : 'bichlam',
+        skinId: 'default'
+      });
+
+    const matchSide = mode === 'pvp' ? activeMatchSlot : (myInfo.slot || 1);
     let myChar = myInfo.charId || this.charId || 'nghi';
-    if (myChar === 'mocdang') myChar = 'nghi';
+    if (myChar === 'danempho') myChar = 'nghi';
     const mySkin = myInfo.skinId || this.skinId || 'default';
     g.player.setCharacter(myChar);
     g.player.equippedSkin = mySkin;
     g.player.isVovinamSkin = (myChar === 'nghi' ? mySkin === 'default' : mySkin === 'vovinam');
 
-    const myX = mode === 'pvp' ? (myInfo.slot === 2 ? 920 : 340) : (myInfo.slot === 2 ? 220 : 140);
-    const myFacing = mode === 'pvp' ? (myInfo.slot === 2 ? -1 : 1) : 1;
+    const myX = mode === 'pvp' ? (matchSide === 2 ? 920 : 340) : (myInfo.slot === 2 ? 220 : 140);
+    const myFacing = mode === 'pvp' ? (matchSide === 2 ? -1 : 1) : 1;
     g.player.reset(myX, 580);
     if (typeof g.player.clearAllDebuffs === 'function') g.player.clearAllDebuffs();
     g.player.facing = myFacing;
 
-    const peerX = mode === 'pvp' ? (myInfo.slot === 2 ? 340 : 920) : (myInfo.slot === 2 ? 140 : 220);
-    const peerFacing = mode === 'pvp' ? (myInfo.slot === 2 ? 1 : -1) : 1;
+    const peerX = mode === 'pvp' ? (matchSide === 2 ? 340 : 920) : (myInfo.slot === 2 ? 140 : 220);
+    const peerFacing = mode === 'pvp' ? (matchSide === 2 ? 1 : -1) : 1;
     this.remotePlayer = new RemotePlayer(peerX, 580);
     this.remotePlayer.resetForMatch(peerX, 580, peerFacing, peerInfo.charId || 'bichlam', peerInfo.skinId || 'default');
     this.remotePlayer.displayName = peerInfo.name || 'Võ Sĩ';
+    this.spectatorFighters = null;
 
     if (window.uiManager) {
       if (typeof window.uiManager.setCharacterHUD === 'function') window.uiManager.setCharacterHUD(g.player);
@@ -2468,6 +3062,8 @@ class OnlineManager {
 
   _resetRematchButton(show = false) {
     this._rematchRequested = false;
+    const resultEl = this._el('online-hud-result');
+    if (resultEl && !show) resultEl.hidden = true;
     const rematchBtn = this._el('btn-online-rematch');
     if (rematchBtn) {
       if (rematchBtn.classList) rematchBtn.classList.toggle('hidden', !show);
@@ -2496,6 +3092,13 @@ class OnlineManager {
       rematchBtn.disabled = true;
       rematchBtn.textContent = '⏳ CHỜ ĐỒNG Ý (1/2)';
     }
+    const bookBtn = this._el('btn-pvp-book-rematch');
+    if (bookBtn) {
+      bookBtn.disabled = true;
+      bookBtn.textContent = '⏳ CHỜ ĐỒNG Ý (1/2)';
+    }
+    const bookSt = this._el('pvp-book-rematch-status');
+    if (bookSt) bookSt.textContent = 'Đã gửi lời mời Đấu Lại — đang chờ đối thủ xác nhận...';
     if (window.uiManager) {
       if (typeof window.uiManager.hideGameOver === 'function') window.uiManager.hideGameOver();
       if (typeof window.uiManager.hideStageClear === 'function') window.uiManager.hideStageClear();
@@ -2507,7 +3110,7 @@ class OnlineManager {
     return true;
   }
 
-  startPvPMatch(room = null) {
+  startPvPMatch(room = null, opts = {}) {
     const g = window.game;
     if (!g) return;
     this.installHooks();
@@ -2518,6 +3121,8 @@ class OnlineManager {
     }
     this.isActive = true;
     this.mode = 'pvp';
+    this.isSpectator = !!(opts && opts.isSpectator);
+    this._myMatchSlot = (opts && Number.isFinite(Number(opts.matchSlot))) ? Number(opts.matchSlot) : (this.isSpectator ? 0 : (this.slot || 1));
     this._roundOver = false;
     this._syncAccum = 999;
     this._enemySyncAccum = 0;
@@ -2564,15 +3169,111 @@ class OnlineManager {
     g.camera.maxX = 0;
 
     this._configureLocalAndRemotePlayers(room || this.room, 'pvp');
-    this.triggerVsSplash(room || this.room);
+    if (!this.isSpectator) {
+      this.triggerVsSplash(room || this.room);
+    }
+
+    const specBar = this._el('online-spectator-bar');
+    if (specBar && specBar.classList) {
+      specBar.classList.toggle('hidden', !this.isSpectator);
+      const specLabel = this._el('spectator-room-label');
+      if (specLabel && this.isSpectator) {
+        const phaseTxt = (this.roomMode === 'tournament' && this.tournamentBracket?.phase)
+          ? ` (${this.tournamentBracket.phase.toUpperCase()})`
+          : '';
+        specLabel.textContent = `👁 KHÁN GIẢ #${(room || this.room)?.code || ''}${phaseTxt}`;
+      }
+    }
 
     if (window.uiManager) {
       if (typeof window.uiManager.hidePause === 'function') window.uiManager.hidePause();
       if (typeof window.uiManager.hideGameOver === 'function') window.uiManager.hideGameOver();
       if (typeof window.uiManager.hideStageClear === 'function') window.uiManager.hideStageClear();
       window.uiManager.hideBossHUD();
-      window.uiManager.setObjective('⚔️ ĐẤU VÕ ĐÀI 1V1 ONLINE — HẠ GỤC ĐỐI THỦ!');
-      window.uiManager.showAlertBanner('⚔️ VÕ ĐÀI 1V1 BẮT ĐẦU!');
+      window.uiManager.setObjective(this.isSpectator
+        ? '👁 ĐANG XEM TRẬN ĐẤU TRỰC TIẾP — BẤM CỔ VŨ CHO HAI VÕ SĨ!'
+        : (this.roomMode === 'tournament'
+          ? '🏆 GIẢI ĐẤU LÔI ĐÀI 4P — HẠ GỤC ĐỐI THỦ ĐỂ ĐI TIẾP!'
+          : '⚔️ ĐẤU VÕ ĐÀI 1V1 ONLINE — HẠ GỤC ĐỐI THỦ!'));
+      window.uiManager.showAlertBanner(this.isSpectator
+        ? '👁 ĐÃ VÀO KHÁN ĐÀI XEM TRẬN TRỰC TIẾP!'
+        : (this.roomMode === 'tournament' ? '🏆 TRẬN ĐẤU GIẢI 4P BẮT ĐẦU!' : '⚔️ VÕ ĐÀI 1V1 BẮT ĐẦU!'));
+    }
+    this._syncAccum = 999;
+    this._resetRematchButton(false);
+    this.updateMatchBar();
+  }
+
+  startRaidCoopMatch(room = null) {
+    const g = window.game;
+    const rm = window.raidManager;
+    if (!g || !rm) return;
+    this.installHooks();
+    if (room && Number.isFinite(Number(room.matchEpoch))) {
+      this._matchEpoch = Number(room.matchEpoch);
+    } else if (!this._matchEpoch) {
+      this._matchEpoch = 1;
+    }
+    this.isActive = true;
+    this.mode = 'raid';
+    this._roundOver = false;
+    this._syncAccum = 999;
+    this._enemySyncAccum = 0;
+    this._nextNetId = 1;
+    this._lastSentState = null;
+    this._lastSentFacing = null;
+    this._lastSentCombo = 0;
+    this._lastSentX = null;
+    this._lastSentY = null;
+    this._lastSentZ = null;
+    this._lastSentHp = null;
+    this._lastSentFiendsSig = '';
+    this._coopHitSeq = 0;
+    this._lastCoopHitAck = 0;
+    this._lastCoopWaveIndex = 0;
+    this._lastRaidStageTitle = '';
+    this._sentStateSeq = this._sentStateSeq || 0;
+    this._lastPeerPacketAt = Date.now();
+    this._peerLostWarned = false;
+    if (this._pendingHits) this._pendingHits.clear();
+    if (this._processedHitSeqs) this._processedHitSeqs.clear();
+
+    const rId = (room && room.raidId) || this.raidId || rm.selectedRaidId || 'thuy_cac';
+    const dId = (room && room.diffId) || this.diffId || rm.selectedDiffId || 'normal';
+    this.raidId = rId;
+    this.diffId = dId;
+    const zone = rm.getZone(rId);
+    const diff = rm.getDifficulty(dId);
+    this.stageId = zone.arenaStage || 9;
+
+    const myAlly = (this.allyId && this.allyId !== this.charId) ? this.allyId : 'auto';
+    if (window.saveManager && typeof window.saveManager.setSelectedAlly === 'function') {
+      window.saveManager.setSelectedAlly(myAlly);
+    }
+    if (window.allyManager) {
+      window.allyManager.selectedAllyId = myAlly;
+    }
+
+    rm.startOnlineMatch(rId, dId, this.slot);
+    g._onlinePauseOpen = false;
+    g.stageCompletedPending = false;
+    if (this.slot !== 1) {
+      g.enemies = [];
+      g.activeWaves = [];
+    }
+
+    this._configureLocalAndRemotePlayers(room || this.room, 'coop');
+    const hudEl = this._el('hud');
+    if (hudEl && hudEl.classList) hudEl.classList.remove('opfp-pvp-active');
+    const arenaHud = this._el('online-pvp-arena-hud');
+    if (arenaHud && arenaHud.classList) arenaHud.classList.add('hidden');
+
+    if (window.uiManager) {
+      if (typeof window.uiManager.hidePause === 'function') window.uiManager.hidePause();
+      if (typeof window.uiManager.hideGameOver === 'function') window.uiManager.hideGameOver();
+      if (typeof window.uiManager.hideStageClear === 'function') window.uiManager.hideStageClear();
+      window.uiManager.setObjective(`🐉 RAID 2P [1/${zone.stages.length}]: ${zone.stages[0].title.toUpperCase()}`);
+      window.uiManager.showAlertBanner(`🐉 ĐỘT KÍCH 2P: ${zone.name} [${diff.name}]`);
     }
     this._syncAccum = 999;
     this._resetRematchButton(false);
@@ -2611,7 +3312,7 @@ class OnlineManager {
     if (this._pendingHits) this._pendingHits.clear();
     if (this._processedHitSeqs) this._processedHitSeqs.clear();
 
-    const targetStage = Math.max(1, Math.min(20, Number((room && room.stageId) || this.stageId) || 1));
+    const targetStage = Math.max(1, Math.min(21, Number((room && room.stageId) || this.stageId) || 1));
     this.stageId = targetStage;
     const myAlly = (this.allyId && this.allyId !== this.charId) ? this.allyId : 'auto';
     if (window.saveManager && typeof window.saveManager.setSelectedAlly === 'function') {
@@ -2648,15 +3349,91 @@ class OnlineManager {
     this.updateMatchBar();
   }
 
+  startRaidCoopMatch(room = null) {
+    const g = window.game;
+    const rm = window.raidManager;
+    if (!g || !rm) return;
+    this.installHooks();
+    if (room && Number.isFinite(Number(room.matchEpoch))) {
+      this._matchEpoch = Number(room.matchEpoch);
+    } else if (!this._matchEpoch) {
+      this._matchEpoch = 1;
+    }
+    this.isActive = true;
+    this.mode = 'raid';
+    this._roundOver = false;
+    this._syncAccum = 999;
+    this._enemySyncAccum = 0;
+    this._nextNetId = 1;
+    this._lastSentState = null;
+    this._lastSentFacing = null;
+    this._lastSentCombo = 0;
+    this._lastSentX = null;
+    this._lastSentY = null;
+    this._lastSentZ = null;
+    this._lastSentHp = null;
+    this._lastSentFiendsSig = '';
+    this._coopHitSeq = 0;
+    this._lastCoopHitAck = 0;
+    this._lastCoopWaveIndex = 0;
+    this._lastRaidStageTitle = '';
+    this._sentStateSeq = this._sentStateSeq || 0;
+    this._lastPeerPacketAt = Date.now();
+    this._peerLostWarned = false;
+    if (this._pendingHits) this._pendingHits.clear();
+    if (this._processedHitSeqs) this._processedHitSeqs.clear();
+
+    const rId = (room && room.raidId) || this.raidId || rm.selectedRaidId || 'thuy_cac';
+    const dId = (room && room.diffId) || this.diffId || rm.selectedDiffId || 'normal';
+    this.raidId = rId;
+    this.diffId = dId;
+    const zone = rm.getZone(rId);
+    const diff = rm.getDifficulty(dId);
+    this.stageId = zone.arenaStage || 9;
+
+    const myAlly = (this.allyId && this.allyId !== this.charId) ? this.allyId : 'auto';
+    if (window.saveManager && typeof window.saveManager.setSelectedAlly === 'function') {
+      window.saveManager.setSelectedAlly(myAlly);
+    }
+    if (window.allyManager) {
+      window.allyManager.selectedAllyId = myAlly;
+    }
+
+    rm.startOnlineMatch(rId, dId, this.slot);
+    g._onlinePauseOpen = false;
+    g.stageCompletedPending = false;
+    if (this.slot !== 1) {
+      g.enemies = [];
+      g.activeWaves = [];
+    }
+
+    this._configureLocalAndRemotePlayers(room || this.room, 'coop');
+    const hudEl = this._el('hud');
+    if (hudEl && hudEl.classList) hudEl.classList.remove('opfp-pvp-active');
+    const arenaHud = this._el('online-pvp-arena-hud');
+    if (arenaHud && arenaHud.classList) arenaHud.classList.add('hidden');
+
+    if (window.uiManager) {
+      if (typeof window.uiManager.hidePause === 'function') window.uiManager.hidePause();
+      if (typeof window.uiManager.hideGameOver === 'function') window.uiManager.hideGameOver();
+      if (typeof window.uiManager.hideStageClear === 'function') window.uiManager.hideStageClear();
+      window.uiManager.setObjective(`🐉 RAID 2P [1/${zone.stages.length}]: ${zone.stages[0].title.toUpperCase()}`);
+      window.uiManager.showAlertBanner(`🐉 ĐỘT KÍCH 2P: ${zone.name} [${diff.name}]`);
+    }
+    this._syncAccum = 999;
+    this._resetRematchButton(false);
+    this.updateMatchBar();
+  }
+
   triggerVsSplash(room = null) {
     const splash = this._el('online-vs-splash');
     if (!splash || !splash.classList || typeof splash.tagName !== 'string') {
       this._introLockTimer = 0;
       return;
     }
-    const players = (room && Array.isArray(room.players)) ? room.players : [];
-    const p1 = players.find((p) => p.slot === 1) || { slot: 1, name: this.slot === 1 ? this.playerName : (this.remotePlayer && this.remotePlayer.displayName) || 'P1', charId: this.slot === 1 ? this.charId : (this.remotePlayer && this.remotePlayer.charId) || 'nghi', skinId: this.skinId };
-    const p2 = players.find((p) => p.slot === 2) || { slot: 2, name: this.slot === 2 ? this.playerName : (this.remotePlayer && this.remotePlayer.displayName) || 'P2', charId: this.slot === 2 ? this.charId : (this.remotePlayer && this.remotePlayer.charId) || 'bichlam', skinId: 'default' };
+    const { f1, f2 } = this._getActiveMatchPlayers(room);
+    const p1 = f1 || { slot: 1, name: this.slot === 1 ? this.playerName : (this.remotePlayer && this.remotePlayer.displayName) || 'P1', charId: this.slot === 1 ? this.charId : (this.remotePlayer && this.remotePlayer.charId) || 'nghi', skinId: this.skinId };
+    const p2 = f2 || { slot: 2, name: this.slot === 2 ? this.playerName : (this.remotePlayer && this.remotePlayer.displayName) || 'P2', charId: this.slot === 2 ? this.charId : (this.remotePlayer && this.remotePlayer.charId) || 'bichlam', skinId: 'default' };
     const m1 = this._getCharMeta(p1.charId, p1.skinId);
     const m2 = this._getCharMeta(p2.charId, p2.skinId);
     const setTxt = (id, t) => { const e = this._el(id); if (e) e.textContent = t; };
@@ -2690,6 +3467,12 @@ class OnlineManager {
       this.send({ type: 'leave_room' });
     }
     this.isActive = false;
+    this.isSpectator = false;
+    this.spectatorFighters = null;
+    this.cheerParticles = [];
+    this._myMatchSlot = 0;
+    const specBar = this._el('online-spectator-bar');
+    if (specBar && specBar.classList) specBar.classList.add('hidden');
     if (!opts.keepRoom) {
       this.room = null;
       this.slot = 0;
@@ -2706,6 +3489,7 @@ class OnlineManager {
     if (this._processedHitSeqs) this._processedHitSeqs.clear();
     this.pvpScores = { p1: 0, p2: 0 };
     this._resetRematchButton(false);
+    this._closePvpResultBook();
     if (this._vsTimerIds) {
       this._vsTimerIds.forEach((tid) => clearTimeout(tid));
       this._vsTimerIds = null;
@@ -2732,6 +3516,229 @@ class OnlineManager {
     }
   }
 
+  _closePvpResultBook() {
+    if (this._pvpBookTimer) {
+      clearTimeout(this._pvpBookTimer);
+      this._pvpBookTimer = null;
+    }
+    const g = window.game;
+    if (g) {
+      g.pvpVictoryZoom = 0;
+      g.pvpVictoryTarget = null;
+      g._pvpVictoryLoser = null;
+    }
+    if (window.effectManager) {
+      window.effectManager._crimsonScreenAlpha = 0;
+      window.effectManager._crimsonScreenHold = 0;
+      window.effectManager._crimsonScreenSlice = 0;
+      window.effectManager._phantomCityTimer = 0;
+    }
+    const modal = this._el('pvp-result-book-modal');
+    const book = this._el('pvp-tome-book');
+    if (book && book.classList) book.classList.remove('is-open');
+    if (modal) {
+      if (window.uiCore && typeof window.uiCore.hideModal === 'function') {
+        window.uiCore.hideModal(modal);
+      } else if (modal.classList) {
+        modal.classList.add('hidden');
+      }
+    }
+  }
+
+  _openPvpResultBook(summary) {
+    if (!this.isActive || this.mode !== 'pvp' || !this._roundOver) return;
+    const modal = this._el('pvp-result-book-modal');
+    if (!modal) return;
+    const setTxt = (id, v) => { const e = this._el(id); if (e) e.textContent = v; };
+    const setW = (id, pct) => { const e = this._el(id); if (e && e.style) e.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
+
+    const reasonMap = {
+      ko: { title: 'HẠ ĐO VÁN (K.O)', desc: 'Sinh lực đối thủ đã cạn kiệt hoàn toàn trên võ đài.' },
+      timeout: { title: 'HẾT GIỜ — HƠN SINH LỰC', desc: 'Hết 99 giây thi đấu — bên có tỉ lệ sinh lực cao hơn giành chiến thắng.' },
+      forfeit: { title: 'ĐỐI THỦ RỜI TRẬN', desc: 'Đối phương rút lui giữa trận — xử thắng tuyệt đối tại võ đài.' },
+      disconnect: { title: 'ĐỐI THỦ MẤT KẾT NỐI', desc: 'Đối phương mất kết nối — bạn được xử thắng hiệp đấu.' }
+    };
+    const rInfo = reasonMap[summary.reason] || { title: 'KẾT THÚC HIỆP ĐẤU', desc: 'Phân định thắng thua tại Đấu Đài 1v1.' };
+
+    const mins = Math.floor((summary.durationSec || 0) / 60);
+    const secs = Math.floor((summary.durationSec || 0) % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    setTxt('pvp-book-round-badge', `HIỆP ${summary.roundNum || 1} • VÕ ĐÀI 1V1`);
+    setTxt('pvp-book-duration', `⏱ ${timeStr}`);
+
+    const seal = this._el('pvp-book-outcome-seal');
+    if (seal) {
+      seal.textContent = summary.iWon ? 'CHIẾN THẮNG' : 'BẠI TRẬN';
+      if (seal.classList) {
+        seal.classList.toggle('is-win', !!summary.iWon);
+        seal.classList.toggle('is-lose', !summary.iWon);
+      }
+    }
+
+    const winImg = this._el('pvp-book-winner-img');
+    if (winImg && summary.winnerMeta?.avatar) {
+      winImg.src = summary.winnerMeta.avatar;
+      winImg.alt = summary.winnerName || 'Người thắng';
+    }
+    setTxt('pvp-book-winner-kicker', summary.iWon ? '👑 BẠN ĐÃ CHIẾN THẮNG' : '👑 ĐỐI THỦ CHIẾN THẮNG');
+    setTxt('pvp-book-winner-name', summary.winnerName || 'Võ Sĩ');
+    setTxt('pvp-book-winner-char', summary.winnerLabel || '');
+    setTxt('pvp-book-reason-title', rInfo.title);
+    setTxt('pvp-book-reason-desc', rInfo.desc);
+
+    setTxt('pvp-book-score-p1', String(summary.scores?.p1 || 0));
+    setTxt('pvp-book-score-p2', String(summary.scores?.p2 || 0));
+
+    setTxt('pvp-book-p1-name', summary.p1Name || '1P Võ Sĩ');
+    setTxt('pvp-book-p1-hp-pct', `${summary.p1Pct}% HP`);
+    setTxt('pvp-book-p1-hero', summary.p1Hero || '');
+    setW('pvp-book-p1-bar', summary.p1Pct);
+
+    setTxt('pvp-book-p2-name', summary.p2Name || '2P Võ Sĩ');
+    setTxt('pvp-book-p2-hp-pct', `${summary.p2Pct}% HP`);
+    setTxt('pvp-book-p2-hero', summary.p2Hero || '');
+    setW('pvp-book-p2-bar', summary.p2Pct);
+
+    const p1Row = this._el('pvp-book-p1-card');
+    const p2Row = this._el('pvp-book-p2-card');
+    if (p1Row && p1Row.classList) p1Row.classList.toggle('is-winner', summary.winnerSlot === 1);
+    if (p2Row && p2Row.classList) p2Row.classList.toggle('is-winner', summary.winnerSlot === 2);
+
+    const bookBtn = this._el('btn-pvp-book-rematch');
+    if (bookBtn) {
+      bookBtn.disabled = !!this._rematchRequested;
+      bookBtn.textContent = this._rematchRequested ? '⏳ CHỜ ĐỒNG Ý (1/2)' : '🔄 ĐẤU LẠI';
+    }
+    setTxt('pvp-book-rematch-status', '');
+
+    if (window.uiCore && typeof window.uiCore.showModal === 'function') {
+      window.uiCore.showModal(modal);
+    } else if (modal.classList) {
+      modal.classList.remove('hidden');
+    }
+    const book = this._el('pvp-tome-book');
+    if (book && book.classList) {
+      book.classList.remove('is-open');
+      setTimeout(() => { if (book.classList) book.classList.add('is-open'); }, 260);
+    }
+  }
+
+  _triggerPvpVictorySequence(msg, iWon) {
+    if (this._pvpBookTimer) {
+      clearTimeout(this._pvpBookTimer);
+      this._pvpBookTimer = null;
+    }
+    const g = window.game;
+    const mySide = (this.roomMode === 'tournament' && (this._myMatchSlot === 1 || this._myMatchSlot === 2))
+      ? this._myMatchSlot
+      : (this.slot || 1);
+    const winnerSlot = Number(msg.winnerSlot) || (iWon ? mySide : (mySide === 1 ? 2 : 1));
+    const winnerEntity = iWon ? (g && g.player) : this.remotePlayer;
+    const loserEntity = iWon ? this.remotePlayer : (g && g.player);
+    let isOniVictory = false;
+    let isPhantomVictory = false;
+
+    if (loserEntity) {
+      loserEntity.vx = 0;
+      loserEntity.vy = 0;
+    }
+    if (winnerEntity) {
+      winnerEntity.vx = 0;
+      winnerEntity.vy = 0;
+      winnerEntity.vz = 0;
+      winnerEntity.z = 0;
+      winnerEntity.isDead = false;
+      winnerEntity.isAttacking = false;
+      isOniVictory = winnerEntity.charId === 'thienkhanh' && winnerEntity.equippedSkin === 'quydaxoa';
+      isPhantomVictory = winnerEntity.charId === 'vananh' && winnerEntity.equippedSkin === 'sieutrom';
+      const vState = isOniVictory ? 'victory_quydaxoa' : (isPhantomVictory ? 'victory_sieutrom' : 'victory');
+      const vDur = isOniVictory ? 4.65 : (isPhantomVictory ? 4.25 : 2.1);
+      if (typeof winnerEntity.setState === 'function') {
+        winnerEntity.setState(vState, vDur);
+      } else {
+        winnerEntity.state = vState;
+        winnerEntity.stateTimer = 0;
+        winnerEntity.stateDuration = vDur;
+        winnerEntity.animTime = 0;
+      }
+      winnerEntity._prevSkillP = -0.01;
+      if (isOniVictory && loserEntity) {
+        loserEntity.vx = 0;
+        loserEntity.vy = 0;
+        loserEntity.vz = 0;
+        loserEntity.z = 0;
+        loserEntity.facing = winnerEntity.facing ? -winnerEntity.facing : -1;
+        if (typeof loserEntity.setState === 'function') {
+          loserEntity.setState('oni_slash_suspend', 1.90);
+        } else {
+          loserEntity.state = 'oni_slash_suspend';
+          loserEntity.stateTimer = 0;
+          loserEntity.stateDuration = 1.90;
+          loserEntity.animTime = 0;
+        }
+        if (window.effectManager && typeof window.effectManager.createOniSuspendedSlash === 'function') {
+          window.effectManager.createOniSuspendedSlash(
+            loserEntity.x || (winnerEntity.x + (winnerEntity.facing || 1) * 90),
+            loserEntity.y || 580,
+            winnerEntity.facing || 1,
+            1.90,
+            loserEntity
+          );
+        }
+      }
+      if (!isOniVictory && !isPhantomVictory && window.effectManager && typeof window.effectManager.createVictoryCelebrationAura === 'function') {
+        const metaColor = (window.CHARACTERS && window.CHARACTERS[winnerEntity.charId]?.color) || '#facc15';
+        window.effectManager.createVictoryCelebrationAura(winnerEntity.x, winnerEntity.y || 580, metaColor);
+      }
+    }
+    if (g && winnerEntity) {
+      g.pvpVictoryTarget = winnerEntity;
+      g._pvpVictoryLoser = loserEntity || null;
+      g.pvpVictoryZoom = 0.06;
+    }
+
+    const p1Ent = mySide === 2 ? this.remotePlayer : (g && g.player);
+    const p2Ent = mySide === 2 ? (g && g.player) : this.remotePlayer;
+    const pct = (ent) => {
+      if (!ent || !ent.maxHp) return 0;
+      return Math.max(0, Math.min(100, Math.round((Math.max(0, ent.hp || 0) / ent.maxHp) * 100)));
+    };
+    const meta1 = this._getCharMeta(p1Ent?.charId || 'nghi', p1Ent?.equippedSkin || 'default');
+    const meta2 = this._getCharMeta(p2Ent?.charId || 'bichlam', p2Ent?.equippedSkin || 'default');
+    const winMeta = winnerSlot === 1 ? meta1 : meta2;
+    const p1Name = mySide === 1 ? this.playerName : (p1Ent?.displayName || meta1.name);
+    const p2Name = mySide === 2 ? this.playerName : (p2Ent?.displayName || meta2.name);
+    const winSkinName = (winnerEntity?.equippedSkin && winnerEntity.equippedSkin !== 'default' && window.SkinRegistry?.getSkin)
+      ? (window.SkinRegistry.getSkin(winnerEntity.charId, winnerEntity.equippedSkin)?.name || '')
+      : '';
+    const scores = msg.scores || this.pvpScores || { p1: 0, p2: 0 };
+    const summary = {
+      iWon,
+      winnerSlot,
+      reason: msg.reason || 'ko',
+      roundNum: Math.max(1, (scores.p1 || 0) + (scores.p2 || 0)),
+      durationSec: Math.round((g && g.stageElapsedTime) || 0),
+      scores,
+      winnerMeta: winMeta,
+      winnerName: winnerSlot === 1 ? p1Name : p2Name,
+      winnerLabel: winSkinName ? `${winMeta.name} · ${winSkinName}` : winMeta.name,
+      p1Name,
+      p2Name,
+      p1Hero: meta1.name,
+      p2Hero: meta2.name,
+      p1Pct: pct(p1Ent),
+      p2Pct: pct(p2Ent)
+    };
+
+    const delayMs = isOniVictory ? 4750 : (isPhantomVictory ? 4350 : 1850);
+    this._pvpBookTimer = setTimeout(() => {
+      this._pvpBookTimer = null;
+      this._openPvpResultBook(summary);
+    }, delayMs);
+    if (typeof this._pvpBookTimer.unref === 'function') this._pvpBookTimer.unref();
+  }
+
   updateMatchBar() {
     const bar = this._el('online-match-bar');
     const arenaHud = this._el('online-pvp-arena-hud');
@@ -2756,7 +3763,7 @@ class OnlineManager {
       toggleClassIfChanged(hudEl, 'opfp-pvp-active', false);
       return;
     }
-    toggleClassIfChanged(bar, 'hidden', false);
+    toggleClassIfChanged(bar, 'hidden', !!(this.mode === 'pvp' && this._roundOver));
     toggleClassIfChanged(bar, 'with-arena-hud', this.mode === 'pvp');
     toggleClassIfChanged(arenaHud, 'hidden', this.mode !== 'pvp');
     toggleClassIfChanged(hudEl, 'opfp-pvp-active', this.mode === 'pvp');
@@ -2766,7 +3773,13 @@ class OnlineManager {
     const scoreEl = this._el('online-hud-score');
     const pingEl = this._el('online-hud-ping');
 
-    setTxtIfChanged(modeEl, this.mode === 'coop' ? `🤝 2P CO-OP MÀN ${this.stageId}` : '⚔️ 1v1 ĐẤU TRƯỜNG');
+    setTxtIfChanged(modeEl, this.mode === 'raid'
+      ? `🐉 RAID 2P • ${(this.raidId || '').toUpperCase()}`
+      : (this.mode === 'coop'
+        ? `🤝 2P CO-OP MÀN ${this.stageId}`
+        : (this.roomMode === 'tournament'
+          ? `🏆 LÔI ĐÀI 4P${this.isSpectator ? ' · KHÁN GIẢ' : ''}`
+          : (this.isSpectator ? '👁 XEM 1v1 TRỰC TIẾP' : '⚔️ 1v1 ĐẤU TRƯỜNG'))));
     setTxtIfChanged(roomEl, `PHÒNG: ${(this.room && this.room.code) || 'LOCAL'}`);
     if (scoreEl) {
       if (this.mode === 'pvp') {
@@ -2775,18 +3788,31 @@ class OnlineManager {
         setTxtIfChanged(scoreEl, `ĐỒNG ĐỘI: ${Math.ceil(this.remotePlayer.hp || 0)}/${this.remotePlayer.maxHp || 1000} HP`);
       }
     }
-    setTxtIfChanged(pingEl, `${this.pingMs || 0} ms`);
+    if (pingEl) {
+      const gap = this._lastPeerPacketAt ? Date.now() - this._lastPeerPacketAt : 0;
+      const lost = !this.connected || gap > 5000;
+      const unstable = gap > 1800 || this.pingMs > 180;
+      pingEl.setAttribute?.('data-connection', lost ? 'lost' : unstable ? 'unstable' : 'connected');
+      setTxtIfChanged(pingEl, lost ? 'Mất tín hiệu' : `${this.pingMs > 0 ? this.pingMs + ' ms' : 'Đo ping…'}${unstable ? ' · Chập chờn' : ''}`);
+    }
 
     if (this.mode === 'pvp' && arenaHud && window.game && window.game.player) {
       const g = window.game;
       const pLocal = g.player;
       const pRemote = this.remotePlayer;
-      const p1 = this.slot === 1 ? pLocal : pRemote;
-      const p2 = this.slot === 2 ? pLocal : pRemote;
+      const mySide = (this.roomMode === 'tournament' && (this._myMatchSlot === 1 || this._myMatchSlot === 2))
+        ? this._myMatchSlot
+        : this.slot;
+      const p1 = (this.isSpectator && this.spectatorFighters)
+        ? this.spectatorFighters[1]
+        : (mySide === 2 ? pRemote : pLocal);
+      const p2 = (this.isSpectator && this.spectatorFighters)
+        ? this.spectatorFighters[2]
+        : (mySide === 2 ? pLocal : pRemote);
       const syncSide = (prefix, ent, wins) => {
         if (!ent) return;
         const slotNum = (prefix === 'opfp-p1' ? 1 : 2);
-        const isLocalSide = (this.slot === slotNum || (this.slot !== 1 && this.slot !== 2 && slotNum === 1));
+        const isLocalSide = !this.isSpectator && (mySide === slotNum || (mySide !== 1 && mySide !== 2 && slotNum === 1));
         const sideEl = this._el(`${prefix}-side`);
         toggleClassIfChanged(sideEl, 'is-local-side', isLocalSide);
         toggleClassIfChanged(sideEl, 'is-enemy-side', !isLocalSide);
@@ -2803,12 +3829,24 @@ class OnlineManager {
         } else if (av && !av.dataset && av.getAttribute && av.getAttribute('src') !== meta.avatar) {
           av.src = meta.avatar;
         }
-        setTxtIfChanged(nm, this.slot === (prefix === 'opfp-p1' ? 1 : 2) ? this.playerName : (ent.displayName || meta.name));
+        setTxtIfChanged(nm, (!this.isSpectator && mySide === slotNum) ? this.playerName : (ent.displayName || meta.name));
         const maxH = Math.max(1, ent.maxHp || 1000);
         const curH = Math.max(0, Math.round(ent.hp || 0));
         setWidthIfChanged(hp, `${Math.max(0, Math.min(100, (curH / maxH) * 100))}%`);
         setTxtIfChanged(ht, `${curH}/${maxH}`);
         setWidthIfChanged(en, `${Math.max(0, Math.min(100, ((ent.energy || 0) / (ent.maxEnergy || 100)) * 100))}%`);
+        const pzFill = this._el(`${prefix}-poise`);
+        const pzTrack = this._el(`${prefix}-poise-track`);
+        const pzTxt = this._el(`${prefix}-poise-txt`);
+        const maxP = Math.max(1, ent.maxPoise || 100);
+        const curP = Math.max(0, typeof ent.poise === 'number' ? ent.poise : maxP);
+        const pzBroken = (ent.poiseBreakTimer || 0) > 0;
+        const pzRatio = curP / maxP;
+        setWidthIfChanged(pzFill, `${pzBroken ? 100 : Math.max(0, Math.min(100, pzRatio * 100))}%`);
+        toggleClassIfChanged(pzTrack, 'is-low', !pzBroken && pzRatio <= 0.4);
+        toggleClassIfChanged(pzTrack, 'is-critical', !pzBroken && pzRatio <= 0.18);
+        toggleClassIfChanged(pzTrack, 'is-broken', pzBroken);
+        setTxtIfChanged(pzTxt, pzBroken ? 'SƠ HỞ!' : `ĐỊNH LỰC ${Math.round(curP)}/${Math.round(maxP)}`);
         setTxtIfChanged(dt, '●'.repeat(Math.min(5, wins || 0)));
       };
       syncSide('opfp-p1', p1, this.pvpScores.p1);
@@ -2848,8 +3886,58 @@ class OnlineManager {
     }
   }
 
+  updateCheerParticles(dt) {
+    if (!Array.isArray(this.cheerParticles) || !this.cheerParticles.length) return;
+    for (let i = this.cheerParticles.length - 1; i >= 0; i--) {
+      const cp = this.cheerParticles[i];
+      cp.life -= dt;
+      cp.y += (cp.vy || -80) * dt;
+      if (cp.life <= 0) this.cheerParticles.splice(i, 1);
+    }
+  }
+
+  renderSpectatorCheers(ctx) {
+    if (!ctx || !Array.isArray(this.cheerParticles) || !this.cheerParticles.length) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    for (const cp of this.cheerParticles) {
+      const alpha = Math.max(0, Math.min(1, cp.life / (cp.maxLife || 2.2)));
+      ctx.globalAlpha = alpha;
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`${cp.emote} ${cp.label || ''}`.trim(), cp.x, cp.y);
+      ctx.font = 'bold 12px Montserrat, sans-serif';
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(cp.senderName || 'Khán giả', cp.x, cp.y + 18);
+    }
+    ctx.restore();
+  }
+
+  updateSpectator(dt) {
+    this.updateCheerParticles(dt);
+    if (this.spectatorFighters) {
+      if (this.spectatorFighters[1]) this.spectatorFighters[1].updateRemote(dt);
+      if (this.spectatorFighters[2]) this.spectatorFighters[2].updateRemote(dt);
+    }
+    this._pingTimer += dt;
+    if (this._pingTimer >= 2.0) {
+      this._pingTimer = 0;
+      this.send({ type: 'ping_check', t: Date.now() });
+    }
+    this._hudSyncAccum = (this._hudSyncAccum || 0) + dt;
+    if (this._hudSyncAccum >= 0.1) {
+      this._hudSyncAccum = 0;
+      this.updateMatchBar();
+    }
+  }
+
   update(dt) {
     if (!this.isActive) return;
+    this.updateCheerParticles(dt);
+    if (this.isSpectator) {
+      this.updateSpectator(dt);
+      return;
+    }
     const g = window.game;
     if (!g || !g.player) return;
 
@@ -2889,7 +3977,7 @@ class OnlineManager {
       this.remotePlayer.updateRemote(dt);
     }
 
-    if (this.mode === 'coop' && this.slot !== 1 && Array.isArray(g.enemies)) {
+    if (this.isCoopLike() && this.slot !== 1 && Array.isArray(g.enemies)) {
       const step = Math.min(0.1, Math.max(0, dt || 0.016));
       const enemyLerp = 1 - Math.exp(-22 * step);
       for (const enemy of g.enemies) {
@@ -2909,7 +3997,10 @@ class OnlineManager {
       this._roundOver = true;
       g.player.isDead = true;
       g.player.invincibleTimer = 999;
-      const oppSlot = this.slot === 1 ? 2 : 1;
+      const myMatchSlot = (this.roomMode === 'tournament' && (this._myMatchSlot === 1 || this._myMatchSlot === 2))
+        ? this._myMatchSlot
+        : (this.slot || 1);
+      const oppSlot = myMatchSlot === 1 ? 2 : 1;
       this.send({ type: 'match_result', epoch: this._matchEpoch || 1, winnerSlot: oppSlot });
       const rematchBtn = this._el('btn-online-rematch');
       if (rematchBtn && rematchBtn.classList) rematchBtn.classList.remove('hidden');
@@ -2924,6 +4015,7 @@ class OnlineManager {
     const curZ = Math.round(p.z || 0);
     const curHp = Math.round(p.hp || 0);
     const curGuard = Math.round(p.guardGauge ?? 100);
+    const curPoiseQ = Math.round((p.poise ?? p.maxPoise ?? 100) / 4) + ((p.poiseBreakTimer || 0) > 0 ? 1000 : 0);
 
     const activeFiends = Array.isArray(p._summonedFiends)
       ? p._summonedFiends
@@ -2941,7 +4033,7 @@ class OnlineManager {
       : [];
     const curFiendsSig = activeFiends.map((f) => `${f.id}:${f.slash ? 1 : 0}:${f.summonKind}`).join('|');
 
-    if (curState !== this._lastSentState || curFacing !== this._lastSentFacing || curCombo !== this._lastSentCombo || curGuard !== this._lastSentGuard || curFiendsSig !== this._lastSentFiendsSig) {
+    if (curState !== this._lastSentState || curFacing !== this._lastSentFacing || curCombo !== this._lastSentCombo || curGuard !== this._lastSentGuard || curPoiseQ !== this._lastSentPoiseQ || curFiendsSig !== this._lastSentFiendsSig) {
       this._syncAccum = 999;
     }
 
@@ -2966,6 +4058,7 @@ class OnlineManager {
         this._lastSentZ = curZ;
         this._lastSentHp = curHp;
         this._lastSentGuard = curGuard;
+        this._lastSentPoiseQ = curPoiseQ;
         this._lastSentFiendsSig = curFiendsSig;
         this.send({
           type: 'player_state',
@@ -2992,9 +4085,14 @@ class OnlineManager {
             stamina: Math.round(p.stamina || 100),
             shieldHp: Math.round(p.shieldHp || 0),
             guardGauge: Math.round(p.guardGauge ?? 100),
+            poise: Math.round(p.poise ?? p.maxPoise ?? 100),
+            maxPoise: Math.round(p.maxPoise || 100),
+            poiseBreak: +(p.poiseBreakTimer || 0).toFixed(2),
             isDead: !!p.isDead,
             ackHitSeq: this._lastRecvHitSeq || 0,
+            namCheoUltForm: p._namCheoUltForm || 0,
             fiends: activeFiends,
+            vinhTamVisuals: p.charId === 'vinhtam' ? copyVinhTamVisuals(p._vinhTam?.objects) : undefined,
             weaponType: p.weapon ? p.weapon.type : null,
             weaponDur: p.weapon ? p.weapon.dur : 0,
             bleedTimer: +(p.bleedTimer || 0).toFixed(2),
@@ -3008,7 +4106,7 @@ class OnlineManager {
       }
     }
 
-    if (this.mode === 'coop' && this.slot === 1) {
+    if (this.isCoopLike() && this.slot === 1) {
       this._enemySyncAccum += dt;
       if (this._enemySyncAccum >= 0.045) {
         this._enemySyncAccum = 0;
@@ -3020,6 +4118,8 @@ class OnlineManager {
               type: e.type || 'thug',
               name: e.name || 'Kẻ Địch',
               isBoss: !!e.isBoss,
+              bossClass: e.isBoss ? (e._bossClassName || (e.constructor && e.constructor.name) || null) : null,
+              bossTitle: e.isBoss ? (e.title || null) : null,
               faction: e.faction || 'general',
               x: Math.round(e.x || 0),
               y: Math.round(e.y || 580),
@@ -3039,6 +4139,8 @@ class OnlineManager {
               invincibleTimer: +(e.invincibleTimer || 0).toFixed(2)
             };
           });
+          const activeRaid = this.mode === 'raid' && window.raidManager && window.raidManager.activeRaid ? window.raidManager.activeRaid : null;
+          const raidSt = activeRaid && activeRaid.zone && activeRaid.zone.stages ? activeRaid.zone.stages[activeRaid.stageIndex] : null;
           this.send({
             type: 'coop_enemies_sync',
             epoch: this._matchEpoch || 1,
@@ -3046,7 +4148,8 @@ class OnlineManager {
             arenaLocked: !!g.arenaLocked,
             arenaMinX: g.arenaMinX,
             arenaMaxX: g.arenaMaxX,
-            waveIndex: g.currentWaveIndex || 0,
+            waveIndex: activeRaid ? (activeRaid.stageIndex || 0) : (g.currentWaveIndex || 0),
+            raidStageTitle: raidSt ? `🐉 RAID 2P [${(activeRaid.stageIndex || 0) + 1}/${activeRaid.zone.stages.length}]: ${raidSt.title.toUpperCase()}` : null,
             ackCoopHitSeq: this._lastCoopHitAck || 0,
             cleared: !!(g.stageCompletedPending || g.state === 'STAGE_CLEAR')
           });
@@ -3085,7 +4188,16 @@ class OnlineManager {
       let isNewEnemy = false;
       if (!enemy) {
         isNewEnemy = true;
-        if (info.isBoss && window.stageManager) {
+        if (info.isBoss && info.bossClass && typeof window[info.bossClass] === 'function') {
+          enemy = new window[info.bossClass](info.x, info.y);
+          enemy.isBoss = true;
+          enemy.title = info.bossTitle || enemy.title;
+          g.currentBoss = enemy;
+          if (window.uiManager) window.uiManager.showBossHUD(enemy);
+          if (window.audioManager && typeof window.audioManager.startBossBGM === 'function') {
+            window.audioManager.startBossBGM();
+          }
+        } else if (info.isBoss && window.stageManager) {
           const stData = window.stageManager.getCurrentStage();
           if (stData && stData.bossClass) {
             enemy = new stData.bossClass(info.x, info.y);
@@ -3169,7 +4281,17 @@ class OnlineManager {
       }
     }
 
-    if (msg.cleared && typeof g.triggerStageVictory === 'function' && !g.stageCompletedPending) {
+    if (msg.raidStageTitle && msg.raidStageTitle !== this._lastRaidStageTitle) {
+      this._lastRaidStageTitle = msg.raidStageTitle;
+      if (window.uiManager && typeof window.uiManager.setObjective === 'function') {
+        window.uiManager.setObjective(msg.raidStageTitle);
+      }
+      if (window.uiManager && typeof window.uiManager.showAlertBanner === 'function') {
+        window.uiManager.showAlertBanner(msg.raidStageTitle);
+      }
+    }
+
+    if (msg.cleared && this.mode !== 'raid' && typeof g.triggerStageVictory === 'function' && !g.stageCompletedPending) {
       g.triggerStageVictory();
     }
   }
@@ -3267,7 +4389,10 @@ class OnlineManager {
           if (g && typeof g.spawnProjectile === 'function') {
             const dir = Number.isFinite(msg.dirX) ? (msg.dirX >= 0 ? 1 : -1) : ((msg.vx || 0) >= 0 ? 1 : -1);
             const spd = Number.isFinite(msg.speed) ? msg.speed : (Math.abs(msg.vx || 0) || 320);
-            g.spawnProjectile(msg.x, msg.y, dir, spd, 0, this.remotePlayer || { isRemotePlayer: true }, msg.pType || 'knife');
+            const projOwner = (this.isSpectator && this.spectatorFighters)
+              ? (this.spectatorFighters[Number(msg.fromSlot)] || { isRemotePlayer: true })
+              : (this.remotePlayer || { isRemotePlayer: true });
+            g.spawnProjectile(msg.x, msg.y, dir, spd, 0, projOwner, msg.pType || 'knife');
           }
           break;
         case 'enemy_projectile':
@@ -3289,7 +4414,7 @@ class OnlineManager {
       window.BaseEnemy.prototype.takeDamage = function (amount, knockbackX = 0, isKnockdown = false) {
         const res = origTakeDamage.apply(this, arguments);
         const mgr = window.onlineManager;
-        if (mgr && mgr.isActive && mgr.mode === 'coop' && !this._applyingRemoteHit && this._netId) {
+        if (mgr && mgr.isActive && mgr.isCoopLike() && !this._applyingRemoteHit && this._netId) {
           const hitSeq = ++mgr._coopHitSeq;
           this._optimisticHpLockTimer = Math.max(1.1, Math.min(2.2, ((mgr.pingMs || 220) * 3.0) / 1000));
           this._optimisticTargetHitSeq = hitSeq;
@@ -3375,6 +4500,18 @@ class Game extends window.GameRender {
   updatePlaying(dt) {
     const om = window.onlineManager;
     if (om && om.isActive && om.mode === 'pvp') {
+      if (om.isSpectator) {
+        this.stageElapsedTime += dt;
+        if (window.effectManager && typeof window.effectManager.update === 'function') {
+          window.effectManager.update(dt);
+        }
+        if (typeof this.updateProjectiles === 'function') {
+          this.updateProjectiles(dt);
+        }
+        om.updateSpectator(dt);
+        this.updateCamera(dt);
+        return;
+      }
       if (om._introLockTimer > 0) {
         om._introLockTimer = Math.max(0, om._introLockTimer - dt);
         if (this.player && (this.player.z < 0 || this.player.vz !== 0) && typeof this.player.update === 'function') {
@@ -3393,16 +4530,6 @@ class Game extends window.GameRender {
         this.updateProjectiles(dt);
       }
       om.update(dt);
-      const timeoutReady = (om.slot === 1 && this.stageElapsedTime >= 99) || (om.slot === 2 && this.stageElapsedTime >= 99.6);
-      if (timeoutReady && !om._roundOver && om.remotePlayer) {
-        const myRatio = (this.player.hp || 0) / Math.max(1, this.player.maxHp || 1);
-        const oppRatio = (om.remotePlayer.hp || 0) / Math.max(1, om.remotePlayer.maxHp || 1);
-        const p1Ratio = om.slot === 1 ? myRatio : oppRatio;
-        const p2Ratio = om.slot === 1 ? oppRatio : myRatio;
-        om._roundOver = true;
-        om.send({ type: 'match_result', epoch: om._matchEpoch || 1, winnerSlot: p1Ratio >= p2Ratio ? 1 : 2 });
-      }
-
       if (this.player) {
         this.player.x = Math.max(this.arenaMinX + 18, Math.min(this.arenaMaxX - 18, this.player.x));
         this.player.y = Math.max(515, Math.min(640, this.player.y));
@@ -3431,14 +4558,14 @@ class Game extends window.GameRender {
     }
 
     super.updatePlaying(dt);
-    if (om && om.isActive && om.mode === 'coop') {
+    if (om && om.isActive && om.isCoopLike()) {
       om.update(dt);
     }
   }
 
   checkWaveProgress(dt) {
     const om = window.onlineManager;
-    if (om && om.isActive && om.mode === 'coop' && om.slot === 2) return;
+    if (om && om.isActive && om.isCoopLike() && om.slot === 2) return;
     return super.checkWaveProgress(dt);
   }
 
@@ -3456,6 +4583,27 @@ class Game extends window.GameRender {
 
   render() {
     const om = window.onlineManager;
+    if (om && om.isActive && om.isSpectator && om.spectatorFighters && this.state !== 'MENU') {
+      const f1 = om.spectatorFighters[1];
+      const f2 = om.spectatorFighters[2];
+      const origEnemies = this.enemies;
+      const origPlayerX = this.player ? this.player.x : 0;
+      if (this.player) this.player.x = -9999;
+      this.enemies = [f1, f2].filter(Boolean);
+      try {
+        super.render();
+      } finally {
+        this.enemies = origEnemies;
+        if (this.player) this.player.x = origPlayerX;
+      }
+      if (this.ctx) {
+        if (f1 && typeof f1.drawOverlay === 'function') f1.drawOverlay(this.ctx, this.camera, om.mode);
+        if (f2 && typeof f2.drawOverlay === 'function') f2.drawOverlay(this.ctx, this.camera, om.mode);
+        if (typeof om.renderSpectatorCheers === 'function') om.renderSpectatorCheers(this.ctx);
+      }
+      return;
+    }
+
     const hasRemote = !!(om && om.isActive && om.remotePlayer && this.state !== 'MENU');
     if (!hasRemote) {
       return super.render();
@@ -3471,6 +4619,9 @@ class Game extends window.GameRender {
 
     if (this.ctx && om.remotePlayer && typeof om.remotePlayer.drawOverlay === 'function') {
       om.remotePlayer.drawOverlay(this.ctx, this.camera, om.mode);
+    }
+    if (this.ctx && om && typeof om.renderSpectatorCheers === 'function') {
+      om.renderSpectatorCheers(this.ctx);
     }
   }
 }

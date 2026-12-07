@@ -362,6 +362,7 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
   // Góc vũ khí: cuốc đi thẳng theo hai tay; vũ khí một tay được bẻ cổ tay hướng lên để cầm tự nhiên
   weaponAngle(st, foreAbs) {
     if (!st || !st.weapon || st.weapon === 'hoe') return foreAbs;
+    if (st.weapon === 'fishing_rod') return foreAbs + 0.34;
     // Nắm ngang: cán/chuôi vũ khí vuông góc cẳng tay, xuyên qua nắm đấm
     return foreAbs + (st.weapon === 'mace' ? 1.15 : 1.25);
   }
@@ -836,6 +837,135 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
       );
       ctx.stroke();
       ctx.restore();
+      return;
+    }
+
+    // 4A-2B. Ô CÁN THÉP GIA CƯỜNG (Ngô Nhị Linh Hạo — Quản Gia Đại Đường)
+    if (st.weapon === 'steel_umbrella') {
+      const handleBase = [hand[0] - dir[0] * 7.5, hand[1] - dir[1] * 7.5];
+      const collar = [hand[0] + dir[0] * 7.5, hand[1] + dir[1] * 7.5];
+      const canopyMid = [hand[0] + dir[0] * (len * 0.62), hand[1] + dir[1] * (len * 0.62)];
+      const canopyEnd = [b[0] + dir[0] * 3.0, b[1] + dir[1] * 3.0];
+      const steelTip = [canopyEnd[0] + dir[0] * 7.5, canopyEnd[1] + dir[1] * 7.5];
+
+      if (st && st._solid) {
+        this.capsule(ctx, handleBase, canopyEnd, 3.6, 2.4, st._solid);
+        this.capsule(ctx, canopyEnd, steelTip, 2.0, 0.8, st._solid);
+        return;
+      }
+
+      // Tay cầm J-hook đen tuyền bóng mượt & khoen bạc chạm khắc
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hand[0], hand[1]);
+      ctx.lineTo(handleBase[0], handleBase[1]);
+      ctx.quadraticCurveTo(
+        handleBase[0] - dir[0] * 3.6 + perp[0] * 3.6,
+        handleBase[1] - dir[1] * 3.6 + perp[1] * 3.6,
+        handleBase[0] - dir[0] * 1.4 + perp[0] * 6.0,
+        handleBase[1] - dir[1] * 1.4 + perp[1] * 6.0
+      );
+      ctx.stroke();
+      this.capsule(ctx, [collar[0] - dir[0] * 1.5, collar[1] - dir[1] * 1.5], collar, 3.6, 3.6, '#cbd5e1');
+
+      // Thân vải dù lụa đen xếp nếp gia cường sợi Kevlar + viền nan thép
+      this.capsule(ctx, collar, canopyEnd, 4.4, 2.4, 'rgba(2, 6, 23, 0.82)');
+      const bodyGrad = ctx.createLinearGradient(
+        canopyMid[0] - perp[0] * 4, canopyMid[1] - perp[1] * 4,
+        canopyMid[0] + perp[0] * 4, canopyMid[1] + perp[1] * 4
+      );
+      bodyGrad.addColorStop(0, '#334155');
+      bodyGrad.addColorStop(0.45, '#0f172a');
+      bodyGrad.addColorStop(1, '#020617');
+      this.capsule(ctx, collar, canopyEnd, 3.5, 1.9, bodyGrad);
+
+      // Nan thép & đai quấn hoàng kim giữa thân ô
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(collar[0] + perp[0] * 1.6, collar[1] + perp[1] * 1.6);
+      ctx.lineTo(canopyEnd[0] + perp[0] * 0.7, canopyEnd[1] + perp[1] * 0.7);
+      ctx.stroke();
+      const strap = [hand[0] + dir[0] * (len * 0.48), hand[1] + dir[1] * (len * 0.48)];
+      this.capsule(ctx, [strap[0] - dir[0] * 1.0, strap[1] - dir[1] * 1.0], [strap[0] + dir[0] * 1.0, strap[1] + dir[1] * 1.0], 3.7, 3.7, '#d97706');
+
+      // Mũi thép nhọn mạ titan + vệt khí thủy ngọc/kim tuyến phát sáng ở đầu ô
+      this.capsule(ctx, canopyEnd, steelTip, 2.1, 0.6, '#e2e8f0');
+      const elecCol = st.aura || '#10b981';
+      const tipStreak = (st.aura === '#10b981' || st.weaponTheme === 'dinh_jade') ? '#fde047' : '#a5f3fc';
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.014);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = elecCol;
+      ctx.globalAlpha = 0.45 + 0.35 * pulse;
+      ctx.beginPath(); ctx.arc(steelTip[0], steelTip[1], 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = tipStreak;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(canopyEnd[0] + dir[0] * 1.2, canopyEnd[1] + dir[1] * 1.2);
+      ctx.lineTo(steelTip[0], steelTip[1]);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // 4A-2C. CẦN CÂU THÁI CỰC VẠN CÂN (Ngô Đào Tử — Thái Cực Điếu Pháp)
+    if (st.weapon === 'fishing_rod') {
+      const handleEnd = [hand[0] - dir[0] * 11, hand[1] - dir[1] * 11];
+      const reelPt = [hand[0] + dir[0] * 6.0, hand[1] + dir[1] * 6.0];
+      const flexAmt = Math.max(-6, Math.min(8, (grip || 0) * 8));
+      const midPt = [hand[0] + dir[0] * (len * 0.54) + perp[0] * (1.2 + flexAmt * 0.25), hand[1] + dir[1] * (len * 0.54) + perp[1] * (1.2 + flexAmt * 0.25)];
+      const rodTip = [b[0] + dir[0] * 10 + perp[0] * (2.6 + flexAmt * 0.65), b[1] + dir[1] * 10 + perp[1] * (2.6 + flexAmt * 0.65)];
+      const sw = Math.sin(performance.now() * 0.014) * 2.2;
+      const hookPt = [rodTip[0] + dir[0] * 8 + perp[0] * (4.5 + sw * 0.4), rodTip[1] + dir[1] * 8 + perp[1] * (4.5 + sw * 0.4) + 5];
+
+      if (st && st._solid) {
+        this.capsule(ctx, handleEnd, midPt, 3.2, 1.8, st._solid);
+        this.capsule(ctx, midPt, rodTip, 1.8, 0.9, st._solid);
+        return;
+      }
+
+      // Thân cần câu trúc đen gia cường đốt vàng kim uốn cong đàn hồi sát lực vung
+      this.capsule(ctx, handleEnd, midPt, 3.3, 2.0, '#111827');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(midPt[0], midPt[1]);
+      ctx.quadraticCurveTo(b[0] + perp[0] * (1.0 + flexAmt * 0.3), b[1] + perp[1] * (1.0 + flexAmt * 0.3), rodTip[0], rodTip[1]);
+      ctx.stroke();
+
+      // Các đốt trúc hoàng kim & cuộn cước Thái Cực ở chuôi tay cầm
+      ctx.fillStyle = '#eab308';
+      for (const t of [0.24, 0.48, 0.72]) {
+        const jx = hand[0] + (rodTip[0] - hand[0]) * t;
+        const jy = hand[1] + (rodTip[1] - hand[1]) * t;
+        ctx.beginPath(); ctx.arc(jx, jy, 1.45, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath(); ctx.arc(reelPt[0] + perp[0] * 3.1, reelPt[1] + perp[1] * 3.1, 3.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.05; ctx.stroke();
+
+      // Sợi cước thủy lực phát sáng ngọc bích vươn gọn từ ngọn cần + Phao Thái Cực + Móc thép
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.92)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(rodTip[0], rodTip[1]);
+      ctx.quadraticCurveTo((rodTip[0] + hookPt[0]) * 0.5 + sw * 0.3, (rodTip[1] + hookPt[1]) * 0.5, hookPt[0], hookPt[1]);
+      ctx.stroke();
+
+      const bobX = (rodTip[0] + hookPt[0]) * 0.5 + sw * 0.15;
+      const bobY = (rodTip[1] + hookPt[1]) * 0.5;
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(bobX, bobY, 2.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(bobX, bobY, 2.0, 0, Math.PI); ctx.fill();
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(hookPt[0], hookPt[1] + 1.8, 2.1, 0, Math.PI * 1.15);
+      ctx.stroke();
       return;
     }
 

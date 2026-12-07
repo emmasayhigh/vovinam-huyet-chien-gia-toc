@@ -225,8 +225,8 @@ window.saveManager.setSkinEquipped('thienkhanh', 'default');
 
 // TEST 8: Skin HỔ XÁM SƠN LÂM (Ngô Nhất Nghị) — Giữ hình người + Vằn hổ xám + Đấm hổ ngoạm + Ulti vồ như hổ
 console.log('\n--- TEST 8: Skin HỔ XÁM SƠN LÂM (Ngô Nhất Nghị) ---');
-window.saveManager.setSkinEquipped('nghi', 'hoxam');
-check(window.saveManager.isSkinUnlocked('nghi', 'hoxam') === true, 'Skin Hổ Xám chọn trực tiếp được sau khi bỏ khỏi Shop');
+window.saveManager.data.shopPurchases.push('skin_nghi_hoxam');
+check(window.saveManager.setSkinEquipped('nghi', 'hoxam') === true, 'Skin Hổ Xám trang bị được sau khi sở hữu');
 player.setCharacter('nghi');
 check(player.equippedSkin === 'hoxam' && player.isVovinamSkin === false, 'Ngô Nhất Nghị trang bị skin hoxam');
 const tigerStyle = window.skeletalRenderer.getStyle(player);
@@ -264,6 +264,7 @@ check(buyDogRes.ok === true && window.saveManager.isSkinUnlocked('huavudai', 'ch
 // TEST 10: Nâng cấp skin Thần Trùng (Châu Ngọc Thiên Khánh) sang tông Đen-Tím Hắc Ám + Ulti chém bão đường Đen-Tím
 console.log('\n--- TEST 10: Nâng cấp Skin Thần Trùng (Đen-Tím Hắc Ám & Ulti Chém Đường Đen-Tím) ---');
 window.saveManager.unlockCharacter('thienkhanh');
+window.saveManager.data.shopPurchases.push('skin_thienkhanh_thantrung');
 window.saveManager.setSkinEquipped('thienkhanh', 'thantrung');
 player.setCharacter('thienkhanh');
 check(player.equippedSkin === 'thantrung', 'Thiên Khánh trang bị skin thantrung trực tiếp từ danh sách chọn');

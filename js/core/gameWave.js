@@ -129,8 +129,8 @@ class GameWave extends window.GameBase {
   // QUẢN LÝ TIẾN TRÌNH CÁC ĐỢT KẺ ĐỊCH (WAVES & BOSS)
   // ==========================================================================
   checkWaveProgress(dt = 0.016) {
-    if (this.isBossRush || this.state === 'TUTORIAL' || this.state === 'TRAINING') return;
-    if (window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'coop' && window.onlineManager.slot !== 1) return;
+    if (this.isBossRush || this.isRaid || this.state === 'TUTORIAL' || this.state === 'TRAINING') return;
+    if (window.onlineManager && window.onlineManager.isActive && (window.onlineManager.mode === 'coop' || window.onlineManager.mode === 'raid') && window.onlineManager.slot !== 1) return;
     const stageData = window.stageManager ? window.stageManager.getCurrentStage() : null;
     if (!stageData || !Array.isArray(stageData.waves)) return;
     const waves = stageData.waves;
@@ -409,7 +409,7 @@ class GameWave extends window.GameBase {
     });
     if (window.audioManager) window.audioManager.playWhoosh();
     const om = window.onlineManager;
-    if (om && om.isActive && om.mode === 'coop' && om.slot === 1 && !om._applyingRemoteVfx && owner !== this.player) {
+    if (om && om.isActive && (om.mode === 'coop' || om.mode === 'raid') && om.slot === 1 && !om._applyingRemoteVfx && owner !== this.player) {
       om.send({
         type: 'vfx_event',
         kind: 'enemy_projectile',
@@ -443,7 +443,7 @@ class GameWave extends window.GameBase {
       }
 
       const om = window.onlineManager;
-      const rp = (om && om.isActive && om.mode === 'coop' && om.slot === 1) ? om.remotePlayer : null;
+      const rp = (om && om.isActive && (om.mode === 'coop' || om.mode === 'raid') && om.slot === 1) ? om.remotePlayer : null;
       const hitRemoteCoop = !isVisualOnly && rp && !rp.isDead && rp.state !== 'dodge' && (rp.invincibleTimer || 0) <= 0 &&
         Math.abs(p.x - rp.x) < 44 &&
         Math.abs(p.y - 30 - ((rp.y || 580) - 60)) < 70 &&

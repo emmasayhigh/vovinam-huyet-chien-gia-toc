@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý Gift Code · Vovinam</title>
+  <link rel="stylesheet" href="css/gift-admin.css?v=3">
+  <script src="js/ui/giftAdmin.js?v=2" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>Quản lý Gift Code</h1><a href="./">Về game</a></header>
+    <form id="admin-auth" class="panel">
+      <label for="admin-server">Máy chủ API (Tự động chọn localhost hoặc Cloud Render)</label>
+      <input id="admin-server" type="url" placeholder="https://vovinam-huyet-chien-gia-toc.onrender.com" autocomplete="url" spellcheck="false">
+      <label for="admin-key">Khóa quản trị máy chủ</label>
+      <div class="actions"><input id="admin-key" type="password" autocomplete="off" required minlength="20"><button>Kết nối</button></div>
+      <details>
+        <summary>Cách lấy khóa quản trị</summary>
+        <p>Nếu bạn chạy game trên máy mình, mở PowerShell ở thư mục game, dừng máy chủ đang chạy rồi thực hiện:</p>
+        <pre><code>$env:VOV_GIFT_ADMIN_KEY = node -p "require('node:crypto').randomBytes(24).toString('hex')"
+Set-Clipboard -Value $env:VOV_GIFT_ADMIN_KEY
+npm.cmd start</code></pre>
+        <p>Mở <a href="http://localhost:3000/gift-admin.html">bảng quản lý local</a>, dán khóa và bấm Kết nối. Nếu dùng máy chủ online (Vercel &rarr; Render), đặt khóa trong biến môi trường <code>VOV_GIFT_ADMIN_KEY</code> trên Render rồi khởi động lại.</p>
+      </details>
+    </form>
+    <p id="admin-status" role="status"></p>
+    <div id="admin-workspace" hidden>
+      <form id="admin-gift" class="panel">
+        <h2 id="admin-form-title">Tạo mã</h2>
+        <div class="fields">
+          <label>Gift Code<input id="admin-code" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocapitalize="characters" spellcheck="false" placeholder="VD: VOVINAM2026"></label>
+          <label>Lượt dùng<select id="admin-limit"><option value="once">Một lượt trên toàn máy chủ</option><option value="unlimited">Vô hạn người dùng</option></select></label>
+          <label>Vàng<input id="admin-gold" type="number" min="0" max="1000000000" step="1" value="0"></label>
+          <label>Kim Cương<input id="admin-diamonds" type="number" min="0" max="1000000000" step="1" value="0"></label>
+        </div>
+        <fieldset id="admin-raid-materials" class="mats-fieldset"><legend>Nguyên liệu RAID</legend></fieldset>
+        <p class="note">Mỗi tài khoản nhận tối đa một lần cho mỗi mã.</p>
+        <div class="fields">
+          <fieldset id="admin-characters"><legend>Nhân vật</legend></fieldset>
+          <fieldset id="admin-skins"><legend>Trang phục</legend></fieldset>
+        </div>
+        <label class="check"><input id="admin-enabled" type="checkbox" checked> Cho phép người chơi nhập mã</label>
+        <div class="actions"><button id="admin-save">Lưu mã</button><button type="button" id="admin-new" class="secondary">Tạo mã mới</button></div>
+      </form>
+      <section class="panel">
+        <div class="section-bar"><h2>Mã trên máy chủ</h2><button id="admin-reload" type="button" class="secondary">Tải lại</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Phần thưởng</th><th>Đã dùng</th><th>Trạng thái</th><th></th></tr></thead><tbody id="admin-rows"></tbody></table></div>
+        <p id="admin-empty">Chưa có Gift Code.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

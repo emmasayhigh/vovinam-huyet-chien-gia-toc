@@ -1,6 +1,6 @@
 /**
  * VOVINAM: HUYET CHIEN GIA TOC
- * js/data/stages.js - Du lieu 20 man choi chia 5 Hoi (cu 3-4 man moi danh Boss).
+ * js/data/stages.js - Du lieu man choi chien dich theo tung Hoi.
  *
  * File nay chi chua du lieu. Logic quan ly nam o js/world/stageManager.js,
  * ve parallax nam o js/world/scenery.js (thong qua sceneryId).
@@ -309,9 +309,9 @@ const STAGE_DEFINITIONS = {
     ],
     introDialogue: [
       {
-        speaker: 'PHÓ MỘC ĐĂNG',
-        role: 'CHỦ GIA TỘC HỌ PHÓ',
-        avatar: 'mocdang',
+        speaker: 'ĐÀN EM HỌ PHÓ',
+        role: 'ĐẶC TRÁCH CÔNG NGHỆ HỌ PHÓ',
+        avatar: 'danempho',
         text: 'Danh sách liên hệ dẫn thẳng tới Hàng Châu. Đình Bích Lâm — bạn sinh tử của em hai Văn Anh — đang giữ phần bản sao bị cắt.'
       },
       {
@@ -459,7 +459,7 @@ const STAGE_DEFINITIONS = {
     sceneryId: 3,
     title: 'MÀN 11: HÀNH LANG MÁY CHỦ',
     subtitle: 'Tầng dữ liệu Lục Gia Chủy — Kho lưu trữ tuyệt mật',
-    objective: 'ĐOẠT ĐOẠN GHI ÂM TẦN SỐ RIÊNG CỦA PHÓ MỘC ĐĂNG',
+    objective: 'ĐOẠT ĐOẠN GHI ÂM TẦN SỐ RIÊNG CỦA ĐÀN EM HỌ PHÓ',
     bossClass: null,
     bossName: null,
     bossTitle: null,
@@ -470,9 +470,9 @@ const STAGE_DEFINITIONS = {
         spawnX: 1460,
         dialogue: [
           {
-            speaker: 'PHÓ MỘC ĐĂNG',
+            speaker: 'ĐÀN EM HỌ PHÓ',
             role: 'KIẾN TRÚC SƯ EMP (GHI ÂM)',
-            avatar: 'mocdang',
+            avatar: 'danempho',
             text: '[File Ghi Âm #04] Nếu có ai nghe được đoạn băng này... Vụ thảm sát 20 năm trước không phải tai nạn.'
           }
         ],
@@ -486,7 +486,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'NGÔ NHẤT NGHỊ',
         role: 'SÁT THẦN VIỆT VÕ ĐẠO',
         avatar: 'nghi',
-        text: 'Hệ thống máy chủ của Mộc Đăng có một đoạn ghi âm bị khóa tầng số. Phải lấy được nó trước khi gặp Dung Hải!'
+        text: 'Hệ thống máy chủ của Đàn Em Họ Phó có một đoạn ghi âm bị khóa tầng số. Phải lấy được nó trước khi gặp Dung Hải!'
       }
     ]
   },
@@ -535,9 +535,9 @@ const STAGE_DEFINITIONS = {
     ],
     introDialogue: [
       {
-        speaker: 'PHÓ MỘC ĐĂNG',
-        role: 'CHỦ GIA TỘC HỌ PHÓ',
-        avatar: 'mocdang',
+        speaker: 'ĐÀN EM HỌ PHÓ',
+        role: 'ĐẶC TRÁCH CÔNG NGHỆ HỌ PHÓ',
+        avatar: 'danempho',
         text: 'Dung Hải đang ở phòng trong. Đừng để lời ngụy biện của kẻ phản bội làm lung lay cậu, Nghị!'
       },
       {
@@ -552,7 +552,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'PHÓ DUNG HẢI',
         role: 'KẺ BỊ KHAI TRỪ',
         avatar: 'dunghai',
-        text: 'Lại là cậu à, Nghị? Hứa Vũ Đại và Mộc Đăng bắt tay gán tội cho tôi 7 năm trước — cậu có dám nghe nốt sự thật không?'
+        text: 'Lại là cậu à, Nghị? Hứa Vũ Đại và Đàn Em Họ Phó bắt tay gán tội cho tôi 7 năm trước — cậu có dám nghe nốt sự thật không?'
       }
     ]
   },
@@ -672,7 +672,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'TRIỆU VINH TÂM',
         role: 'CHỦ GIA TỘC TRIỆU GIA',
         avatar: 'vinhtam',
-        text: 'Các ngươi thực sự dám bước vào Đại Điện này sao? Hứa Vũ Đại, Phó Mộc Đăng — tất cả đều từng cúi đầu mua chuộc ta!'
+        text: 'Các ngươi thực sự dám bước vào Đại Điện này sao? Hứa Vũ Đại, Đàn Em Họ Phó — tất cả đều từng cúi đầu mua chuộc ta!'
       }
     ],
     bossDialogue: [
@@ -715,7 +715,7 @@ const STAGE_DEFINITIONS = {
             speaker: 'PHÓ TIẾN ĐĂNG',
             role: 'TÀN ẢNH LIÊN HOÀN',
             avatar: 'tiendang',
-            text: 'Chú hai Mộc Đăng dặn tôi giữ hậu phương cho cậu tới Đoạn Nghĩa Đài! Để Tàn Ảnh quét sạch đám hộ vệ này!'
+            text: 'Đàn Em Họ Phó dặn tôi giữ hậu phương cho cậu tới Đoạn Nghĩa Đài! Để Tàn Ảnh quét sạch đám hộ vệ này!'
           }
         ],
         enemies: [{ type: 'armored', count: 1, spacing: 110, faction: 'ngo' }, { type: 'grabber', count: 2, spacing: 115, faction: 'ngo' }, { type: 'medic', count: 1, spacing: 140, faction: 'ngo' }]
@@ -727,7 +727,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'NGÔ NHẤT NGHỊ',
         role: 'SÁT THẦN VIỆT VÕ ĐẠO',
         avatar: 'nghi',
-        text: 'Hoa viên Hồ Kim Kê — nơi tình nghĩa năm xưa giữa Phó Mộc Đăng và Ngô Giang Mạnh vỡ nát. Bão tuyết đang nổi lên...'
+        text: 'Hoa viên Hồ Kim Kê — nơi tình nghĩa năm xưa giữa Đàn Em Họ Phó và Ngô Giang Mạnh vỡ nát. Bão tuyết đang nổi lên...'
       }
     ]
   },
@@ -829,6 +829,37 @@ const STAGE_DEFINITIONS = {
         avatar: 'nghi',
         text: 'Vậy thì hãy xem tinh hoa Vovinam biến hóa đến mức nào!'
       }
+    ]
+  },
+  21: {
+    id: 21,
+    sceneryId: 2,
+    title: 'MÀN 21: VINH TÂM ĐẠI BÁO THÙ',
+    subtitle: 'Nhà kho mật của Triệu gia sau trận Đoạn Nghĩa Đài',
+    objective: 'VƯỢT ĐỘI CẬN VỆ VÀ THẮNG TRẬN TÁI ĐẤU VỚI TRIỆU VINH TÂM',
+    bossClass: window.BossVinhTamRevenge,
+    bossName: 'TRIỆU VINH TÂM',
+    bossTitle: 'ĐẠI BÁO THÙ',
+    unlockChar: 'vinhtam',
+    palette: { sky: '#120c14', mid: '#292039', ground: '#211b29', neon: '#dda53b' },
+    waves: [
+      { spawnX: 780, enemies: [
+        { type: 'guard', count: 1, faction: 'trieu' },
+        { type: 'thrower', count: 2, spacing: 125, faction: 'trieu' }
+      ] },
+      { spawnX: 1430, enemies: [
+        { type: 'shield', count: 2, spacing: 130, faction: 'trieu' },
+        { type: 'grabber', count: 1, faction: 'trieu' }
+      ] },
+      { spawnX: 2110, isBossWave: true, bossType: 'vinhtam', enemies: [] }
+    ],
+    introDialogue: [
+      { speaker: 'TRIỆU VINH TÂM', avatar: 'vinhtam',
+        text: 'Ngươi tưởng trận ở Đại Điện là lần cuối? Đến nhà kho của ta. Hôm nay ta đòi lại Hạch Tâm.' }
+    ],
+    bossDialogue: [
+      { speaker: 'TRIỆU VINH TÂM', avatar: 'vinhtam',
+        text: 'Long bào treo rồi. Ta đã tập lại từng thế thủ, chỉ để chờ trận này. Lên đi!' }
     ]
   }
 };

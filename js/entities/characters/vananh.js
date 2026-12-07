@@ -15,6 +15,15 @@
     return false;
   }
 
+  function isSieuTromSkin(entity) {
+    if (!entity) return false;
+    if (entity.equippedSkin === 'sieutrom' || entity.sieuTromSkin) return true;
+    if (window.CharacterRegistry && typeof window.CharacterRegistry.getEquippedSkin === 'function') {
+      return window.CharacterRegistry.getEquippedSkin(entity) === 'sieutrom';
+    }
+    return false;
+  }
+
   function spawnThuongLuongWave(fx, x, y, dir = 1, count = 12, spread = 24) {
     if (!fx || !Array.isArray(fx.particles)) return;
     for (let i = 0; i < count; i++) {
@@ -34,6 +43,30 @@
         gravity: 0.16
       });
     }
+  }
+
+  function getVanAnhNearbyTargets(player, maxRange = 160) {
+    const out = [];
+    const seen = new Set();
+    const pushIfValid = (e) => {
+      if (!e || e === player || e.isDead || seen.has(e)) return;
+      seen.add(e);
+      if (Math.hypot((e.x || 0) - (player.x || 0), ((e.y || 580) - (player.y || 580)) * 1.35) <= maxRange) {
+        out.push(e);
+      }
+    };
+    const g = window.game;
+    if (g) {
+      if (Array.isArray(g.enemies)) g.enemies.forEach(pushIfValid);
+      if (g.currentBoss) pushIfValid(g.currentBoss);
+    }
+    if (window.onlineManager && window.onlineManager.isActive && window.onlineManager.remotePlayer) {
+      pushIfValid(window.onlineManager.remotePlayer);
+    }
+    if (window.trainingManager && window.trainingManager.isActive && window.trainingManager.dummy) {
+      pushIfValid(window.trainingManager.dummy);
+    }
+    return out;
   }
 
   window.CharacterRegistry.register({
@@ -92,14 +125,14 @@
       styleType: 'boss_vananh',
       portrait: 'boss_vananh',
       playable: true,
-      role: 'Anh Hai trong Tứ Trụ Hoàng Kim Họ Phó (sau Anh Cả Phó Mộc Đăng) — Nắm giữ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa.',
-      motive: 'Bảo vệ Anh Cả Phó Mộc Đăng (Chủ gia tộc đời thứ 4) và đế chế Lục Gia Chủy khỏi mọi cuộc tập kích ngầm. “Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”',
+      role: 'Anh Hai trong Tứ Trụ Hoàng Kim Họ Phó (cùng Đàn Em Họ Phó điều phối mạng lưới) — Nắm giữ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa.',
+      motive: 'Bảo vệ Đàn Em Họ Phó và đế chế Lục Gia Chủy khỏi mọi cuộc tập kích ngầm. “Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”',
       fightingStyle: 'Trọng quyền bọc găng da cốt thép kết hợp súng lục nén giảm thanh và lá chắn Hậu Phương Thép bất khả xâm phạm.',
       strengths: 'Sinh lực và phòng thủ cực cao, đòn thứ 4 bồi phát bắn giảm thanh phá Poise mạnh, phản đòn gây choáng và tự tạo giáp chắn.',
       weaknesses: 'Tốc độ di chuyển trung bình, thiên về thế trận vững chắc và phản công tầm trung hơn là lướt tốc độ cao.',
       skills: [
         { name: 'Thiết Quyền Habana', desc: 'Chuỗi trọng quyền bọc thép kèm tàn lửa xì gà Habana, đòn thứ 4 bồi phát đạn giảm thanh.' },
-        { name: 'Bước Tiến Thiết Giáp', desc: 'Lướt né kèm khói Habana giảm sát thương và nạp đạn chí mạng cho đòn kế tiếp.' },
+        { name: 'Bước Tiến Thiết Giáp [L]', desc: 'Lướt né nhanh (+25% i-frame), tung khói làm Mù & Chậm 1.4s địch xung quanh (-8 Poise), hồi +12 Thể Lực, bật 0.85s Giáp Kim Cang & nạp đạn Chí Mạng kế tiếp.' },
         { name: 'Gác Súng Phản Kích', desc: 'Đón đỡ đòn địch và rút súng lục nén giảm thanh bắn trả ngay lập tức.' },
         { name: 'Tụ Khí Nạp Đạn [W+U]', desc: 'Hồi +10 Thể Lực, bọc 0.8s Giáp Kim Cang Vàng và cường hóa đòn kế tiếp chắc chắn Chí Mạng (CD 6s).' },
         { name: 'Quân Đoàn Hậu Phương Thép', desc: 'Huy động hỏa lực quân đoàn lính đánh thuê và kho vàng họ Phó càn quét toàn màn hình.' }
@@ -107,14 +140,14 @@
       ultimate: { name: 'QUÂN ĐOÀN HẬU PHƯƠNG THÉP', desc: 'Huy động hỏa lực thiết giáp và bão đạn Hắc Kim nghiền nát toàn bộ chiến trường.' },
       stats: { power: 5, speed: 3, defense: 5, technique: 4, range: 4 },
       relations: [
-        { who: 'Phó Mộc Đăng', rel: 'Anh Cả / Chủ Gia Tộc Đời Thứ 4 — Vị thủ lĩnh tối cao của đế chế họ Phó mà Anh Hai Văn Anh luôn gác súng bảo vệ hậu phương' },
+        { who: 'Đàn Em Họ Phó', rel: 'Cánh tay phải điều phối mạng lưới của đế chế họ Phó mà Anh Hai Văn Anh luôn gác súng bảo vệ hậu phương' },
         { who: 'Phó Tiến Đăng', rel: 'Em Ba — Tiên phong M&A quốc tế phối hợp ăn ý cùng hậu phương thép của Anh Hai Văn Anh' },
         { who: 'Đình Bích Lâm', rel: 'Bạn sinh tử — Cùng uống whisky, bàn manga cổ điển và đột kích động quỷ Ma Cao' },
         { who: 'Hứa Vũ Đại', rel: 'Kẻ trộm cắp bẩn thỉu bị Văn Anh gí súng giảm thanh vào trán tại hầm ngầm Ma Cao' }
       ],
       events: [
-        'Hồi I: Tầng 88 Tháp Tài Chính Lục Gia Chủy — Thống lĩnh kho vàng dự trữ và quân đoàn đánh thuê hộ vệ Anh Cả Phó Mộc Đăng',
-        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Anh Cả Mộc Đăng và Em Ba Tiến Đăng dẫn đoàn xe thiết giáp lên núi nghênh đón Phó Đặng Hoàng Anh',
+        'Hồi I: Tầng 88 Tháp Tài Chính Lục Gia Chủy — Thống lĩnh kho vàng dự trữ và quân đoàn đánh thuê hộ vệ Đàn Em Họ Phó',
+        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Đàn Em Họ Phó và Em Ba Tiến Đăng dẫn đoàn xe thiết giáp lên núi nghênh đón Phó Đặng Hoàng Anh',
         'Hồi VI: Đột Kích Động Quỷ Ma Cao — Cùng Đình Bích Lâm bắt sống Triệu Đại Lực và gí súng giảm thanh vào trán Hứa Vũ Đại'
       ],
       unlock: { type: 'shop', currency: 'gold', price: 2500, text: 'Mua tại Cửa Hàng Gia Tộc (2.500 Vàng)' }
@@ -136,11 +169,11 @@
       shopUnlock: true,
       shopCurrency: 'gold',
       shopPrice: 2500,
-      bio: 'Anh Hai của Gia tộc họ Phó (em kế sau Anh Cả Phó Mộc Đăng) tại đế chế Lục Gia Chủy. Trầm ổn bên điếu xì gà Habana và ly whisky khói, Phó Văn Anh nắm giữ toàn bộ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa. Tại hầm máy chủ Ma Cao, chính anh cùng bạn sinh tử Đình Bích Lâm đã gí súng lục giảm thanh thẳng vào trán Hứa Vũ Đại.',
+      bio: 'Anh Hai của Gia tộc họ Phó (sát cánh cùng Đàn Em Họ Phó) tại đế chế Lục Gia Chủy. Trầm ổn bên điếu xì gà Habana và ly whisky khói, Phó Văn Anh nắm giữ toàn bộ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa. Tại hầm máy chủ Ma Cao, chính anh cùng bạn sinh tử Đình Bích Lâm đã gí súng lục giảm thanh thẳng vào trán Hứa Vũ Đại.',
       stats: { power: 84, speed: 74, defense: 82, technique: 82 },
       skills: [
         { key: 'J / K', icon: '🪙', name: 'Thiết Quyền Habana', desc: 'Trọng quyền găng da cốt thép, đòn kết thúc bồi phát đạn giảm thanh.' },
-        { key: 'L', icon: '💨', name: 'Khói Xì Gà Habana', desc: 'Lướt chiến thuật trong làn khói Habana né đòn linh hoạt.' },
+        { key: 'L', icon: '💨', name: 'Khói Xì Gà Habana', desc: 'Lướt né tốc độ cao (+25% i-frame), nổ khói làm Mù/Chậm địch & -8 Poise, hồi +12 TL, bật 0.85s Giáp Vàng & nạp 100% Chí Mạng đòn kế.' },
         { key: 'U+J / U+K', icon: '🔫', name: 'Gác Súng Phản Kích', desc: 'Gạt đòn và rút súng lục nén giảm thanh gí trán bắn choáng kẻ địch.' },
         { key: 'W+U', icon: '🥃', name: 'Tụ Khí Nạp Đạn', desc: 'Hồi +10 Thể Lực, bật 0.8s Giáp Kim Cang Vàng và cường hóa đòn kế 100% Chí Mạng (CD 6s).' },
         { key: 'I', icon: '🔥', name: 'Quân Đoàn Hậu Phương Thép', desc: 'Tuyệt kỹ: Đoàn xe thiết giáp và mưa đạn Hắc Kim càn quét toàn chiến trường.' }
@@ -148,11 +181,11 @@
       passives: [
         { icon: '🪙', name: 'Kho Vàng Dự Trữ', type: 'BỊ ĐỘNG', desc: 'Nắm giữ kho vàng họ Phó: Tăng 6% sát thương quyền cước và giảm 8% sát thương nhận vào.' },
         { icon: '🥃', name: 'Khói Habana & Whisky', type: 'BỊ ĐỘNG', desc: 'Khi HP xuống dưới 35%, tự động kích hoạt Giáp Hậu Phương Thép (3 tầng) và hồi 8% HP một lần mỗi trận.' },
-        { icon: '💨', name: 'Bước Tiến Thiết Giáp', type: 'CHỦ ĐỘNG [L]', desc: 'Lướt né phủ khói Habana tốc độ cao kèm tàn ảnh chiến thuật.' },
+        { icon: '💨', name: 'Bước Tiến Thiết Giáp', type: 'CHỦ ĐỘNG [L]', desc: 'Nổ khói Habana làm Mù/Chậm địch (-8 Poise), hồi +12 Thể Lực, bật 0.85s Giáp Kim Cang & Thượng Đạn Chí Mạng cho đòn kế tiếp.' },
         { icon: '🔫', name: 'Phát Bắn Giảm Thanh', type: 'CHỦ ĐỘNG [U+J]', desc: 'Phản đòn tay thành công lập tức nổ súng lục giảm thanh gây 34 ST và phá 14 Poise.' }
       ],
       mechanic: 'Đấu sĩ cân bằng — Giáp Hậu Phương Thép (<35% HP) — Súng lục giảm thanh.',
-      quote: '“Anh cả Mộc Đăng cứ việc điều khiển dòng tiền thế giới. Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”'
+      quote: '“Đàn Em Họ Phó cứ việc điều khiển dòng tiền thế giới. Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”'
     },
 
     // =========================================================================
@@ -212,8 +245,20 @@
         { id: 'ultimate_barrage', input: 'I', name: 'Tuyệt Kỹ: Bão Đạn Hắc Kim', dur: 1.50, category: 'ultimate' }
       ],
       poses: {
-        idle(P, { t }) {
+        idle(P, { t, e }) {
           const b = Math.sin(t * 2.6);
+          if (isSieuTromSkin(e)) {
+            // Dáng đứng Siêu Trộm Ánh Trăng: một tay khẽ chạm vành mũ chóp cao, một tay giấu sau tà áo choàng trắng
+            P.torso = 0.01 + 0.012 * b;
+            P.head = 0.04 + 0.01 * b;
+            P.hx = Math.sin(t * 1.4) * 0.7;
+            P.lift = Math.sin(t * 2.6) * 1.0;
+            P.nT = 0.24 + 0.02 * b; P.nS = -0.28 - 0.02 * b;
+            P.fT = -0.22 - 0.02 * b; P.fS = 0.05 + 0.02 * b;
+            P.nA = 0.26 + 0.02 * b; P.nE = 2.08 + 0.02 * b;
+            P.fA = -0.24; P.fE = 0.42;
+            return true;
+          }
           P.torso = 0.02 + 0.01 * b;
           P.head = -0.01 + 0.01 * b;
           P.hx = Math.sin(t * 1.3) * 0.6;
@@ -223,6 +268,112 @@
           // Dáng đứng thẳng kiêu bạc: tay phải nâng xì gà thư thái cạnh ngực, tay trái giữ súng bên đùi mở rộng ngực áo gile thêu vàng
           P.nA = 0.12 + 0.03 * b; P.nE = 1.66 + 0.02 * b;
           P.fA = -0.18; P.fE = 0.34;
+          return true;
+        },
+        run(P, { t, e }) {
+          if (!isSieuTromSkin(e)) return false;
+          // Dáng chạy Siêu Trộm Ánh Trăng: Nghiêng người lướt nhẹ tênh, 1 tay giữ vành mũ chóp cao, tay kia đánh vạt áo choàng trắng bay sau lưng
+          const c = Math.sin(t * 11.2);
+          const s = Math.cos(t * 11.2);
+          P.torso = 0.24 + 0.03 * Math.abs(c);
+          P.head = -0.12;
+          P.hx = 2.5;
+          P.lift = -3.2 - Math.abs(c) * 2.8;
+          P.nT = 0.68 * c; P.nS = -0.44 - 0.42 * Math.max(0, -s);
+          P.fT = -0.68 * c; P.fS = -0.44 - 0.42 * Math.max(0, s);
+          P.nA = 0.34 + 0.04 * c; P.nE = 2.04; // Tay giữ vành mũ Silk Hat lúc phi thân
+          P.fA = -0.66 - 0.14 * c; P.fE = 0.38; // Tay sau bung áo choàng bay vút
+          return true;
+        },
+        hook_run(P, { U, p, e }) {
+          if (!isSieuTromSkin(e)) return false;
+          // Shift+J ĐỘC QUYỀN SIÊU TRỘM: Lướt trượt rút Súng Bắn Bài nhắm thẳng bắn quân bài JOKER cực ngầu!
+          const s = U.stage5(p, { a: 0.16, c: 0.32, i: 0.60, f: 0.84 });
+          const ex = Math.max(0, s.strike + s.overshoot * 0.42 - s.recover * 0.68);
+          P.torso = U.lerp(0.22, 0.10, ex) - 0.14 * s.overshoot;
+          P.head = U.lerp(-0.08, -0.02, ex);
+          P.hx = U.lerp(3, 6, ex);
+          P.lift = U.lerp(-4, 2, ex);
+          P.nA = U.lerp(0.45, 1.56 - 0.14 * s.overshoot, ex); P.nE = U.lerp(1.72, 0.04 + 0.16 * s.overshoot, ex);
+          P.fA = 0.28; P.fE = 2.08; // Tay còn lại khẽ giữ vành mũ khi bóp cò
+          P.nT = U.lerp(0.68, 0.88, ex); P.nS = U.lerp(-0.82, -0.52, ex);
+          P.fT = -0.64 - 0.14 * ex; P.fS = 0.22;
+          return true;
+        },
+        uppercut(P, { U, p, e }) {
+          if (!isSieuTromSkin(e)) return false;
+          // W+J ĐỘC QUYỀN SIÊU TRỘM: Nghiêng người rút Súng Bắn Bài nhắm chếch lên bắn chùm quạt 5 lá bài & chim bồ câu (khác hẳn đấm J!)
+          const s = U.stage5(p, { a: 0.18, c: 0.36, i: 0.62, f: 0.84 });
+          const ex = Math.max(0, s.strike + s.overshoot * 0.45 - s.recover * 0.68);
+          P.torso = U.lerp(0.06, -0.22, ex);
+          P.head = U.lerp(0.02, -0.12, ex);
+          P.lift = U.lerp(0, -6, ex);
+          P.hx = -5 * ex;
+          P.nA = U.lerp(0.35, 1.98, ex); P.nE = U.lerp(1.55, 0.08, ex);
+          P.fA = U.lerp(0.24, 0.42, ex); P.fE = U.lerp(1.7, 2.15, ex); // Tay còn lại giữ vành mũ chóp cao
+          P.nT = 0.56; P.nS = -0.68; P.fT = -0.58; P.fS = 0.16;
+          return true;
+        },
+        flying_kick(P, { U, p, e }) {
+          if (!isSieuTromSkin(e)) return false;
+          // Space+K ĐỘC QUYỀN SIÊU TRỘM: Bung cánh lượn trắng sau lưng, phi thân lướt nghiêng tung cước ánh trăng
+          const f = U.clamp(p * 6);
+          P.torso = U.lerp(0.08, -0.42, f);
+          P.head = U.lerp(0, -0.14, f);
+          P.nT = U.lerp(0.85, 1.68, f); P.nS = U.lerp(-1.45, 0.04, f);
+          P.fT = 0.18; P.fS = -1.25;
+          P.nA = U.lerp(0.5, -0.78, f); P.nE = 0.42;
+          P.fA = U.lerp(0.4, 0.62, f); P.fE = 2.05; // Giữ vành mũ khi lướt trên không
+          P.nF = -0.35 * f;
+          return true;
+        },
+        victory_sieutrom(P, { U, p, t, e }) {
+          if (!isSieuTromSkin(e)) return false;
+          // Pha 1 (0.00 -> 0.22): Chạm vành mũ cúi chào đầy bá khí -> Rút Súng Bắn Móc chĩa thẳng lên bầu trời
+          // Pha 2 (0.22 -> 0.40): Bắn dây móc kéo vút thân người bay lên cao giữa khói ảo thuật & bồ câu trắng
+          // Pha 3 (0.40 -> 1.00): Bung đôi cánh lượn trắng lơ lửng cực ngầu giữa thành phố đêm ánh trăng
+          if (p < 0.12) {
+            const k = U.easeOut(p / 0.12);
+            P.torso = U.lerp(0.02, 0.12, k);
+            P.head = U.lerp(0.04, 0.18, k);
+            P.lift = 0;
+            P.nA = U.lerp(0.26, 0.42, k); P.nE = U.lerp(2.08, 2.25, k);
+            P.fA = -0.25; P.fE = 0.45;
+            P.nT = 0.24; P.nS = -0.28; P.fT = -0.22; P.fS = 0.05;
+            return true;
+          }
+          if (p < 0.24) {
+            const k = U.easeInOut((p - 0.12) / 0.12);
+            P.torso = U.lerp(0.12, -0.14, k);
+            P.head = U.lerp(0.18, -0.22, k);
+            P.lift = 0;
+            // Giơ Súng Bắn Móc chĩa chéo cao lên trời
+            P.nA = U.lerp(0.42, 2.52, k); P.nE = U.lerp(2.25, 0.06, k);
+            P.fA = U.lerp(-0.25, -0.52, k); P.fE = 0.65;
+            P.nT = 0.36; P.nS = -0.45; P.fT = -0.34; P.fS = 0.12;
+            return true;
+          }
+          if (p < 0.40) {
+            // Bắn móc kéo vút lên bầu trời!
+            const k = U.easeInOut((p - 0.24) / 0.16);
+            P.torso = U.lerp(-0.14, -0.24, k);
+            P.head = -0.18;
+            P.lift = U.lerp(0, -155, k);
+            P.nA = 2.62; P.nE = 0.06;
+            P.fA = -0.62; P.fE = 0.45;
+            P.nT = U.lerp(0.36, 0.48, k); P.nS = U.lerp(-0.45, -1.15, k);
+            P.fT = U.lerp(-0.34, -0.12, k); P.fS = U.lerp(0.12, -0.78, k);
+            return true;
+          }
+          // Pha 3: Bung cánh lượn trắng, lơ lửng trên cao đầy bá khí
+          const hover = Math.sin(t * 3.4) * 7;
+          const k3 = U.easeOut(Math.min(1, (p - 0.40) / 0.14));
+          P.torso = U.lerp(-0.24, -0.10, k3) + Math.sin(t * 2.2) * 0.03;
+          P.head = 0.08;
+          P.lift = -155 + hover;
+          P.nA = U.lerp(2.62, 0.52, k3); P.nE = U.lerp(0.06, 2.15, k3); // Chạm vành mũ kiêu hãnh trên không
+          P.fA = U.lerp(-0.62, 2.25, k3); P.fE = U.lerp(0.45, 0.35, k3); // Tay kia nắm thanh cánh lượn
+          P.nT = 0.32; P.nS = -0.82; P.fT = -0.18; P.fS = -0.45;
           return true;
         },
         punch_straight(P, { U, p }) {
@@ -308,17 +459,47 @@
           P.nT = 0.55; P.nS = -0.9; P.fT = -0.35; P.fS = -0.25;
           return true;
         },
-        dodge(P, { U, p }) {
-          // Lướt ngang ngả lưng né đạn kiểu Mafia boss, tà áo bay bổng
-          const w = U.beat(p, 0.04, 0.96, 0.36);
-          P.torso = U.lerp(0.12, -0.28, w); P.head = 0.14 * w;
-          P.lift = 4 * w; P.hx = -6 * w;
-          P.nT = U.lerp(0.58, 0.88, w); P.nS = U.lerp(-0.75, -1.15, w);
-          P.fT = U.lerp(-0.52, -0.82, w); P.fS = 0.28;
-          P.nA = 0.2; P.nE = 1.85; P.fA = -0.25; P.fE = 1.65;
+        dodge(P, { U, p, e }) {
+          const w = U.beat(p, 0.04, 0.96, 0.34);
+          if (isSieuTromSkin(e)) {
+            // Siêu Trộm Ánh Trăng [L]: Phi thân lộn né bẻ góc cực oách — 1 tay giữ vành mũ nghiêng, 1 tay tung áo choàng trắng biến ảo
+            P.torso = U.lerp(0.16, -0.38, w);
+            P.head = U.lerp(0.06, 0.20, w);
+            P.lift = -10 * w;
+            P.hx = -8 * w;
+            P.nT = U.lerp(0.55, 1.05, w); P.nS = U.lerp(-0.72, -1.48, w);
+            P.fT = U.lerp(-0.48, -0.88, w); P.fS = U.lerp(0.18, -0.45, w);
+            P.nA = U.lerp(0.28, 0.48, w); P.nE = U.lerp(1.98, 2.22, w); // Tay chạm giữ vành mũ Silk Hat
+            P.fA = U.lerp(-0.22, -1.18, w); P.fE = U.lerp(0.45, 0.22, w); // Tay kia tung phăng áo choàng trắng
+            return true;
+          }
+          // Phó Văn Anh mặc định [L]: Hạ thấp trọng tâm lướt né kiêu hãnh kiểu bullet-time, vung tà măng-tô đen
+          P.torso = U.lerp(0.16, -0.34, w); P.head = 0.16 * w;
+          P.lift = 7 * w; P.hx = -7 * w;
+          P.nT = U.lerp(0.58, 1.08, w); P.nS = U.lerp(-0.75, -1.35, w);
+          P.fT = U.lerp(-0.52, -0.92, w); P.fS = 0.34;
+          P.nA = U.lerp(0.22, -0.68, w); P.nE = U.lerp(1.85, 0.92, w);
+          P.fA = U.lerp(-0.25, 0.56, w); P.fE = 1.65;
           return true;
         },
-        counter_hand_strike(P, { U, p }) {
+        counter_hand_strike(P, { U, p, e }) {
+          if (isSieuTromSkin(e)) {
+            // U+J Siêu Trộm: Hất áo choàng gạt đòn -> Vung Súng Bắn Bài nhả chùm Joker liên hoàn -> Thu súng nâng mũ kiêu hãnh
+            const draw = U.clamp(p / 0.20);
+            const fire = U.beat(p, 0.28, 0.66, 0.25);
+            const rec = p > 0.72 ? U.easeInOut((p - 0.72) / 0.28) : 0;
+            P.torso = U.lerp(0.16, -0.18, draw) - 0.10 * fire;
+            P.torso = U.lerp(P.torso, 0.04, rec);
+            P.head = U.lerp(-0.08, 0.06, rec);
+            P.hx = 5 * draw;
+            P.nA = U.lerp(-0.42, 1.64 - 0.16 * fire, draw);
+            P.nA = U.lerp(P.nA, 0.34, rec);
+            P.nE = U.lerp(1.82, 0.04 + 0.16 * fire, draw);
+            P.nE = U.lerp(P.nE, 2.08, rec);
+            P.fA = U.lerp(-0.55, 0.42, draw); P.fE = U.lerp(0.45, 2.06, draw); // Tay kia giữ mũ / vung áo
+            P.nT = 0.64; P.nS = -0.72; P.fT = -0.58; P.fS = 0.18;
+            return true;
+          }
           // 1. Hất áo đỡ đòn (0..0.2) -> 2. Rút súng gí sát thái dương đối thủ bóp cò (0.2..0.55) -> 3. Giật nòng + thu súng lạnh lùng
           const draw = U.clamp(p / 0.22);
           const fire = U.beat(p, 0.36, 0.62, 0.2);
@@ -334,7 +515,21 @@
           P.nT = 0.62; P.nS = -0.68; P.fT = -0.6; P.fS = 0.18;
           return true;
         },
-        counter_leg_strike(P, { U, p }) {
+        counter_leg_strike(P, { U, p, e }) {
+          if (isSieuTromSkin(e)) {
+            // U+K Siêu Trộm: Nguyệt Ảnh Hoán Thân — xoay thân vút cước trăng khuyết trên cao, giữ mũ & bung áo choàng trắng!
+            const s = U.stage5(p, { a: 0.18, c: 0.38, i: 0.62, f: 0.84 });
+            const ex = Math.max(0, s.strike + s.overshoot * 0.45 - s.recover * 0.65);
+            P.torso = U.lerp(0.16, -0.48, ex);
+            P.head = U.lerp(0.05, 0.14, ex);
+            P.lift = U.lerp(0, -14, ex);
+            P.hx = 6 * ex;
+            P.nT = U.lerp(0.55, 1.82, ex); P.nS = U.lerp(-0.95, 0.04, ex); P.nF = -0.38 * ex;
+            P.fT = -0.45; P.fS = 0.12;
+            P.nA = U.lerp(0.35, -0.78, ex); P.nE = 0.36; // Tay vung áo choàng tạo cánh ảo thuật
+            P.fA = 0.38; P.fE = 2.12; // Tay còn lại chạm vành mũ cực oách
+            return true;
+          }
           const s = U.stage5(p, { a: 0.20, c: 0.42, i: 0.62, f: 0.84 });
           const ex = Math.max(0, s.strike + s.overshoot * 0.4 - s.recover * 0.65);
           P.torso = U.lerp(0.14, -0.38, ex); P.hx = 5 * ex;
@@ -420,6 +615,122 @@
         const cross = (t) => prevP < t && p >= t;
         const dir = e.facing || 1;
         const gx = e.x || 0, gy = e.y || 580, gz = e.z || 0;
+        const isPhantom = isSieuTromSkin(e);
+        if (isPhantom) {
+          if (st === 'dodge' && cross(0.06)) {
+            fx.createPhantomSmokePop?.(gx, gy - 45, 72, true);
+            fx.createPhantomMagicRing?.(gx, gy, 76, '#38bdf8');
+            fx.createPhantomDoveBurst?.(gx, gy - 70, -dir, 4, false);
+            fx.createPhantomCardFan?.(gx, gy - 60, -dir, 5, 1.45, 290);
+          } else if (st === 'hook_run' && cross(0.30)) {
+            // Shift+J ĐỘC QUYỀN SIÊU TRỘM: Cầm súng bài bắn quân JOKER xé gió!
+            fx.createPhantomJokerShot?.(gx + dir * 64, gy - 84, dir);
+            fx.createPhantomMagicRing?.(gx + dir * 24, gy, 82, '#a855f7');
+            fx.createPhantomSmokePop?.(gx, gy - 48, 48, false);
+            fx.createMuzzleFlash(gx + dir * 72, gy - 84, dir, '#a855f7');
+            fx.addFloatingText?.('🃏 SÚNG BÀI: PHÓNG JOKER!', gx + dir * 20, gy - 155, 'crit');
+          } else if (st === 'punch_straight' && cross(0.34)) {
+            fx.createPhantomCardFan?.(gx + dir * 48, gy - 82, dir, 3, 0.42, 430);
+            fx.createEnergySparks(gx + dir * 52, gy - 80, 5);
+          } else if (st === 'punch_hook' && cross(0.40)) {
+            fx.createPhantomCardFan?.(gx + dir * 56, gy - 80, dir, 4, 0.65, 450);
+            fx.createPhantomSmokePop?.(gx + dir * 42, gy - 65, 44, false);
+            fx.createPhantomDoveBurst?.(gx + dir * 32, gy - 78, dir, 1, false);
+          } else if (st === 'uppercut' && cross(0.34)) {
+            // W+J: Súng Bắn Bài chùm quạt hướng lên + 2 bồ câu trắng + vòng ánh trăng
+            fx.createPhantomCardFan?.(gx + dir * 58, gy - 88, dir, 5, 0.92, 480);
+            fx.createPhantomDoveBurst?.(gx + dir * 36, gy - 75, dir, 2, false);
+            fx.createPhantomMagicRing?.(gx + dir * 42, gy, 74, '#38bdf8');
+            fx.createMuzzleFlash(gx + dir * 64, gy - 90, dir, '#38bdf8');
+          } else if (st === 'elbow_strike' && cross(0.36)) {
+            fx.createPhantomSmokePop?.(gx + dir * 38, gy - 70, 42, true);
+          } else if ((st === 'kick_push' || st === 'kick_roundhouse') && cross(0.40)) {
+            fx.createPhantomCardFan?.(gx + dir * 52, gy - 66, dir, 4, 0.72, 410);
+            fx.createPhantomMagicRing?.(gx + dir * 40, gy, 68, '#e0f2fe');
+            fx.createSonicBoomCone(gx + dir * 48, gy - 66, dir, '#38bdf8');
+          } else if (st === 'wk' && cross(0.32)) {
+            // W+K: Ảo thuật vòng tròn ánh trăng + lốc 6 lá bài + khói sân khấu + 2 chim bồ câu trắng
+            fx.createPhantomMagicRing?.(gx + dir * 46, gy, 92, '#38bdf8');
+            fx.createPhantomCardFan?.(gx + dir * 48, gy - 68, dir, 6, 1.35, 380);
+            fx.createPhantomSmokePop?.(gx + dir * 38, gy - 55, 56, false);
+            fx.createPhantomDoveBurst?.(gx + dir * 30, gy - 72, dir, 2, false);
+          } else if (st === 'kick_sweep' && cross(0.40)) {
+            fx.createPhantomSmokePop?.(gx + dir * 36, gy - 20, 54, true);
+            fx.createPhantomDoveBurst?.(gx + dir * 36, gy - 32, dir, 2, false);
+          } else if (st === 'air_punch' && cross(0.34)) {
+            fx.createPhantomCardFan?.(gx + dir * 58, gy + gz - 68, dir, 4, 0.55, 460);
+            fx.createMuzzleFlash(gx + dir * 62, gy + gz - 68, dir, '#38bdf8');
+          } else if (st === 'flying_kick') {
+            // Space+K: Phi thân cánh lượn trắng + mưa lá bài ánh trăng + chim bồ câu sải cánh
+            if (cross(0.14)) {
+              fx.createPhantomDoveBurst?.(gx - dir * 16, gy + gz - 72, dir, 2, false);
+              fx.createPhantomSmokePop?.(gx - dir * 18, gy + gz - 60, 44, false);
+            }
+            if (cross(0.38)) {
+              fx.createPhantomCardFan?.(gx + dir * 42, gy + gz - 56, dir, 5, 0.85, 440);
+              fx.createPhantomMagicRing?.(gx + dir * 24, gy, 76, '#38bdf8');
+            }
+          } else if (st === 'counter_hand_strike') {
+            if (cross(0.06)) {
+              fx.createPhantomMagicRing?.(gx, gy, 88, '#38bdf8');
+              fx.createPhantomSmokePop?.(gx, gy - 50, 56, false);
+            }
+            if (cross(0.34)) {
+              fx.createPhantomJokerShot?.(gx + dir * 66, gy - 84, dir);
+              fx.createPhantomCardFan?.(gx + dir * 62, gy - 82, dir, 7, 0.95, 520);
+              fx.createPhantomDoveBurst?.(gx + dir * 36, gy - 84, dir, 5, false);
+              fx.createMuzzleFlash(gx + dir * 72, gy - 84, dir, '#a855f7');
+            }
+          } else if (st === 'counter_leg_strike' && cross(0.34)) {
+            fx.createPhantomMagicRing?.(gx + dir * 32, gy, 96, '#38bdf8');
+            fx.createPhantomMoonCrescent?.(gx + dir * 42, gy - 68, dir, 96);
+            fx.createPhantomSmokePop?.(gx + dir * 24, gy - 45, 52, true);
+          } else if (st === 'boss_bash') {
+            if (cross(0.12)) fx.createPhantomSmokePop?.(gx, gy - 45, 50, false);
+            if (cross(0.42)) {
+              fx.createPhantomCardFan?.(gx + dir * 68, gy - 80, dir, 6, 0.72, 510);
+              fx.createPhantomDoveBurst?.(gx + dir * 44, gy - 76, dir, 3, false);
+              fx.createMuzzleFlash(gx + dir * 74, gy - 80, dir, '#38bdf8');
+            }
+          } else if (st === 'ultimate_barrage') {
+            if (cross(0.04)) {
+              fx.triggerPhantomMoonCity?.(2.55);
+              fx.createPhantomSmokePop?.(gx, gy - 55, 68, true);
+              fx.createPhantomDoveBurst?.(gx, gy - 95, dir, 5, true);
+            }
+            const beats = [0.18, 0.28, 0.38, 0.48, 0.58, 0.68];
+            beats.forEach((b, idx) => {
+              if (cross(b)) {
+                const my = (idx >= 3 && idx <= 4) ? gy - 62 : gy - 82;
+                fx.createPhantomCardFan?.(gx + dir * 74, my, dir, 5, 0.56, 560);
+                fx.createMuzzleFlash(gx + dir * 78, my, dir, idx % 2 ? '#ffffff' : '#38bdf8');
+                if (idx % 2 === 0) fx.createPhantomDoveBurst?.(gx + dir * 35, my - 25, dir, 3, true);
+              }
+            });
+            if (cross(0.74)) {
+              fx.createPhantomCardFan?.(gx + dir * 76, gy - 84, dir, 10, 1.25, 540);
+              fx.createPhantomDoveBurst?.(gx + dir * 45, gy - 88, dir, 6, true);
+              fx.createPhantomMagicRing?.(gx + dir * 52, gy, 128, '#e0f2fe');
+            }
+          } else if (st === 'victory_sieutrom') {
+            if (cross(0.05)) {
+              fx.triggerPhantomMoonCity?.(4.4);
+              fx.createPhantomMagicRing?.(gx, gy, 88, '#38bdf8');
+            }
+            if (cross(0.22)) {
+              fx.createPhantomGrappleLine?.(gx + dir * 18, gy - 118, dir, 1.15);
+              fx.createMuzzleFlash(gx + dir * 20, gy - 118, dir, '#38bdf8');
+              fx.createPhantomSmokePop?.(gx, gy - 32, 82, true);
+              fx.createPhantomDoveBurst?.(gx, gy - 68, dir, 6, true);
+            }
+            if (cross(0.42)) {
+              fx.createPhantomCardFan?.(gx, gy - 210, dir, 8, 2.4, 300);
+              fx.createPhantomDoveBurst?.(gx, gy - 210, dir, 5, true);
+              fx.addFloatingText?.('🎩 SIÊU TRỘM ÁNH TRĂNG — HẸN GẶP DƯỚI TRĂNG!', gx, gy - 285, 'ultimate');
+            }
+          }
+          return;
+        }
         if (st === 'dodge' && cross(0.08)) {
           fx.createDust(gx, gy, 6, 30);
           fx.createBanknoteScatter(gx, gy - 20, 3);
@@ -482,10 +793,32 @@
       onApply(player) {
         player.dmgMul = (player.dmgMul || 1) * 1.06;
         player.damageReduction = Math.min(0.45, (player.damageReduction || 0) + 0.08);
+        player.dodgeIframeMul = Math.max(player.dodgeIframeMul || 1, 1.25);
+        player._phantomRunFxTimer = 0;
         player.passive_nhanNgocHuyet = true;
         player.passive_hachTamXichHuyet = true;
         player.passive_longBoChanThien = true;
         player.passive_baKhiTocTruong = true;
+      },
+      onUpdate(player, dt) {
+        if (!player || player.isDead) return;
+        if (isSieuTromSkin(player)) {
+          const isDashing = player.state === 'run' || (player.state === 'walk' && Math.abs(player.vx || 0) > 255);
+          if (isDashing && (player.z || 0) === 0 && window.effectManager) {
+            player._phantomRunFxTimer = (player._phantomRunFxTimer || 0) - dt;
+            if (player._phantomRunFxTimer <= 0) {
+              player._phantomRunFxTimer = 0.085;
+              const dir = player.facing || 1;
+              window.effectManager.addGhostTrail(player, 'rgba(224, 242, 254, 0.52)');
+              window.effectManager.createPhantomRunTrail?.(player.x - dir * 16, (player.y || 580) - 52, dir);
+              if (Math.random() < 0.55) {
+                window.effectManager.createEnergySparks(player.x - dir * 18, (player.y || 580) - 22, 2);
+              }
+            }
+          } else {
+            player._phantomRunFxTimer = 0;
+          }
+        }
       },
       onBeforeTakeDamage(player, ctx) {
         if (player.hp - ctx.amount < player.maxHp * 0.35 && !player._xichHuyetArmorTriggered) {
@@ -493,14 +826,18 @@
           const healAmt = Math.round(player.maxHp * 0.08);
           player.hp = Math.min(player.maxHp, player.hp + healAmt);
           const isTL = isThuongLuongSkin(player);
-          const armorCol = isTL ? '#06b6d4' : '#f59e0b';
+          const isST = isSieuTromSkin(player);
+          const armorCol = isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b');
           if (typeof player.activateAuraArmor === 'function') {
             player.activateAuraArmor(3, armorCol);
           }
           if (window.effectManager) {
-            window.effectManager.addFloatingText(isTL ? '🐉 THỦY LÂN HỘ THỂ!' : 'HẬU PHƯƠNG THÉP!', player.x, player.y - 150, 'ult');
+            window.effectManager.addFloatingText(isST ? '🎩 ẢO ẢNH NGUYỆT QUANG!' : (isTL ? '🐉 THỦY LÂN HỘ THỂ!' : 'HẬU PHƯƠNG THÉP!'), player.x, player.y - 150, 'ult');
             window.effectManager.createShockRing(player.x, player.y, armorCol);
-            if (isTL) {
+            if (isST) {
+              window.effectManager.createPhantomSmokePop?.(player.x, player.y - 45, 70, true);
+              window.effectManager.createPhantomDoveBurst?.(player.x, player.y - 70, player.facing || 1, 4, true);
+            } else if (isTL) {
               if (typeof window.effectManager.createSerpentWaterPillar === 'function') {
                 window.effectManager.createSerpentWaterPillar(player.x, player.y, 240, 58);
               }
@@ -511,32 +848,78 @@
         return null;
       },
       onDodge(player, ctx) {
-        if (ctx) ctx.dodgeSpeed = 480;
+        if (ctx) ctx.dodgeSpeed = 525;
+        // Buff thực chiến cho [L] Phó Văn Anh (áp dụng đồng bộ mọi skin — non-P2W):
+        // 1. Nạp đạn Chí Mạng kế tiếp + Hồi +12 Thể lực + Giáp Kim Cang 0.85s
+        // 2. Ném khói Habana tại điểm xuất phát làm Mù (1.4s), Làm Chậm (1.5s) & phá 8 Định Lực địch xung quanh
+        player.nextHitCrit = true;
+        player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 12);
+        if (typeof player.setAuraArmor === 'function') {
+          player.setAuraArmor('gold', 0.85);
+        }
+        const inPvp = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+        const smokeDmg = inPvp ? 8 : 10;
+        const nearby = getVanAnhNearbyTargets(player, 155);
+        for (const e of nearby) {
+          e.blindTimer = Math.max(e.blindTimer || 0, 1.4);
+          e.slowTimer = Math.max(e.slowTimer || 0, 1.5);
+          e.speedMul = Math.min(e.speedMul || 1, 0.72);
+          if (typeof e.poise === 'number') {
+            e.poise = Math.max(0, e.poise - 8);
+          }
+          if (typeof e.takeDamage === 'function') {
+            e._skipPassiveTrigger = true;
+            try {
+              if (e.isRemotePlayer) e.takeDamage(smokeDmg, 0, false, { bypassInvincible: true });
+              else e.takeDamage(smokeDmg, 0, false);
+            } finally {
+              e._skipPassiveTrigger = false;
+            }
+          }
+        }
+
         const isTL = isThuongLuongSkin(player);
+        const isST = isSieuTromSkin(player);
         if (window.effectManager) {
-          window.effectManager.addFloatingText(isTL ? '🌊 LẶN SÓNG THUỒNG LUỒNG!' : 'KHÓI HABANA!', player.x, player.y - 140, 'dodge');
-          window.effectManager.addGhostTrail(player, isTL ? 'rgba(6, 182, 212, 0.56)' : 'rgba(245, 158, 11, 0.45)');
-          if (isTL) {
+          window.effectManager.addFloatingText(
+            isST ? '🎩 KHÓI ẢO THUẬT — NẠP BÀI CHÍ MẠNG (+12 TL)!' : (isTL ? '🌊 LẶN SÓNG — CHÍ MẠNG (+12 TL)!' : '💨 KHÓI HABANA — MÙ ĐỊCH & CHÍ MẠNG (+12 TL)!'),
+            player.x, player.y - 145, 'dodge'
+          );
+          window.effectManager.addGhostTrail(player, isST ? 'rgba(224, 242, 254, 0.68)' : (isTL ? 'rgba(6, 182, 212, 0.56)' : 'rgba(245, 158, 11, 0.52)'));
+          if (isST) {
+            window.effectManager.createPhantomSmokePop?.(player.x, player.y - 45, 72, true);
+            window.effectManager.createPhantomMagicRing?.(player.x, player.y, 78, '#38bdf8');
+            window.effectManager.createPhantomDoveBurst?.(player.x, player.y - 68, -(player.facing || 1), 4, false);
+          } else if (isTL) {
             if (typeof window.effectManager.createSerpentDashWake === 'function') {
               window.effectManager.createSerpentDashWake(player.x, player.y - 45, player.facing || 1);
             }
             window.effectManager.createShockRing(player.x, player.y, '#06b6d4');
             spawnThuongLuongWave(window.effectManager, player.x, player.y - 45, -(player.facing || 1), 14, 38);
+          } else {
+            window.effectManager.createDust?.(player.x, player.y, 14, 48);
+            window.effectManager.createShockRing?.(player.x, player.y, '#f59e0b');
+            window.effectManager.createBanknoteScatter?.(player.x, player.y - 30, 4);
           }
         }
       },
       onHandCounter(defender, attacker) {
         if (!attacker || attacker.isDead) return;
         const isTL = isThuongLuongSkin(defender);
+        const isST = isSieuTromSkin(defender);
         attacker.takeDamage(34, defender.facing * 260, true);
         attacker.stunTimer = Math.max(attacker.stunTimer || 0, 0.9);
         if (typeof attacker.poise === 'number') {
           attacker.poise = Math.max(0, attacker.poise - 14);
         }
         if (window.effectManager) {
-          window.effectManager.addFloatingText(isTL ? '🐉 LONG VĨ QUẤT SÓNG!' : 'GÍ SÚNG GIẢM THANH!', attacker.x, attacker.y - 145, 'crit');
-          window.effectManager.createShockRing(attacker.x, attacker.y, isTL ? '#06b6d4' : '#f59e0b');
-          if (isTL) {
+          window.effectManager.addFloatingText(isST ? '🃏 ÁT CHỦ BÀI JOKER!' : (isTL ? '🐉 LONG VĨ QUẤT SÓNG!' : 'GÍ SÚNG GIẢM THANH!'), attacker.x, attacker.y - 145, 'crit');
+          window.effectManager.createShockRing(attacker.x, attacker.y, isST ? '#a855f7' : (isTL ? '#06b6d4' : '#f59e0b'));
+          if (isST) {
+            window.effectManager.createPhantomJokerShot?.(defender.x + (defender.facing || 1) * 44, (defender.y || 580) - 82, defender.facing || 1);
+            window.effectManager.createPhantomMagicRing?.(attacker.x, attacker.y || 580, 86, '#38bdf8');
+            window.effectManager.createPhantomDoveBurst?.(attacker.x, (attacker.y || 580) - 70, defender.facing || 1, 4, false);
+          } else if (isTL) {
             if (typeof window.effectManager.createSerpentTidalSlash === 'function') {
               window.effectManager.createSerpentTidalSlash(attacker.x, attacker.y - 68, defender.facing || 1, 1.3);
             }
@@ -550,8 +933,9 @@
       },
       onLegCounter(defender, attacker) {
         const isTL = isThuongLuongSkin(defender);
+        const isST = isSieuTromSkin(defender);
         if (typeof defender.activateAuraArmor === 'function') {
-          defender.activateAuraArmor(1, isTL ? '#06b6d4' : '#f59e0b');
+          defender.activateAuraArmor(1, isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b'));
         } else if (typeof defender.setAuraArmor === 'function') {
           defender.setAuraArmor('gold', 1.2);
         }
@@ -562,8 +946,11 @@
             attacker.poise = Math.max(0, attacker.poise - 20);
           }
           if (window.effectManager) {
-            if (typeof window.effectManager.createShockRing === 'function') window.effectManager.createShockRing(attacker.x, attacker.y || 580, isTL ? '#06b6d4' : '#f59e0b');
-            if (isTL) {
+            if (typeof window.effectManager.createShockRing === 'function') window.effectManager.createShockRing(attacker.x, attacker.y || 580, isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b'));
+            if (isST) {
+              window.effectManager.createPhantomMoonCrescent?.(attacker.x, (attacker.y || 580) - 66, defender.facing || 1, 96);
+              window.effectManager.createPhantomMagicRing?.(attacker.x, attacker.y || 580, 92, '#38bdf8');
+            } else if (isTL) {
               if (typeof window.effectManager.createSerpentWaterPillar === 'function') {
                 window.effectManager.createSerpentWaterPillar(attacker.x, attacker.y || 580, 220, 52);
               }
@@ -572,17 +959,22 @@
               }
               spawnThuongLuongWave(window.effectManager, attacker.x, (attacker.y || 580) - 55, defender.facing || 1, 18, 42);
             }
-            if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isTL ? '🌊 TRIỀU CƯỜNG KHÓA CHÂN (-20 POISE / +1 GIÁP)!' : '🔫 PHÁT BẮN BẺ KHỚP (-20 POISE / +1 GIÁP)!', attacker.x, (attacker.y || 580) - 165, 'crit');
+            if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isST ? '🌙 NGUYỆT CƯỚC ẢO ẢNH (-20 POISE / +1 GIÁP)!' : (isTL ? '🌊 TRIỀU CƯỜNG KHÓA CHÂN (-20 POISE / +1 GIÁP)!' : '🔫 PHÁT BẮN BẺ KHỚP (-20 POISE / +1 GIÁP)!'), attacker.x, (attacker.y || 580) - 165, 'crit');
           }
         }
       },
       onStanceSpecial(player) {
         const isTL = isThuongLuongSkin(player);
+        const isST = isSieuTromSkin(player);
         player.nextHitCrit = true;
         player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 10);
         if (typeof player.setAuraArmor === 'function') player.setAuraArmor('gold', 0.8);
         if (window.effectManager) {
-          if (isTL) {
+          if (isST) {
+            window.effectManager.createPhantomMagicRing?.(player.x, player.y || 580, 88, '#38bdf8');
+            window.effectManager.createPhantomSmokePop?.(player.x, (player.y || 580) - 48, 56, true);
+            window.effectManager.createPhantomDoveBurst?.(player.x, (player.y || 580) - 72, player.facing || 1, 3, false);
+          } else if (isTL) {
             if (typeof window.effectManager.createSerpentWaterPillar === 'function') {
               window.effectManager.createSerpentWaterPillar(player.x, player.y || 580, 230, 54);
             }
@@ -594,31 +986,49 @@
           } else if (typeof window.effectManager.createDust === 'function') {
             window.effectManager.createDust(player.x, player.y || 580, 10, 36);
           }
-          if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isTL ? '🐉 HẢI KHÍ TỤ LỰC CHÍ MẠNG (+10 TL)!' : '🥃 KHÓI HABANA NẠP ĐẠN CHÍ MẠNG (+10 TL)!', player.x, (player.y || 580) - 175, 'heal');
+          if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isST ? '🎩 NẠP BÀI ÁNH TRĂNG CHÍ MẠNG (+10 TL)!' : (isTL ? '🐉 HẢI KHÍ TỤ LỰC CHÍ MẠNG (+10 TL)!' : '🥃 KHÓI HABANA NẠP ĐẠN CHÍ MẠNG (+10 TL)!'), player.x, (player.y || 580) - 175, 'heal');
         }
         return true;
       },
       onDodgeFollowup(player, btn) {
         const isTL = isThuongLuongSkin(player);
+        const isST = isSieuTromSkin(player);
         if (btn === 'K') {
           player.startAttack('kick_push', 0.48, 225);
           player._moveVariant = 'wk';
-          if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
-            window.effectManager.addFloatingText(isTL ? '🌊 ĐẠP SÓNG THUỒNG LUỒNG!' : '🥾 ỦNG THÂN ĐẾ ĐÔ!', player.x, (player.y || 580) - 150, 'crit');
+          if (window.effectManager) {
+            if (isST) {
+              window.effectManager.createPhantomMoonCrescent?.(player.x + (player.facing || 1) * 36, (player.y || 580) - 64, player.facing || 1, 88);
+            }
+            if (typeof window.effectManager.addFloatingText === 'function') {
+              window.effectManager.addFloatingText(isST ? '🌙 NGUYỆT ĐẠP ẢO THUẬT!' : (isTL ? '🌊 ĐẠP SÓNG THUỒNG LUỒNG!' : '🥾 ỦNG THÂN ĐẾ ĐÔ!'), player.x, (player.y || 580) - 150, 'crit');
+            }
           }
           return true;
         }
         player.startAttack('punch_hook', 0.40, 190);
-        if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
-          window.effectManager.addFloatingText(isTL ? '🐉 QUẬT VÂY ĐỎ THỦY QUÁI!' : '🔫 QUẤT BÁNG SÚNG HẮC KIM!', player.x, (player.y || 580) - 150, 'dodge');
+        if (window.effectManager) {
+          if (isST) {
+            window.effectManager.createPhantomJokerShot?.(player.x + (player.facing || 1) * 44, (player.y || 580) - 78, player.facing || 1);
+          }
+          if (typeof window.effectManager.addFloatingText === 'function') {
+            window.effectManager.addFloatingText(isST ? '🃏 QUẤT SÚNG BÀI JOKER!' : (isTL ? '🐉 QUẬT VÂY ĐỎ THỦY QUÁI!' : '🔫 QUẤT BÁNG SÚNG HẮC KIM!'), player.x, (player.y || 580) - 150, 'dodge');
+          }
         }
         return true;
       },
       onAttackHit(attacker, defender, attackData, combatSystem, hitCtx) {
         if (!defender || defender.isDead) return;
         const isTL = isThuongLuongSkin(attacker);
+        const isST = isSieuTromSkin(attacker);
         const isHeavyHit = !!(attackData && (attackData.weight === 'ultimate' || attackData.weight === 'heavy'));
-        if (isTL && window.effectManager) {
+        if (isST && window.effectManager) {
+          if (hitCtx && hitCtx.effectiveMove === 'hook_run') {
+            window.effectManager.createPhantomJokerShot?.(attacker.x + (attacker.facing || 1) * 42, (defender.y || 580) - 72, attacker.facing || 1);
+          } else {
+            window.effectManager.createPhantomCardFan?.(defender.x, (defender.y || 580) - 66, attacker.facing || 1, isHeavyHit ? 5 : 2, 0.72, 320);
+          }
+        } else if (isTL && window.effectManager) {
           if (typeof window.effectManager.createSerpentTidalSlash === 'function') {
             window.effectManager.createSerpentTidalSlash(defender.x, (defender.y || 580) - 68, attacker.facing || 1, isHeavyHit ? 1.25 : 0.92);
           }
@@ -629,7 +1039,7 @@
             defender.poise = Math.max(0, defender.poise - 8);
           }
           if (window.effectManager) {
-            window.effectManager.createShockRing(defender.x, defender.y, isTL ? '#06b6d4' : '#f59e0b');
+            window.effectManager.createShockRing(defender.x, defender.y, isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b'));
             if (isTL && typeof window.effectManager.createSerpentWaterPillar === 'function') {
               window.effectManager.createSerpentWaterPillar(defender.x, defender.y, 180, 42);
             }
@@ -646,7 +1056,11 @@
             if (typeof defender.setState === 'function') defender.setState('knockdown', 1.0);
           }
           if (window.effectManager) {
-            if (isTL) {
+            if (isST) {
+              window.effectManager.createMuzzleFlash?.(attacker.x + (attacker.facing || 1) * 55, (attacker.y || 580) - 78, attacker.facing || 1, '#a855f7');
+              window.effectManager.createPhantomDoveBurst?.(defender.x, (defender.y || 580) - 70, attacker.facing || 1, 2, false);
+              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🃏 BỒI BÀI JOKER (+14)!', defender.x, (defender.y || 580) - 165, 'crit');
+            } else if (isTL) {
               if (typeof window.effectManager.createSerpentTidalSlash === 'function') {
                 window.effectManager.createSerpentTidalSlash(defender.x, (defender.y || 580) - 70, attacker.facing || 1, 1.38);
               }
@@ -846,6 +1260,16 @@
         }
 
         player.vx = -player.facing * 30 * (1 - p);
+        const isST = isSieuTromSkin(player);
+        if (isST && !player._stUltInit) {
+          player._stUltInit = true;
+          if (fx) {
+            fx.triggerPhantomMoonCity?.(2.6);
+            fx.createPhantomSmokePop?.(player.x, player.y - 52, 72, true);
+            fx.createPhantomDoveBurst?.(player.x, player.y - 96, player.facing || 1, 6, true);
+            fx.addFloatingText?.('🌙 NGUYỆT ẢNH ẢO THUẬT — BÃO BÀI BỒ CÂU!', player.x, player.y - 165, 'ultimate');
+          }
+        }
         const shots = Math.min(12, Math.floor(p * 12));
         while ((player._ultStep || 0) < shots && p < 1) {
           player._ultStep = (player._ultStep || 0) + 1;
@@ -859,7 +1283,12 @@
           }
           const mx = player.x + player.facing * 78;
           const my = player.y - 80;
-          if (fx && Array.isArray(fx.particles)) {
+          if (isST && fx) {
+            fx.createPhantomCardFan?.(mx, my + (Math.random() - 0.5) * 16, player.facing || 1, 3, 0.36, 590);
+            if (player._ultStep % 3 === 0) {
+              fx.createPhantomDoveBurst?.(player.x + player.facing * 35, my - 24, player.facing || 1, 3, true);
+            }
+          } else if (fx && Array.isArray(fx.particles)) {
             for (let i = 0; i < 6; i++) {
               fx.particles.push({
                 x: mx + player.facing * i * 6, y: my + (Math.random() - 0.5) * 4,
@@ -879,28 +1308,37 @@
             if (typeof target.poise === 'number') target.poise = Math.max(0, target.poise - 2);
           }
         }
-        if (fx && Math.random() < 0.3) fx.addGhostTrail(player, 'rgba(245, 158, 11, 0.4)');
+        if (fx && Math.random() < 0.3) fx.addGhostTrail(player, isST ? 'rgba(224, 242, 254, 0.55)' : 'rgba(245, 158, 11, 0.4)');
         if (p >= 1) {
-          if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(2, '#f59e0b');
+          if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(2, isST ? '#38bdf8' : '#f59e0b');
           if (fx) {
-            fx.createUltimateBlast(player.x + player.facing * 60, player.y - 55, { primary: '#f59e0b', secondary: '#dc2626', flash: '#facc15' });
-            fx.createBanknoteScatter(player.x + player.facing * 50, player.y - 40, 12);
-            fx.createShockRing(player.x, player.y, '#f59e0b');
-            fx.triggerScreenShake(24, 0.6);
-            if (Array.isArray(fx.particles)) {
-              for (let i = 0; i < 36; i++) {
-                fx.particles.push({
-                  x: player.x + (Math.random() - 0.5) * 520, y: player.y - 260 - Math.random() * 120,
-                  vx: (Math.random() - 0.5) * 1.5, vy: 3 + Math.random() * 4,
-                  size: 3.5 + Math.random() * 3, color: Math.random() < 0.5 ? '#facc15' : '#f59e0b', alpha: 1,
-                  life: 0.9, maxLife: 0.9, gravity: 0.2
-                });
+            if (isST) {
+              fx.createUltimateBlast(player.x + player.facing * 60, player.y - 55, { primary: '#38bdf8', secondary: '#ffffff', flash: '#e0f2fe' });
+              fx.createPhantomCardFan?.(player.x + player.facing * 50, player.y - 78, player.facing || 1, 12, 1.8, 520);
+              fx.createPhantomDoveBurst?.(player.x + player.facing * 45, player.y - 90, player.facing || 1, 8, true);
+              fx.createPhantomMagicRing?.(player.x, player.y, 145, '#38bdf8');
+              fx.triggerScreenShake(22, 0.55);
+            } else {
+              fx.createUltimateBlast(player.x + player.facing * 60, player.y - 55, { primary: '#f59e0b', secondary: '#dc2626', flash: '#facc15' });
+              fx.createBanknoteScatter(player.x + player.facing * 50, player.y - 40, 12);
+              fx.createShockRing(player.x, player.y, '#f59e0b');
+              fx.triggerScreenShake(24, 0.6);
+              if (Array.isArray(fx.particles)) {
+                for (let i = 0; i < 36; i++) {
+                  fx.particles.push({
+                    x: player.x + (Math.random() - 0.5) * 520, y: player.y - 260 - Math.random() * 120,
+                    vx: (Math.random() - 0.5) * 1.5, vy: 3 + Math.random() * 4,
+                    size: 3.5 + Math.random() * 3, color: Math.random() < 0.5 ? '#facc15' : '#f59e0b', alpha: 1,
+                    life: 0.9, maxLife: 0.9, gravity: 0.2
+                  });
+                }
               }
             }
           }
           for (const e of enemies) {
             if (!e.isDead && Math.abs(e.x - player.x) < 380) hitEnemy(e, 95, 16, true);
           }
+          player._stUltInit = false;
           player.hitTargets.clear();
           player.setState('idle');
         }

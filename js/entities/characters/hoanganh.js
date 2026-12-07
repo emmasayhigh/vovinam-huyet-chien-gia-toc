@@ -64,9 +64,9 @@
       styleType: 'boss_hoanganh',
       portrait: 'boss_hoanganh',
       playable: true,
-      role: 'Võ sĩ trấn thủ Thập Vạn Đại Sơn — đối trọng với tốc độ của Ngô Nhất Nghị.',
-      motive: 'Bảo vệ gia đình, vùng đất và di nguyện của người đã khuất. Không vì tiền thưởng, không vì danh tiếng.',
-      bio: 'Hoàng Anh sống bằng luật của núi: ai bước qua ranh giới, người đó phải trả giá. Hắn biết hồ sơ bí mật nằm trong tay ai, và hắn không định giao nó cho bất kỳ ai đang ra lệnh từ xa.',
+      role: 'Thần Binh Đại Ngàn Thập Vạn Đại Sơn — Truyền nhân Thái Cực Bát Quái Cuốc với cây cuốc sắt 38kg thủ hộ mạch đất hiếm chiến lược.',
+      motive: 'Bảo vệ Mạch Đất Hiếm Thập Vạn Đại Sơn, gia đình và di nguyện Huyết Thư của bà Cao Thúy Chi — người mẹ thứ hai từng được anh cưu mang.',
+      bio: 'Ẩn sĩ trên dãy Thập Vạn Đại Sơn nơi biên viễn Tây Nam. Ba mươi năm trước anh cưu mang bà Cao Thúy Chi khi bà chạy trốn khỏi Triệu gia và nhận trọn quyền giữ Hạch Tâm lẫn Huyết Thư. Khi Ngô Nhất Nghị tung đòn kẹp cổ số 11 đột kích hầm mỏ, chính Hoàng Anh vung cán cuốc sắt 38kg đánh dội ngược Sát Thần Vovinam và đón Đàn Em Họ Phó, Văn Anh, Tiến Đăng đưa chân tướng về Thượng Hải.',
       fightingStyle: 'Chậm nhưng mạnh, tầm đánh rộng, đỡ đòn và phản công, đòn nặng rung mặt đất, gián đoạn combo thiếu tính toán. Vũ khí nhận diện: cây cuốc sắt đặc chế.',
       strengths: 'Sức mạnh vượt trội, kiểm soát khoảng cách, super armor với đòn nhẹ, AoE mặt đất bắt buộc phải nhảy.',
       weaknesses: 'Sau mỗi đòn rộng là khoảng trống rõ ràng — đọc nhịp và phản công đúng lúc là con đường thắng.',
@@ -80,13 +80,14 @@
       ultimate: { name: 'THỔNG SƠN CHÙY', desc: 'Nện cuốc xuống đất: sóng xung kích 2 bên + knockdown diện rộng.' },
       stats: { power: 5, speed: 2, defense: 5, technique: 3, range: 5 },
       relations: [
-        { who: 'Ngô Nhất Nghị', rel: 'Đối trọng phong cách: nặng vs nhanh' },
-        { who: 'Phó Mộc Đăng', rel: 'Cùng họ nhưng khác cách nhìn về hồ sơ' },
-        { who: 'Hứa Vũ Đại', rel: 'Không tin một lời nào từ mạng lưới ngầm' }
+        { who: 'Cao Thúy Chi', rel: 'Mẫu hậu Triệu gia được Hoàng Anh cưu mang như mẹ ruột và trao lại Huyết Thư & quyền giữ mỏ' },
+        { who: 'Đàn Em Họ Phó, Văn Anh & Tiến Đăng', rel: 'Phái đoàn họ Phó đích thân mang đoàn xe thiết giáp lên núi nghênh đón' },
+        { who: 'Ngô Nhất Nghị', rel: 'Từng ăn trọn cú quét cán cuốc sắt 38kg của Hoàng Anh khi tung đòn kẹp cổ số 11' },
+        { who: 'Triệu Đình An', rel: 'Bị cuốc sắt Hoàng Anh đánh gãy đôi đại đao trước Đại Điện Triệu gia' }
       ],
       events: [
-        'Hồi III: Đối đầu Nghị trên núi — bước ngoặt về lựa chọn',
-        'Chọn "Ở lại nghe sự thật" sẽ mở Kết Thức Chân Tướng'
+        'Hồi IV–V: Nhận di nguyện Huyết Thư bà Cao Thúy Chi và đánh lui cuộc đột kích của Ngô Nhất Nghị & Phó Dung Hải trên Thập Vạn Đại Sơn',
+        'Hồi VIII: Đem theo Huyết Thư & khăn tay tiến vào Đại Điện Triệu Gia, khiến Vinh Tâm sụp đổ và Đình An quy hàng'
       ],
       unlock: { type: 'stage', stage: 8, text: 'Hoàn thành Hồi III (Màn 8 — Thập Vạn Đại Sơn)' }
     },
@@ -104,7 +105,7 @@
       color: '#f59e0b',
       image: 'assets/images/characters/char_hoanganh.png',
       vovinamImage: 'assets/images/characters/char_hoanganh_vovinam.png',
-      bio: 'Trấn thủ Thập Vạn Đại Sơn, sống theo luật của núi rừng. Sức mạnh bẩm sinh dời non lấp bể, coi nhẹ những đòn tấn công tầm thường của kẻ địch.',
+      bio: 'Ẩn sĩ trên dãy Thập Vạn Đại Sơn với cây cuốc sắt nguyên khối 38kg và Thái Cực Bát Quái Cuốc. Là người cưu mang bà Cao Thúy Chi suốt những năm cuối đời và giữ trọn di nguyện Huyết Thư bảo vệ Mạch Đất Hiếm.',
       stats: { power: 100, speed: 55, defense: 90, technique: 70 },
       skills: [
         { key: 'J / K', icon: '⛏️', name: 'Thiết Cuốc Trảm', desc: 'Quét cuốc sắt ngang người với phạm vi cực rộng.' },

@@ -59,12 +59,15 @@ class GameBase {
     this.escapeTimer = 0;
     this.bossZoom = 0;            // zoom camera khi boss ra mắt (0 = không zoom)
     this.bossIntroTarget = null;
+    this.pvpVictoryZoom = 0;      // zoom camera vào người thắng PvP
+    this.pvpVictoryTarget = null;
     this.endingShown = false;
 
     // Hệ thống Huyết Án Họ Phó & Điều tra:
     this.stageEvidence = null;
     this.dungHaiSubdueMode = false;
     this.dungHaiSubdued = false;
+    this._bloodLetterArmed = false;
     this.allyCooldown = 0;
 
     // Ngô Nhất Nghị trình diễn trên màn hình tiêu đề
@@ -172,6 +175,9 @@ class GameBase {
     if (!opts.keepBossRush && window.bossRushManager && typeof window.bossRushManager.cancel === 'function') {
       window.bossRushManager.cancel();
     }
+    if (!opts.keepRaid && window.raidManager && typeof window.raidManager.cancel === 'function') {
+      window.raidManager.cancel();
+    }
     if (!opts.keepFlashback && window.flashbackMission && typeof window.flashbackMission.cancel === 'function') {
       window.flashbackMission.cancel();
     }
@@ -194,10 +200,13 @@ class GameBase {
     this.stageHazardMode = null;
 
     if (!opts.keepBossRush) this.isBossRush = false;
+    if (!opts.keepRaid) this.isRaid = false;
     this.pendingChoice = null;
     this.hitStop = 0;
     this.bossZoom = 0;
     this.bossIntroTarget = null;
+    this.pvpVictoryZoom = 0;
+    this.pvpVictoryTarget = null;
     this._bossDefeatedHandled = false;
     this._pausedNoModalTimer = 0;
     this.stageCompletedPending = false;
@@ -273,6 +282,8 @@ class GameBase {
     this.maxAttackTokens = (sNum <= 1) ? 1 : 2;
     this.escapeTimer = 2.5;
     this.bossZoom = 0;
+    this.pvpVictoryZoom = 0;
+    this.pvpVictoryTarget = null;
     this.stageCompletedPending = false;
     this._waveVictoryScheduled = false;
     this.endingShown = false;
@@ -293,6 +304,8 @@ class GameBase {
     }
     this.dungHaiSubdueMode = false;
     this.dungHaiSubdued = false;
+    this._bloodLetterArmed = !isOnlineMatch && !this.isBossRush && sNum === 21 &&
+      !!(window.investigationManager && typeof window.investigationManager.hasDecodedBloodLetter === 'function' && window.investigationManager.hasDecodedBloodLetter(window.saveManager));
     this.allyCooldown = 0;
     this.stageTimeLimit = Number(stageData.timeLimit) > 0 ? Number(stageData.timeLimit) : 0;
     this._lastDisplayedTimeSec = -1;
@@ -336,10 +349,22 @@ class GameBase {
     if (window.menuManager) window.menuManager.hideAll();
 
     // Phát Thoại Khởi Đầu Màn Chơi (Intro Cutscene)
+    let activeSynergy = null;
+    if (this.player && typeof this.player.applyClanSynergy === 'function' && window.ClanSystem) {
+      const savedAlly = (window.allyManager && window.allyManager.selectedAllyId)
+        || (window.saveManager && window.saveManager.data && window.saveManager.data.selectedAlly)
+        || 'auto';
+      const heroId = this.player.charId || this.player.characterId;
+      const effectiveAlly = window.ClanSystem.resolveEffectiveAllyForStage(heroId, savedAlly, stageData, window.allyManager);
+      activeSynergy = this.player.applyClanSynergy(effectiveAlly, { isPvp: false });
+    }
     const beginGameplay = () => {
       this.state = 'PLAYING';
       if (window.uiManager) window.uiManager.showHUD();
       this.summonStoryAlly(stageData);
+      if (activeSynergy && activeSynergy.active) {
+        this.toast(`${activeSynergy.icon} DUYÊN GIA TỘC: ${activeSynergy.name} (${activeSynergy.summary})`);
+      }
     };
     if (stageData.introDialogue && stageData.introDialogue.length > 0) {
       this.state = 'CUTSCENE';
@@ -418,12 +443,19 @@ class GameBase {
         }
       }
       if (this.state !== 'CUTSCENE') this._cutsceneInputCleared = false;
-      this.cineBar += ((this.state === 'CUTSCENE' ? 1 : 0) - this.cineBar) * Math.min(1, rawDt * 6);
+      this.cineBar += (((this.state === 'CUTSCENE' || this.pvpVictoryZoom > 0.05) ? 1 : 0) - this.cineBar) * Math.min(1, rawDt * 6);
 
       // Zoom điện ảnh khi boss ra mắt — tự lùi về bình thường
       if (this.bossZoom > 0) {
         this.bossZoom = Math.max(0, this.bossZoom - rawDt * (this.state === 'CUTSCENE' ? 0.35 : 0.8));
         if (this.bossZoom === 0) this.bossIntroTarget = null;
+      }
+      // Zoom điện ảnh vào người chiến thắng PvP
+      if (this.pvpVictoryTarget && window.onlineManager?.isActive && window.onlineManager?.mode === 'pvp' && window.onlineManager?._roundOver) {
+        this.pvpVictoryZoom = Math.min(1, (this.pvpVictoryZoom || 0) + rawDt * 2.5);
+      } else if (this.pvpVictoryZoom > 0) {
+        this.pvpVictoryZoom = Math.max(0, this.pvpVictoryZoom - rawDt * 3.0);
+        if (this.pvpVictoryZoom === 0) this.pvpVictoryTarget = null;
       }
 
       // Nghỉ hoàn toàn rAF nền khi đang ở Title Screen hoặc mở modal phủ kín để tiết kiệm CPU/GPU
@@ -507,7 +539,7 @@ class GameBase {
     this.player.update(dt, this.enemies);
 
     // 3. Cập nhật Đối Thủ & Boss (truyền danh sách địch để xử lý giãn cách không dồn cục)
-    const isCoopGuest = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'coop' && window.onlineManager.slot !== 1);
+    const isCoopGuest = !!(window.onlineManager && window.onlineManager.isActive && (window.onlineManager.mode === 'coop' || window.onlineManager.mode === 'raid') && window.onlineManager.slot !== 1);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
       if (isCoopGuest) {
@@ -575,7 +607,7 @@ class GameBase {
     this.updateStageStoryMechanics(dt);
 
     // 4b. Bảo hộ bất tử tức thời ngay khoảnh khắc Boss vừa gục (chống chết oan do đạn rơi / xuất huyết / lính lẻ trong 1.8s chờ thắng)
-    if (this.currentBoss && this.currentBoss.isDead && !this._bossDefeatedHandled) {
+    if (!this.isWorldBoss && this.currentBoss && this.currentBoss.isDead && !this._bossDefeatedHandled) {
       this._bossDefeatedHandled = true;
       this.cancelGameOverTimer();
       this.projectiles = [];
@@ -589,7 +621,7 @@ class GameBase {
         this.player.stunTimer = 0;
         this.player.invincibleTimer = Math.max(this.player.invincibleTimer || 0, 5.0);
       }
-      if (!this.isBossRush) {
+      if (!this.isBossRush && !this.isRaid && !this.isWorldBoss) {
         for (const e of this.enemies) {
           if (e && !e.isBoss && !e.isDead) {
             e.hp = 0;
@@ -601,7 +633,7 @@ class GameBase {
     }
 
     // 5. Kiểm tra Trận Đấu Boss Hoàn Thành (Chiến dịch)
-    if (!this.isBossRush && this.currentBoss && this.currentBoss.isDead && this.currentBoss.stateTimer > 1.8) {
+    if (!this.isBossRush && !this.isRaid && !this.isWorldBoss && this.currentBoss && this.currentBoss.isDead && this.currentBoss.stateTimer > 1.8) {
       if (this.currentBoss.type === 'boss_dunghai' && this.dungHaiSubdueMode && !this.dungHaiSubdued) {
         this.triggerDungHaiSubdued();
         return;
@@ -614,6 +646,19 @@ class GameBase {
     if (this.currentBoss && !this.currentBoss.isDead && this.currentBoss.truceEnabled &&
         !this.currentBoss.truceTriggered && this.currentBoss.hp <= this.currentBoss.maxHp * this.currentBoss.truceAt) {
       this.triggerTruce();
+      return;
+    }
+
+    // 6b. Điều kiện ẩn Màn 21 (Huyết Thư Cao Thúy Chi): mang Huyết Thư đã giải mã đánh Vinh Tâm <= 35% máu
+    const activeStageNum = Number((window.stageManager && window.stageManager.currentStage) || 0);
+    const hasBloodLetter = this._bloodLetterArmed ||
+      !!(window.investigationManager && typeof window.investigationManager.hasDecodedBloodLetter === 'function' && window.investigationManager.hasDecodedBloodLetter(window.saveManager));
+    if (!this.isBossRush && !this.isRaid && !(window.onlineManager && window.onlineManager.isActive) &&
+        activeStageNum === 21 && hasBloodLetter &&
+        this.currentBoss && !this.currentBoss.isDead && !this.currentBoss.bloodLetterTriggered &&
+        this.currentBoss.hp <= this.currentBoss.maxHp * 0.35 &&
+        typeof this.triggerVinhTamBloodLetterEnding === 'function') {
+      this.triggerVinhTamBloodLetterEnding();
       return;
     }
 
@@ -666,9 +711,15 @@ class GameBase {
       window.allyManager.update(dt, this.player, this.enemies);
     }
 
-    // Cập nhật Tái Đấu Boss
+    // Cập nhật Tái Đấu Boss, Khu Vực RAID & Boss World
     if (this.isBossRush && window.bossRushManager) {
       window.bossRushManager.update(dt);
+    }
+    if (this.isRaid && window.raidManager) {
+      window.raidManager.update(dt);
+    }
+    if (this.isWorldBoss && window.worldBossManager) {
+      window.worldBossManager.update(dt);
     }
 
     // 8d. Kiểm tra khống chế Dung Hải (Màn 7 nhánh B)
@@ -747,7 +798,7 @@ class GameBase {
    * Cập nhật đồng hồ đếm ngược nhiệm vụ khẩn và bẫy đàn tràng Bùa Hỏa Ngục theo màn chơi.
    */
   updateStageStoryMechanics(dt) {
-    if (this.isBossRush || (window.onlineManager && window.onlineManager.isActive)) return;
+    if (this.isBossRush || this.isRaid || (window.onlineManager && window.onlineManager.isActive)) return;
     if (this.stageCompletedPending || this._waveVictoryScheduled || this.state === 'STAGE_CLEAR') return;
     if (window.trainingManager && window.trainingManager.isActive) return;
 

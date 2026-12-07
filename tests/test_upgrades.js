@@ -141,7 +141,7 @@ const legacyData = {
   maxCombo: 15,
   stagesUnlocked: 3,
   charactersUnlocked: ['nghi', 'hoanganh'],
-  characterTrust: { hoanganh: 60, dunghai: 40, mocdang: 30, bichlam: 50 },
+  characterTrust: { hoanganh: 60, dunghai: 40, danempho: 30, bichlam: 50 },
   storyFlags: {}
 };
 const sanitized = saveMgr.sanitize(legacyData);
@@ -183,11 +183,11 @@ rec = saveMgr.getStageBest(1);
 assert(rec.rank === 'S' && rec.score === 24200, 'Lập kỷ lục S ghi đè nâng hạng thành công');
 
 // Test solveDeduction
-const dedResult = saveMgr.solveDeduction('DED_EXPULSION_TRAP', { dunghai: 25, mocdang: -15 }, 'flag_test_expulsion');
+const dedResult = saveMgr.solveDeduction('DED_EXPULSION_TRAP', { dunghai: 25, danempho: -15 }, 'flag_test_expulsion');
 assert(dedResult === true, 'solveDeduction trả về true khi giải lần đầu');
 assert(saveMgr.data.deductionsSolved.includes('DED_EXPULSION_TRAP'), 'ID suy luận được lưu trong deductionsSolved');
 assert(saveMgr.data.characterTrust.dunghai === 65, `Điểm tin cậy Dung Hải tăng đúng 25 (40+25=65): thực tế ${saveMgr.data.characterTrust.dunghai}`);
-assert(saveMgr.data.characterTrust.mocdang === 15, `Điểm tin cậy Mộc Đăng giảm đúng 15 (30-15=15): thực tế ${saveMgr.data.characterTrust.mocdang}`);
+assert(saveMgr.data.characterTrust.danempho === 15, `Điểm tin cậy Đàn Em Họ Phó giảm đúng 15 (30-15=15): thực tế ${saveMgr.data.characterTrust.danempho}`);
 assert(saveMgr.data.storyFlags['flag_test_expulsion'] === true, 'Cờ truyện flag_test_expulsion được kích hoạt true');
 
 // Test recordBossBest
@@ -258,8 +258,8 @@ assert(Object.keys(deductionMgr.cards).length >= 19, `Kho thẻ có đủ ít nh
 assert(deductionMgr.deductions.length === 5, 'Có đúng 5 kết luận cốt truyện được định sẵn');
 
 // Test correct deduction match (Order independent)
-// DED_EXPULSION_TRAP requires: DOC_EXPULSION_ORDER, CHAR_MOCDANG, EVENT_SERVER_RAID
-const matchCorrect = deductionMgr.checkDeductionMatch(['EVENT_SERVER_RAID', 'DOC_EXPULSION_ORDER', 'CHAR_MOCDANG']);
+// DED_EXPULSION_TRAP requires: DOC_EXPULSION_ORDER, CHAR_DANEMPHO, EVENT_SERVER_RAID
+const matchCorrect = deductionMgr.checkDeductionMatch(['EVENT_SERVER_RAID', 'DOC_EXPULSION_ORDER', 'CHAR_DANEMPHO']);
 assert(matchCorrect !== null, 'Phát hiện suy luận đúng bất kể thứ tự chọn thẻ');
 assert(matchCorrect.id === 'DED_EXPULSION_TRAP', `Khớp đúng kết luận DED_EXPULSION_TRAP: thực tế ${matchCorrect.id}`);
 
@@ -274,8 +274,8 @@ deductionMgr.selectedCards.add('CHAR_VINHTAM');
 deductionMgr.selectedCards.add('EVENT_CORE_SALE');
 
 const execRes = deductionMgr.executeDeduction();
-assert(execRes.success === true, 'Thực hiện suy luận DED_MOCDANG_BURDEN thành công');
-assert(saveMgr.isDeductionSolved('DED_MOCDANG_BURDEN') === true, 'Kết luận được lưu vào SaveManager');
+assert(execRes.success === true, 'Thực hiện suy luận DED_DANEMPHO_BURDEN thành công');
+assert(saveMgr.isDeductionSolved('DED_DANEMPHO_BURDEN') === true, 'Kết luận được lưu vào SaveManager');
 assert(deductionMgr.getSolvedCount() >= 2, `Số lượng kết luận đã giải mã: ${deductionMgr.getSolvedCount()}`);
 
 // ==========================================

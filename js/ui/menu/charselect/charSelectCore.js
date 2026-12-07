@@ -37,7 +37,9 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       giangmanh: 'boss_giangmanh',
       vananh: 'boss_vananh',
       tiendang: 'boss_tiendang',
-      thienkhanh: 'boss_thienkhanh'
+      thienkhanh: 'boss_thienkhanh',
+      danhthuan: 'boss_danhthuan',
+      daotu: 'boss_daotu'
     };
     return fallback[charId] || 'player';
   }
@@ -191,17 +193,22 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
 
     skins.forEach((sk) => {
       const isSelected = equippedSkinId === sk.id;
-      const isOwned = !sk.shopSkin || (window.saveManager && typeof window.saveManager.isSkinUnlocked === 'function' && window.saveManager.isSkinUnlocked(slot.id, sk.id));
+      const isOwned = !(sk.shopSkin || sk.bannerOrder || sk.raidSkin) || window.saveManager?.isSkinUnlocked?.(slot.id, sk.id);
       const card = document.createElement('div');
       const rarityCls = sk.rarity ? ` rarity-${sk.rarity}` : '';
       card.className = 'cs-skin-card' + rarityCls + (isSelected ? ' selected' : '') + (isOwned ? '' : ' locked');
       if (card.setAttribute) card.setAttribute('data-skin-id', sk.id);
       const fxHtml = (sk.fx || []).map(tag => `<span class="cs-skin-fx-chip">${tag}</span>`).join('');
-      const unlockSource = !sk.shopSkin
-        ? (sk.id === 'default' ? 'Mở sẵn theo võ sĩ' : 'Sẵn sàng trang bị tại Võ Đường')
-        : (isOwned ? 'Đã mở khóa vĩnh viễn' : `Mua tại Cửa Hàng Gia Tộc (${Number(sk.shopPrice || 150).toLocaleString()} 💎)`);
+      const shopCoin = sk.shopCurrency === 'gold' ? '🪙' : '💎';
+      const unlockSource = sk.bannerOrder
+        ? (isOwned ? 'Đã sở hữu' : 'Nhận từ sự kiện Ma Quỷ Dân Gian Ký')
+        : (sk.raidSkin
+          ? (isOwned ? 'Đã đổi từ Khu Vực RAID' : `Đổi ${sk.raidCost || 6} ${sk.raidMatIcon || '🎏'} tại Khu Vực RAID`)
+          : (!sk.shopSkin
+            ? (sk.id === 'default' ? 'Mở sẵn theo võ sĩ' : 'Sẵn sàng trang bị tại Võ Đường')
+            : (isOwned ? 'Đã mở khóa vĩnh viễn' : `Mua tại Cửa Hàng Gia Tộc (${Number(sk.shopPrice || 150).toLocaleString()} ${shopCoin})`)));
       const pillLabel = !isOwned
-        ? `🔒 MUA TẠI SHOP (${Number(sk.shopPrice || 150).toLocaleString()} 💎)`
+        ? (sk.bannerOrder ? 'XEM SỰ KIỆN' : (sk.raidSkin ? `🐉 ĐỔI Ở RAID (${sk.raidCost || 6} ${sk.raidMatIcon || '🎏'})` : `🔒 MUA TẠI SHOP (${Number(sk.shopPrice || 150).toLocaleString()} ${shopCoin})`))
         : (isSelected ? '✔ ĐANG TRANG BỊ' : 'XEM & TRANG BỊ');
       card.innerHTML = `
         <div class="cs-skin-art-wrap">
@@ -220,8 +227,12 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
 
       card.addEventListener('click', () => {
         this.click();
-        if (!isOwned && sk.shopSkin) {
-          this.showToast(`🛒 Chuyển tới Cửa Hàng để sở hữu trang phục ${sk.name}!`);
+        if (!isOwned) {
+          if (sk.raidSkin && window.raidManager && typeof window.raidManager.openModal === 'function') {
+            if (this.charModal) this.charModal.classList.add('hidden');
+            window.raidManager.openModal({ focusCharId: slot.id, returnToCharSelect: true });
+            return;
+          }
           if (typeof this.showShop === 'function') {
             this._shopReturnTarget = 'char-select';
             if (this.charModal) this.charModal.classList.add('hidden');
@@ -269,13 +280,17 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       });
     }
     const matchFilter = (slot) => {
-      if (slot.id === this.selectedChar) return true;
+      if (activeFilter === 'all') return true;
+      if (slot.isLocked) return false;
       if (activeFilter === 'owned') return this.isUnlocked(slot.id);
-      if (activeFilter === 'phogia') {
-        const c = (window.CHARACTERS || {})[slot.id];
-        return !!(c && c.faction === 'phogia');
-      }
       if (activeFilter === 'shop') return !!slot.shopUnlock;
+      if (window.ClanSystem && typeof window.ClanSystem.matchesClanFilter === 'function') {
+        return window.ClanSystem.matchesClanFilter(slot.id, activeFilter);
+      }
+      if (activeFilter === 'phogia' || activeFilter === 'pho') {
+        const c = (window.CHARACTERS || {})[slot.id];
+        return !!(c && (c.faction === 'phogia' || c.faction === 'pho'));
+      }
       return true;
     };
     const countEl = document.getElementById('cs-roster-count');
@@ -291,12 +306,17 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       const isVisible = matchFilter(slot);
       let card = this._csCardCache[slot.id];
       if (!card) {
+        const clanInfo = (window.ClanSystem && typeof window.ClanSystem.getCharacterClan === 'function')
+          ? window.ClanSystem.getCharacterClan(slot.id)
+          : null;
         card = document.createElement('div');
         if (typeof card.setAttribute === 'function') card.setAttribute('data-char-id', slot.id);
+        if (clanInfo && typeof card.setAttribute === 'function') card.setAttribute('data-clan-id', clanInfo.clanId);
         card.innerHTML = `
         <div class="cs-card-thumb-wrap">
           ${slot.image ? `<img class="cs-card-img" src="${slot.image}" alt="${slot.slotName}">` : `<div class="cs-card-lock-icon"><span>🔒</span></div>`}
           <div class="cs-card-lock-icon" data-lock-badge style="display:none;"><span>🔒</span></div>
+          ${clanInfo ? `<span class="cs-card-clan-chip" style="border-color:${clanInfo.color}80; color:${clanInfo.color};" title="${clanInfo.clanName} — ${clanInfo.rank}">${clanInfo.crest} ${clanInfo.short}</span>` : ''}
           <span class="cs-card-element">${slot.element}</span>
         </div>
         <div class="cs-card-banner">
@@ -376,6 +396,31 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     set('char-detail-bio', slot.bio);
     set('char-detail-quote', slot.quote);
     set('char-detail-mechanic', slot.mechanic);
+
+    const clanBadgeEl = document.getElementById('char-detail-clan-badge');
+    const synHintEl = document.getElementById('char-detail-synergy-hint');
+    if (window.ClanSystem) {
+      const cInfo = window.ClanSystem.getCharacterClan(slot.id);
+      if (clanBadgeEl && cInfo) {
+        clanBadgeEl.textContent = cInfo.badge;
+        clanBadgeEl.style.borderColor = cInfo.color;
+        clanBadgeEl.style.color = cInfo.color;
+        clanBadgeEl.title = `${cInfo.clanName} — ${cInfo.rank}`;
+      }
+      if (synHintEl) {
+        const recs = window.ClanSystem.getRecommendedAllies(slot.id, 3);
+        const allyNamesMap = {
+          bichlam: 'Bích Lâm', hoanganh: 'Hoàng Anh', dunghai: 'Dung Hải',
+          dinhan: 'Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Giang Mạnh', danempho: 'Đàn Em Họ Phó'
+        };
+        if (recs.length > 0) {
+          synHintEl.textContent = '🤝 Hợp Duyên: ' + recs.map(r => allyNamesMap[r.allyId] || r.allyId).join(' • ');
+          synHintEl.title = recs.map(r => `${allyNamesMap[r.allyId] || r.allyId}: ${r.name} (${r.effects})`).join('\n');
+        } else {
+          synHintEl.textContent = '🤝 Tự do phối hợp cùng đồng minh';
+        }
+      }
+    }
 
     // Cập nhật ảnh toàn thân theo Trang Phục đang chọn và ánh sáng hào quang trung tâm
     const rawCsEq = (window.saveManager && typeof window.saveManager.getEquippedSkin === 'function')
@@ -499,6 +544,9 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
           ? `${slot.shopPrice} KIM CƯƠNG 💎`
           : `${Number(slot.shopPrice || 0).toLocaleString()} VÀNG 🪙`;
         if (confirmText) confirmText.textContent = `🛒 MỞ CỬA HÀNG (${priceLabel})`;
+        startBtn.classList.remove('disabled');
+      } else if (!unlocked && slot.raidExclusive) {
+        if (confirmText) confirmText.textContent = '🐉 MỞ KHÓA Ở RAID MODE ➔';
         startBtn.classList.remove('disabled');
       } else if (!unlocked) {
         if (confirmText) confirmText.textContent = 'CHƯA MỞ KHÓA';
@@ -674,7 +722,8 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     const bossPortraitMap = {
       bichlam: 'assets/images/characters/char_bichlam.png',
       dunghai: 'assets/images/characters/char_dunghai.png',
-      giangmanh: 'assets/images/characters/char_giangmanh.png'
+      giangmanh: 'assets/images/characters/char_giangmanh.png',
+      vinhtam: 'assets/images/characters/char_vinhtam.png'
     };
 
     const renderNodeBtn = (sid, pos, isSide = false) => {
@@ -764,7 +813,8 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       2: 'assets/images/maps/world_2.jpg',
       3: 'assets/images/maps/world_3.jpg',
       4: 'assets/images/maps/world_4.jpg',
-      5: 'assets/images/maps/world_5.jpg'
+      5: 'assets/images/maps/world_5.jpg',
+      6: 'assets/images/maps/world_4.jpg'
     };
     const worldBgSrc = worldBgs[act.id] || worldBgs[1];
     const allyNameMap = { bichlam: 'Đình Bích Lâm', hoanganh: 'Hoàng Anh', dinhan: 'Triệu Đình An', tiendang: 'Phó Tiến Đăng' };
@@ -772,7 +822,7 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     this.chapterList.innerHTML = `
       <div class="pvz-world-bar">
         <button type="button" class="pvz-world-arrow" data-pvz-nav="-1" ${actIdx <= 0 ? 'disabled' : ''}>◀</button>
-        <div class="pvz-world-tabs">${worldTabsHtml}</div>
+        <div class="pvz-world-tabs" style="--pvz-world-count:${meta.acts.length}">${worldTabsHtml}</div>
         <button type="button" class="pvz-world-arrow" data-pvz-nav="1" ${actIdx >= meta.acts.length - 1 ? 'disabled' : ''}>▶</button>
       </div>
 
@@ -867,6 +917,12 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       skinType = 'default';
     }
     if (slot && skinType && skinType !== 'default' && skinType !== 'vovinam' && window.saveManager && typeof window.saveManager.isSkinUnlocked === 'function' && !window.saveManager.isSkinUnlocked(slot.id, skinType)) {
+      const skin = window.SkinRegistry?.getSkin?.(slot.id, skinType);
+      if (skin?.bannerOrder && typeof this.showShop === 'function') {
+        this._shopReturnTarget = 'char-select';
+        this.showShop('banner');
+        return;
+      }
       this.showToast('🛒 Vui lòng mua trang phục này tại Cửa Hàng Gia Tộc trước!');
       return;
     }
@@ -986,7 +1042,7 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     if (extraWrap) {
       extraWrap.innerHTML = '';
       skins.filter((s) => s && s.id !== 'default' && s.id !== 'vovinam').forEach((sk) => {
-        const isOwned = !sk.shopSkin || (window.saveManager && typeof window.saveManager.isSkinUnlocked === 'function' && window.saveManager.isSkinUnlocked(slot.id, sk.id));
+        const isOwned = !(sk.shopSkin || sk.bannerOrder) || window.saveManager?.isSkinUnlocked?.(slot.id, sk.id);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cs-skin-toggle-btn' + (equippedSkin === sk.id ? ' active' : '') + (isOwned ? '' : ' locked');
@@ -1035,10 +1091,25 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       roleEl.style.color = (profile && profile.roleColor) || allyObj.roleColor || '#38bdf8';
     }
     if (skillEl) {
-      if (allyId === 'auto') skillEl.textContent = 'Tự động gọi đồng minh theo hồi';
-      else if (allyId === 'none') skillEl.textContent = 'Độc hành — Không viện trợ';
-      else if (profile && profile.activeSkill) skillEl.textContent = `[H] ${profile.activeSkill.name}`;
-      else skillEl.textContent = allyObj.role || 'Chi viện thực chiến';
+      const syn = (window.ClanSystem && typeof window.ClanSystem.resolveSynergy === 'function')
+        ? window.ClanSystem.resolveSynergy(this.selectedChar, allyId)
+        : null;
+      if (syn && syn.active) {
+        skillEl.textContent = `${syn.icon} ${syn.name}: ${syn.summary}`;
+        skillEl.style.color = syn.color || '#facc15';
+      } else if (allyId === 'auto') {
+        skillEl.textContent = 'Tự động gọi đồng minh theo hồi';
+        skillEl.style.color = '';
+      } else if (allyId === 'none') {
+        skillEl.textContent = 'Độc hành — Không viện trợ';
+        skillEl.style.color = '';
+      } else if (profile && profile.activeSkill) {
+        skillEl.textContent = `[H] ${profile.activeSkill.name}`;
+        skillEl.style.color = '';
+      } else {
+        skillEl.textContent = allyObj.role || 'Chi viện thực chiến';
+        skillEl.style.color = '';
+      }
     }
   }
 
@@ -1071,10 +1142,17 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
 
     if (statusEl) {
       const heroOk = !slot.isLocked && this.isUnlocked(slot.id);
-      const skinOwned = !activeSkin || !activeSkin.shopSkin || (sm && typeof sm.isSkinUnlocked === 'function' && sm.isSkinUnlocked(slot.id, activeSkin.id));
+      const skinOwned = !activeSkin || !(activeSkin.shopSkin || activeSkin.bannerOrder) || sm?.isSkinUnlocked?.(slot.id, activeSkin.id);
       if (!heroOk) {
-        statusEl.textContent = slot.shopUnlock ? '🛒 CẦN MỞ KHÓA' : '🔒 CHƯA MỞ KHÓA';
-        statusEl.className = 'cs-loadout-status locked';
+        if (this.isTrainingMode && !slot.isLocked) {
+          statusEl.textContent = '✓ THỬ NGHIỆM VÕ ĐƯỜNG';
+          statusEl.className = 'cs-loadout-status ready';
+        } else {
+          statusEl.textContent = slot.raidExclusive
+            ? '🏴‍☠️ ĐỘC QUYỀN RAID'
+            : (slot.shopUnlock ? '🛒 CẦN MỞ KHÓA' : '🔒 CHƯA MỞ KHÓA');
+          statusEl.className = 'cs-loadout-status locked';
+        }
       } else if (!skinOwned) {
         statusEl.textContent = '🔒 SKIN CHƯA SỞ HỮU';
         statusEl.className = 'cs-loadout-status locked';

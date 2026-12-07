@@ -2477,15 +2477,17 @@
 }
 
 #char-grid.cs-grid {
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: none;
-  grid-auto-rows: auto;
-  align-content: start;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: none !important;
+  grid-auto-rows: max-content !important;
+  align-content: start !important;
   gap: 8px;
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
+  overflow-x: hidden;
+  padding: 2px 4px 6px 0;
   scrollbar-width: thin;
   scrollbar-color: rgba(250, 204, 21, 0.65) rgba(8, 12, 22, 0.6);
 }
@@ -2497,8 +2499,16 @@
 
 #char-grid.cs-grid .cs-card,
 #training-char-grid.cs-grid .cs-card {
-  aspect-ratio: 3 / 4;
-  min-height: 0;
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: 3 / 4.1;
+  min-height: 108px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#char-grid.cs-grid .cs-card-thumb-wrap {
+  min-height: 72px;
 }
 
 #char-grid.cs-grid .cs-card-img,
@@ -2795,4 +2805,78 @@
   background: rgba(239, 68, 68, 0.18);
   border: 1px solid rgba(248, 113, 113, 0.55);
   color: #fca5a5;
+}
+
+/* ==========================================================================
+   HỆ THỐNG GIA TỘC & DUYÊN GIA TỘC (CLAN BADGES & SYNERGY CHIPS)
+   ========================================================================== */
+.cs-card-clan-chip {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(6, 10, 20, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  line-height: 1.25;
+  pointer-events: none;
+  max-width: calc(100% - 28px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-card-synergy-chip {
+  position: absolute;
+  top: 22px;
+  left: 4px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.95));
+  color: #090d16;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.45);
+  pointer-events: none;
+}
+
+.cs-card.has-synergy {
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.22);
+}
+
+.cs-clan-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.cs-clan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(9, 14, 26, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fde047;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.cs-synergy-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: #93c5fd;
+  line-height: 1.3;
 }

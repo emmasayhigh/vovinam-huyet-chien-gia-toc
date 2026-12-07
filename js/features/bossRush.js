@@ -529,6 +529,9 @@ class BossRushManager {
       if (typeof window.saveManager.addGold === 'function') window.saveManager.addGold(goldReward);
       if (typeof window.saveManager.addDiamonds === 'function') window.saveManager.addDiamonds(diamondReward);
     }
+    if (window.bountyManager && typeof window.bountyManager.recordProgress === 'function') {
+      window.bountyManager.recordProgress('bossrush_clear', 1);
+    }
 
     if (window.audioManager) {
       window.audioManager.playVictory();

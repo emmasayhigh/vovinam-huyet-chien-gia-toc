@@ -965,7 +965,7 @@ const initialThugHp = enemyThug.hp;
 
 // Đòn 1: Phản chủng thành công, gây sát thương lên địch nhưng tiêu hao 16 Guard Gauge
 window.combatSystem.resolveHit(enemyThug, dinhanPlayer, { damage: 40, knockback: 3 });
-assert(enemyThug.hp < initialThugHp, 'Địch bị phản đòn chịu sát thương từ phản chủng');
+assert(initialThugHp - enemyThug.hp === 46, 'Phản chủng chặn 40 sát thương và phản lại đúng một lần với hệ số 1,15');
 assert(dinhanPlayer.guardGauge === 84, `Đình An tiêu hao 16 Guard Gauge sau đòn phản chủng: thực tế ${dinhanPlayer.guardGauge}`);
 
 // Đỡ tiếp 5 đòn nữa -> tổng 6 đòn
@@ -1121,6 +1121,253 @@ assert(weaponEffectTestPlayer.hp === weaponEffectPlayerHpBefore - 3, `Người c
 window.combatSystem.applyStun(weaponEffectTestPlayer, false, 0.8, 25);
 assert(weaponEffectTestPlayer.stunTimer === 0.8, 'Người chơi bị choáng 0.8s khi bị côn đập trúng');
 assert(weaponEffectTestPlayer.state === 'hurt', 'Người chơi rơi vào trạng thái hurt khi bị choáng');
+
+console.log('\n[TEST: Bộ chiêu Triệu Vinh Tâm]');
+require('../js/entities/allySystem.js');
+const vinhTam = new Player(200, 580);
+vinhTam.setCharacter('vinhtam');
+window.input = new window.InputManager();
+window.combatSystem.isCounterWindow = false;
+const rival = new BaseEnemy(360, 580, 'thug');
+rival.hp = rival.maxHp = 3000;
+const press = (code, targets = [rival]) => {
+  window.input.actionBuffer.push({ code, timestamp: performance.now() });
+  vinhTam.handlePlayerInput(targets);
+};
+const advanceVinhTam = (ticks, targets = [rival]) => {
+  for (let i = 0; i < ticks; i++) vinhTam.update(1 / 60, targets);
+};
+
+press('Space');
+assert(vinhTam.state === 'idle' && vinhTam.z === 0 && vinhTam.vz === 0, 'Vinh Tâm không thể nhảy');
+assert(vinhTam.speed === 235 * 0.9 && vinhTam.runSpeed === 390 * 0.9, 'Vinh Tâm đi và chạy chậm 10%');
+for (let i = 0; i < 3; i++) {
+  rival.invincibleTimer = 0;
+  press('KeyJ');
+  advanceVinhTam(60);
+}
+assert(rival.hp < rival.maxHp && vinhTam._vinhTam.throws === 3, 'Ba cú ném J theo đường cong gây sát thương và tích đủ 3 lần');
+press('KeyJ');
+advanceVinhTam(39);
+assert(vinhTam._vinhTam.throws === 0 && vinhTam._vinhTam.objects.filter(p => p.kind === 'small-case').length === 3,
+  'Lần J thứ tư tách thành 3 vali nhỏ tại mục tiêu');
+advanceVinhTam(38);
+rival.x = 275;
+rival.invincibleTimer = 0;
+const gasTarget = new BaseEnemy(vinhTam.x + 70, vinhTam.y, 'thug');
+const gasBoss = new BossHacLang(vinhTam.x + 90, vinhTam.y);
+const gasBlocker = new BaseEnemy(vinhTam.x + 70, vinhTam.y, 'thug');
+gasBlocker.facing = -1;
+gasBlocker.setState('guard');
+const gasTargets = [gasTarget, gasBoss, gasBlocker];
+const bossPoiseBeforeGas = gasBoss.poise;
+press('KeyK', gasTargets);
+assert(vinhTam.kickCooldown === 3, 'Xì Hơi bắt đầu đúng 3 giây hồi chiêu');
+advanceVinhTam(10, gasTargets);
+const gasPose = window.skeletalRenderer.calculatePose(vinhTam);
+assert(vinhTam.state === 'boss_vinhtam_gas' && vinhTam.facing === -1 && gasPose.lift < 0,
+  'Xì Hơi dùng hoạt ảnh quay lưng và chùng gối riêng');
+advanceVinhTam(7, gasTargets);
+assert(gasTarget.vx > 0 && gasTarget.stunTimer === 0, 'Xì Hơi đẩy lùi đối thủ ngay khi trúng');
+advanceVinhTam(18, gasTargets);
+assert(vinhTam.facing === 1 && vinhTam._vinhTam.objects.some(object => object.kind === 'gas-cloud'),
+  'Xì Hơi để lại luồng khí khi võ sĩ quay về thế ban đầu');
+assert(gasTarget.stunTimer === 0.8, 'Xì Hơi làm choáng đối thủ 0,8 giây sau nhịp đẩy lùi');
+assert(gasBoss.stunTimer === 0 && gasBoss.poise <= bossPoiseBeforeGas - 18 && gasBoss.weakWindow >= 0.6,
+  'Xì Hơi làm hao ít nhất 18 định lực và mở sơ hở cho boss');
+assert(gasBlocker.stunTimer === 0, 'Đỡ đúng hướng chặn hiệu ứng choáng của Xì Hơi');
+press('KeyK');
+assert(!vinhTam._vinhTam.move, 'K đang hồi chiêu không thể tung lại');
+
+vinhTam.energy = vinhTam.maxEnergy;
+press('KeyI');
+assert(vinhTam.state === 'ultimate_vinhtam' && vinhTam.energy === 0, 'I dùng thanh nộ để gọi trực thăng');
+advanceVinhTam(89);
+assert(vinhTam._vinhTam.objects.filter(p => p.kind === 'car').length === 3, 'Trực thăng thả đúng ba siêu xe');
+const beforeImpact = rival.hp;
+rival.invincibleTimer = 0;
+advanceVinhTam(60);
+assert(rival.hp <= beforeImpact - 140 && rival.hp >= beforeImpact - 480, 'Siêu xe có sát thương vừa phải khi chạm đất');
+
+vinhTam.hp = vinhTam.maxHp * 0.5;
+advanceVinhTam(1);
+assert(!vinhTam.getCombatReplacement(), 'Nội tại chưa gọi đàn em ở đúng 50% HP');
+vinhTam.hp--;
+advanceVinhTam(1);
+const bodyguard = vinhTam.getCombatReplacement();
+assert(bodyguard && bodyguard.hp === 500 && bodyguard.profile.dmg === 29, 'Đàn em có 500 HP và nửa sát thương cơ bản');
+assert(bodyguard && rival.selectCombatTarget(vinhTam) === bodyguard, 'Địch chuyển sang đánh đàn em');
+if (bodyguard) {
+  bodyguard.finishEntry();
+  bodyguard.takeDamage(500);
+}
+advanceVinhTam(1);
+assert(!vinhTam.getCombatReplacement(), 'Vinh Tâm trở lại đánh khi đàn em cạn máu và chỉ gọi một lần');
+vinhTam.hp = 240;
+vinhTam.invincibleTimer = 0;
+vinhTam.takeDamage(100);
+assert(vinhTam.hp === 165, 'Dưới 25% máu, đòn 100 sát thương chỉ còn 75');
+vinhTam.reset();
+assert(!vinhTam._vinhTam.calledBodyguard && vinhTam._vinhTam.objects.length === 0, 'Trận mới đặt lại nội tại và xóa vật thể còn sót');
+
+window.input.keys.KeyW = true;
+window.input.justPressed.KeyU = true;
+const trapTarget = new BaseEnemy(vinhTam.x + 150, vinhTam.y, 'thug');
+vinhTam.handlePlayerInput([trapTarget]);
+window.input.keys.KeyW = false;
+assert(vinhTam.stanceSkillCooldown === 6, 'W+U khởi động Bẫy Cọc Tiền với hồi chiêu 6 giây');
+vinhTam.update(0.25, [trapTarget]);
+const placedTrap = vinhTam._vinhTam.objects.find(effect => effect.kind === 'cash-trap');
+assert(placedTrap, 'W+U đặt bẫy trên mặt đất');
+if (placedTrap) trapTarget.x = placedTrap.x + 10;
+const hpBeforeTrap = trapTarget.hp;
+vinhTam.update(0.55, [trapTarget]);
+assert(trapTarget.hp < hpBeforeTrap && !vinhTam._vinhTam.objects.some(effect => effect.kind === 'cash-trap'),
+  'Mục tiêu bước vào vòng bẫy nhận sát thương, mỗi bẫy chỉ nổ một lần');
+assert(window.CharacterRegistry.getPassiveHudStatus(vinhTam).wuLabel === 'BẪY CỌC TIỀN',
+  'HUD hiển thị tên riêng của chiêu W+U');
+
+require('../js/ui/training/trainingDummy.js');
+vinhTam.reset(200, 580);
+window.trainingManager = { isActive: true, playerGodMode: false };
+const testDummy = new window.TrainingDummy(252, 580);
+window.game.arenaLocked = false;
+testDummy.attackMode = 'passive_test';
+const strikeWithDummy = (target) => {
+  testDummy.x = target.x + 52;
+  testDummy.y = target.y;
+  const move = testDummy.getAttackKit().moves[0];
+  testDummy.setState(move.state, move.dur);
+  testDummy.stateTimer = testDummy.stateDuration * 0.5;
+  testDummy.curMove = move;
+  testDummy.hasStruckThisCycle = false;
+  testDummy.update(1 / 60, vinhTam);
+};
+strikeWithDummy(vinhTam);
+assert(vinhTam.hp === 1100, `Mộc Nhân chế độ Thử nội tại gây đúng 100 sát thương lên Vinh Tâm (còn ${vinhTam.hp} HP)`);
+vinhTam.hp = 550;
+advanceVinhTam(1);
+const traineeGuard = vinhTam.getCombatReplacement();
+traineeGuard.finishEntry();
+strikeWithDummy(traineeGuard);
+assert(traineeGuard.hp === 400 && vinhTam.hp === 550, `Mộc Nhân chuyển mục tiêu sang đàn em khi Vinh Tâm nghỉ (${traineeGuard.hp}/${vinhTam.hp} HP)`);
+delete window.trainingManager;
+
+// ============================================================================
+// TEST TASK-051: VẠN ANH AURA ARMOR, ĐÌNH AN KHÔNG DOUBLE REFLECT, THỦ SAU LƯNG, WATCHDOG PAUSE
+// ============================================================================
+{
+  // 1. Bug #5: PlayerBase.activateAuraArmor hoạt động thật & nội tại <35% HP Vạn Anh kích hoạt giáp Vàng
+  const vananhPlayer = new Player(200, 580);
+  vananhPlayer.setCharacter('vananh');
+  assert(typeof vananhPlayer.activateAuraArmor === 'function', 'Bug #5: Player có method activateAuraArmor');
+  vananhPlayer.activateAuraArmor(2.5, '#f59e0b');
+  assert(vananhPlayer.auraArmor === 'gold' && vananhPlayer.auraArmorTimer === 2.5, 'Bug #5: activateAuraArmor bật giáp Kim Cang thực sự');
+  vananhPlayer.clearAuraArmor();
+  vananhPlayer._xichHuyetArmorTriggered = false;
+  vananhPlayer.hp = Math.round(vananhPlayer.maxHp * 0.36);
+  vananhPlayer.invincibleTimer = 0;
+  vananhPlayer.takeDamage(Math.round(vananhPlayer.maxHp * 0.05), 0, false);
+  assert(vananhPlayer.auraArmor === 'gold' && vananhPlayer.auraArmorTimer > 0, 'Bug #5: Nội tại Hậu Phương Thép (<35% HP) bật khiên giáp thật thay vì no-op');
+
+  // 2. Bug #6: Đình An mechRiposte phản đòn đúng 1 lần (~1.15x), không cộng dồn double-reflect ~2.07x
+  const dinhanSingle = new Player(300, 580);
+  dinhanSingle.setCharacter('dinhan');
+  dinhanSingle.facing = 1;
+  dinhanSingle.setState('guard');
+  const dummyAttacker = new EnemyBrawler(360, 580);
+  dummyAttacker.facing = -1;
+  dummyAttacker.invincibleTimer = 0;
+  const hpBeforeSingleReflect = dummyAttacker.hp;
+  window.combatSystem.resolveHit(dummyAttacker, dinhanSingle, { damage: 100, knockback: 4 });
+  const dealtReflect = hpBeforeSingleReflect - dummyAttacker.hp;
+  assert(dealtReflect === 115, `Bug #6: Đình An phản chủng gây đúng 115 sát thương (1.15x), không bị double reflect 207: thực tế ${dealtReflect}`);
+
+  // 3. Bug #10: Người chơi / Remote player quay mặt đi bị đánh từ sau lưng KHÔNG được thủ chặn
+  const guardPlayer = new Player(300, 580);
+  guardPlayer.setCharacter('nghi');
+  guardPlayer.facing = 1; // Quay mặt sang phải
+  guardPlayer.setState('guard');
+  guardPlayer.invincibleTimer = 0;
+  const backAttacker = new EnemyBrawler(220, 580); // Đứng bên trái (sau lưng)
+  backAttacker.facing = 1;
+  const hpBeforeBackHit = guardPlayer.hp;
+  window.combatSystem.resolveHit(backAttacker, guardPlayer, { damage: 50, knockback: 4 });
+  assert(guardPlayer.hp <= hpBeforeBackHit - 50, `Bug #10: Đánh từ sau lưng phá xuyên thủ của người chơi (HP ${guardPlayer.hp}/${hpBeforeBackHit})`);
+
+  const dinhanBack = new Player(300, 580);
+  dinhanBack.setCharacter('dinhan');
+  dinhanBack.facing = 1;
+  dinhanBack.setState('guard');
+  dinhanBack.invincibleTimer = 0;
+  const backEnemyHpBefore = backAttacker.hp;
+  window.combatSystem.resolveHit(backAttacker, dinhanBack, { damage: 50, knockback: 4 });
+  assert(backAttacker.hp === backEnemyHpBefore && dinhanBack.hp < dinhanBack.maxHp, 'Bug #10: Đánh từ sau lưng Đình An không kích hoạt phản chủng');
+
+  // 4. Bug #9: Stale-fiend watchdog không xóa nhầm linh vật khi PAUSED hoặc khi mạng lag >0.25s
+  const prevGameState = window.game.state;
+  try {
+    const testFiend = { id: 'fiend_pause_test', x: 240, y: 580, facing: 1, life: 5.0, maxLife: 5.0, summonKind: 'imp', _fromRemotePlayer: true };
+    window.effectManager.createTaoistFiend(testFiend);
+    window.game.state = 'PAUSED';
+    window.effectManager.update(0.6); // > 0.25s khi pause
+    assert(window.effectManager.skillProps.some(sp => sp.fiend === testFiend) && testFiend.life > 0, 'Bug #9: Watchdog không xóa VFX linh vật khi game PAUSED');
+
+    window.game.state = 'PLAYING';
+    window.effectManager.update(0.45); // > 0.25s mạng lag nhưng < 2.0s cho remote fiend
+    assert(window.effectManager.skillProps.some(sp => sp.fiend === testFiend) && testFiend.life > 0, 'Bug #9: Watchdog không xóa VFX remote fiend khi lag 0.45s');
+    testFiend.life = 0;
+    window.effectManager.update(0.05);
+  } finally {
+    window.game.state = prevGameState;
+  }
+}
+
+// ==========================================
+// TEST Q: CÂN BẰNG BOSS LONG VƯƠNG (MÀN 4 — FAIR PHASE 2 & PHASE 3)
+// ==========================================
+console.log('\n[TEST Q: Cân bằng Boss Long Vương — Phase 3 có chiêu phản đòn được, CD Cuồng Long & cửa sổ sơ hở]');
+{
+  const lv = new BossLongVuong(600, 580);
+  const dummyP = new Player(480, 580);
+  dummyP.setCharacter('nghi');
+  dummyP.invincibleTimer = 0;
+
+  assert(lv.maxHp === 3400 && lv.maxPoise <= 120, `BossLongVuong giữ maxHp=3400 và Poise vừa tầm (${lv.maxPoise})`);
+
+  // 1. weakWindow tăng sát thương trừng phạt +35%
+  const hpBeforeWeak = lv.hp;
+  lv.weakWindow = 1.0;
+  lv.takeDamage(100, 0, false);
+  const weakDealt = hpBeforeWeak - lv.hp;
+  assert(weakDealt === 135, `Khi BossLongVuong mở weakWindow, sát thương trừng phạt tăng +35% (100 -> ${weakDealt})`);
+
+  // 2. Phase 3: Đòn đánh thường vẫn block/counter được; Cuồng Long có cooldown và mở sơ hở sau khi đánh xong
+  lv.hp = Math.round(lv.maxHp * 0.5); // Qua Phase 2 trước
+  lv.invincibleTimer = 0;
+  lv.takeDamage(10, 0, false);
+  lv.hp = 900; // < 33% -> chuyển Phase 3
+  lv.invincibleTimer = 0;
+  lv.weakWindow = 0;
+  lv.takeDamage(10, 0, false);
+  assert(lv.phase === 3 && lv.speed <= 260 && lv.followupChance <= 0.5,
+    `Phase 3 tốc độ & followup hợp lý: speed=${lv.speed}, followup=${lv.followupChance}`);
+
+  // Khi đang trong CD Cuồng Long, Phase 3 tung đòn chưởng có thể phản đòn
+  lv._cuongLongCd = 2.0;
+  lv.startAttackSequence(dummyP);
+  assert(lv.state !== 'kick_roundhouse', 'Khi Cuồng Long đang hồi chiêu, Phase 3 ra đòn quyền có thể đỡ/phản đòn');
+  const hpBeforeHook = dummyP.hp;
+  lv.checkAttackPlayer(dummyP);
+  assert(hpBeforeHook - dummyP.hp <= 55, `Đòn Phase 3 thường sát thương hợp lý (<=55, thực tế ${hpBeforeHook - dummyP.hp})`);
+
+  // Khi Cuồng Long kết thúc -> mở weakWindow = 1.25s để người chơi phản công
+  lv._pendingCuongLongWeak = true;
+  lv.state = 'idle';
+  lv.update(1 / 60, dummyP);
+  assert(lv.weakWindow >= 1.2 && lv.attackCooldown >= 1.2,
+    `Sau Cuồng Long Phá Sàn, BossLongVuong mở cửa sổ sơ hở thật sự (${lv.weakWindow.toFixed(2)}s)`);
+}
 
 console.log(`\n==========================================`);
 console.log(`KẾT QUẢ: ${passedTests} / ${totalTests} BÀI KIỂM THỬ THÀNH CÔNG!`);

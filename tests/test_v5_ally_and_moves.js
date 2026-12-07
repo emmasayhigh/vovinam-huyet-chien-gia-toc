@@ -28,10 +28,10 @@ assert.strictEqual(save.isAllyUnlocked('huavudai'), true, 'Ally Hua Vu Dai unloc
 assert.strictEqual(save.isCharacterUnlocked('huavudai'), true, 'Character Hua Vu Dai simultaneously unlocked');
 console.log('✓ Ally unlock simultaneously unlocks Character');
 
-// Moc Dang is available as clan advisor from Stage >= 2
+// Dan Em Ho Pho is available as tactical ally from Stage >= 2
 save.data.currentStage = 2;
-assert.strictEqual(save.isAllyUnlocked('mocdang'), true, 'Moc Dang is available when currentStage >= 2');
-console.log('✓ Moc Dang is available as tactical ally from Act 1 Stage 2');
+assert.strictEqual(save.isAllyUnlocked('danempho'), true, 'Dan Em Ho Pho is available when currentStage >= 2');
+console.log('✓ Dan Em Ho Pho is available as tactical ally from Act 1 Stage 2');
 
 console.log('\n--- TEST 2: ALLY COMBAT, INFINITE DURATION & ENEMY TARGETING ---');
 

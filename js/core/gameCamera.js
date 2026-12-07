@@ -29,7 +29,9 @@ class GameCamera extends window.GameWave {
     const lookAheadOffset = facing > 0 ? this.width * 0.36 : this.width * 0.44;
     let targetCameraX = this.player.x - lookAheadOffset;
 
-    if (this.combatMode === 'DUEL' && this.currentBoss && !this.currentBoss.isDead && Number.isFinite(this.currentBoss.x)) {
+    if (this.pvpVictoryTarget && Number.isFinite(this.pvpVictoryTarget.x) && window.onlineManager?.isActive && window.onlineManager?.mode === 'pvp' && window.onlineManager?._roundOver) {
+      targetCameraX = this.pvpVictoryTarget.x - this.width * 0.5;
+    } else if (this.combatMode === 'DUEL' && this.currentBoss && !this.currentBoss.isDead && Number.isFinite(this.currentBoss.x)) {
       const midX = (this.player.x * 0.65 + this.currentBoss.x * 0.35);
       targetCameraX = midX - this.width * 0.42;
     }
@@ -50,7 +52,7 @@ class GameCamera extends window.GameWave {
       // Trong 2P Co-op: kéo nhân vật vào khung đấu trường mượt mà theo tốc độ khi Host vừa khóa Wave mới, tránh giật cục
       const minPx = this.arenaMinX + 30;
       const maxPx = this.arenaMaxX - 30;
-      const isCoopOnline = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'coop');
+      const isCoopOnline = !!(window.onlineManager && window.onlineManager.isActive && (window.onlineManager.mode === 'coop' || window.onlineManager.mode === 'raid'));
       if (this.player.x < minPx) {
         const diff = minPx - this.player.x;
         this.player.x += (isCoopOnline && diff > 24) ? Math.min(diff, Math.max(300, diff * 6) * dt) : diff;

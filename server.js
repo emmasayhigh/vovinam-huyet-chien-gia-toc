@@ -3,6 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const saveRules = require('./js/data/saveRules');
+const storyMeta = require('./js/world/story');
+const { catalog: giftCatalog, giftAdminAuthorized, listGiftCodes, redeemGiftCode, updateGiftCodes } = require('./server-gifts');
+const { newContactTracker, rememberPose, rememberProjectile, validateContact } = require('./server-pvp');
+const { createWorldBossStore } = require('./server-world-boss');
 
 const PORT = Number(process.env.PORT) || 3000;
 const EXPLICIT_HOST = process.env.HOST ? String(process.env.HOST).trim() : '';
@@ -134,6 +139,7 @@ function normalizeUsername(raw) {
 
 function createAuthHelpers(accountsFilePath) {
   let cache = null;
+  const giftCodes = Object.create(null);
 
   function loadAccounts() {
     if (cache) return cache;
@@ -142,6 +148,8 @@ function createAuthHelpers(accountsFilePath) {
         const parsed = JSON.parse(fs.readFileSync(accountsFilePath, 'utf8'));
         if (parsed && typeof parsed === 'object') {
           cache = parsed;
+          Object.assign(giftCodes, cache['@giftCodes']);
+          delete cache['@giftCodes'];
           return cache;
         }
       }
@@ -150,12 +158,17 @@ function createAuthHelpers(accountsFilePath) {
     return cache;
   }
 
-  function flushAccounts() {
+  function flushAccounts(atomic = false) {
     if (!cache) return;
     try {
       fs.mkdirSync(path.dirname(accountsFilePath), { recursive: true });
-      fs.writeFileSync(accountsFilePath, JSON.stringify(cache, null, 2), 'utf8');
-    } catch (_) {}
+      const target = atomic ? accountsFilePath + '.tmp' : accountsFilePath;
+      const data = Object.keys(giftCodes).length ? { ...cache, '@giftCodes': giftCodes } : cache;
+      fs.writeFileSync(target, JSON.stringify(data, null, 2), 'utf8');
+      if (atomic) fs.renameSync(target, accountsFilePath);
+    } catch (error) {
+      if (atomic) throw error;
+    }
   }
 
   function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -178,7 +191,7 @@ function createAuthHelpers(accountsFilePath) {
   }
 
   function verifyToken(token) {
-    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const [payload, sig] = token.split('.');
     const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
     if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
@@ -196,6 +209,7 @@ function createAuthHelpers(accountsFilePath) {
       displayName: acc.displayName || acc.username,
       pvpWins: Number(acc.pvpWins || 0),
       pvpMatches: Number(acc.pvpMatches || 0),
+      tournamentWins: Number(acc.tournamentWins || 0),
       currentStage: Number(sv.currentStage || 1),
       gold: Number(sv.gold || 0),
       diamonds: Number(sv.diamonds || 0),
@@ -214,10 +228,11 @@ function createAuthHelpers(accountsFilePath) {
     const curStage = Number(save.currentStage || 1);
     const gold = Number(save.gold || 0);
     const diamonds = Number(save.diamonds || 0);
-    return stages * 10000 + curStage * 1000 + chars * 500 + purchases * 250 + endings * 200 + diamonds * 20 + gold;
+    const tickets = Number(save.bannerTickets || 0);
+    return stages * 10000 + curStage * 1000 + chars * 500 + purchases * 250 + endings * 200 + tickets * 500 + diamonds * 20 + gold;
   }
 
-  return { loadAccounts, flushAccounts, hashPassword, verifyPassword, signToken, verifyToken, sanitizePublicUser, computeSaveScore };
+  return { loadAccounts, flushAccounts, giftCodes, hashPassword, verifyPassword, signToken, verifyToken, sanitizePublicUser, computeSaveScore };
 }
 
 function readJsonBody(req, maxBytes = 128 * 1024) {
@@ -265,6 +280,218 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   let lastPlayersSig = '';
   const accountsFile = options.accountsFile || path.join(rootDir, 'data', 'accounts.json');
   const auth = createAuthHelpers(accountsFile);
+  const worldBoss = createWorldBossStore(
+    options.worldBossFile || path.join(path.dirname(accountsFile), 'world-boss.json'),
+    { now: options.worldBossNow, minDamageRequired: options.worldBossMinDamage }
+  );
+  const giftAdminKey = options.giftAdminKey ?? process.env.VOV_GIFT_ADMIN_KEY;
+  const pvpRoundMs = options.pvpRoundMs ?? 99000;
+  const tournamentAdvanceMs = options.tournamentAdvanceMs ?? 4000;
+  const lastCampaignStage = saveRules.lastCampaignStage;
+  const knownCharacters = new Set([...giftCatalog.characters.map(([id]) => id), 'danhthuan', 'daotu']);
+  const knownPurchases = new Set([
+    ...giftCatalog.characters.map(([id]) => id),
+    ...giftCatalog.skins.flatMap(([key]) => [key, key.split('_').at(-1)]),
+    'skin_hoanganh_sonphu', 'sonphu',
+    'skin_dinhan_bachhac', 'bachhac',
+    'skin_dunghai_truongbach', 'truongbach',
+    'skin_giangmanh_macy', 'macy',
+    'skin_danhthuan_thudam', 'thudam'
+  ]);
+  const knownEndings = new Set(storyMeta.endings.map(ending => ending.id));
+
+  function validateCloudSave(save) {
+    if (!save || typeof save !== 'object' || Array.isArray(save)) throw new Error('Dữ liệu lưu không hợp lệ.');
+    const limits = { version: [1, saveRules.version], currentStage: [1, lastCampaignStage],
+      gold: [0, saveRules.currencyLimit], diamonds: [0, saveRules.currencyLimit],
+      bannerTickets: [0, saveRules.bannerTicketLimit || 99999], skinBannerRolls: [0, saveRules.bannerPity - 1] };
+    for (const [key, [min, max]] of Object.entries(limits)) {
+      if (Object.hasOwn(save, key) && (!Number.isInteger(save[key]) || save[key] < min || save[key] > max)) {
+        throw new Error(`Giá trị ${key} không hợp lệ.`);
+      }
+    }
+    if (Object.hasOwn(save, 'completedStages') && (!Array.isArray(save.completedStages) ||
+        save.completedStages.length > lastCampaignStage || new Set(save.completedStages).size !== save.completedStages.length ||
+        save.completedStages.some(stage => !Number.isInteger(stage) || stage < 1 || stage > lastCampaignStage))) {
+      throw new Error('Danh sách màn đã hoàn thành không hợp lệ.');
+    }
+    const allowedIds = { unlockedCharacters: knownCharacters, shopPurchases: knownPurchases, endings: knownEndings };
+    for (const [key, allowed] of Object.entries(allowedIds)) {
+      if (!Object.hasOwn(save, key)) continue;
+      if (!Array.isArray(save[key]) || save[key].some(value => typeof value !== 'string')) throw new Error(`Danh sách ${key} không hợp lệ.`);
+      save[key] = [...new Set(save[key].filter(id => allowed.has(id)))];
+    }
+    if (save.currentStage > 1) {
+      const completed = new Set(save.completedStages || []);
+      let unlocked = 1;
+      while (completed.has(unlocked) && storyMeta.mainOrder[unlocked]?.next) unlocked = storyMeta.mainOrder[unlocked].next;
+      if (save.currentStage > unlocked) save.currentStage = unlocked;
+    }
+    if (Object.hasOwn(save, 'raidMaterials') && save.raidMaterials && typeof save.raidMaterials === 'object' && !Array.isArray(save.raidMaterials)) {
+      for (const [matKey, matVal] of Object.entries(save.raidMaterials)) {
+        if (!Number.isInteger(matVal) || matVal < 0 || matVal > 999999) {
+          save.raidMaterials[matKey] = Math.max(0, Math.min(999999, Math.round(Number(matVal) || 0)));
+        }
+      }
+    }
+    return save;
+  }
+
+  function getFighterMatchSlot(room, client) {
+    if (!room || !client || client.isSpectator) return 0;
+    if (room.mode === 'tournament') {
+      const idx = Array.isArray(room.activeMatchSlots) ? room.activeMatchSlots.indexOf(client.slot) : -1;
+      return idx >= 0 ? idx + 1 : 0;
+    }
+    return Number(client.slot) || 0;
+  }
+
+  function serializeTournament(room) {
+    const t = room && room.tournament;
+    if (!t) return null;
+    const findName = (slotNum) => {
+      const p = room.players.find((x) => x.slot === slotNum);
+      return p ? p.name : (slotNum ? `Võ Sĩ ${slotNum}` : null);
+    };
+    return {
+      phase: t.phase,
+      activeMatchSlots: Array.isArray(room.activeMatchSlots) ? [...room.activeMatchSlots] : null,
+      championSlot: t.championSlot || null,
+      championName: t.championSlot ? findName(t.championSlot) : (t.championName || null),
+      semi1: { ...t.semi1, p1Name: findName(t.semi1.p1Slot), p2Name: findName(t.semi1.p2Slot), winnerName: findName(t.semi1.winnerSlot) },
+      semi2: { ...t.semi2, p1Name: findName(t.semi2.p1Slot), p2Name: findName(t.semi2.p2Slot), winnerName: findName(t.semi2.winnerSlot) },
+      final: { ...t.final, p1Name: findName(t.final.p1Slot), p2Name: findName(t.final.p2Slot), winnerName: findName(t.final.winnerSlot) }
+    };
+  }
+
+  function sendMatchEventToRoom(room, eventType = 'match_started') {
+    const serialized = serializeRoom(room);
+    for (const p of room.players) {
+      const myMatchSlot = getFighterMatchSlot(room, p);
+      sendWs(p, {
+        type: eventType,
+        room: serialized,
+        myMatchSlot,
+        isSpectator: room.mode === 'tournament' && myMatchSlot === 0
+      });
+    }
+    for (const s of (room.spectators || [])) {
+      sendWs(s, { type: eventType, room: serialized, myMatchSlot: 0, isSpectator: true });
+    }
+  }
+
+  function beginTournamentBracket(room, phase, slotA, slotB) {
+    if (!room || room.mode !== 'tournament' || !room.tournament) return;
+    clearTimeout(room.tournamentTimer);
+    room.tournamentTimer = null;
+    room.tournament.phase = phase;
+    room.activeMatchSlots = [slotA, slotB];
+    room.scores = { p1: 0, p2: 0 };
+    beginRound(room);
+    sendMatchEventToRoom(room, 'match_started');
+    broadcastRoomsToLobby();
+    broadcastOnlinePlayers();
+  }
+
+  function finishPvpRound(room, winnerSlot, reason = 'ko') {
+    clearTimeout(room.roundTimer);
+    room.roundTimer = null;
+    room.status = 'round_over';
+    room.scores[winnerSlot === 1 ? 'p1' : 'p2']++;
+    const accounts = auth.loadAccounts();
+    const [first, second] = room.roundAccounts || [];
+    if (first && second && first !== second && Object.hasOwn(accounts, first) && Object.hasOwn(accounts, second)) {
+      for (const [index, username] of [first, second].entries()) {
+        const account = accounts[username];
+        account.pvpMatches = Number(account.pvpMatches || 0) + 1;
+        if (index + 1 === winnerSlot) account.pvpWins = Number(account.pvpWins || 0) + 1;
+      }
+      auth.flushAccounts();
+    }
+
+    if (room.mode === 'tournament' && room.tournament && Array.isArray(room.activeMatchSlots)) {
+      const t = room.tournament;
+      const wRoomSlot = room.activeMatchSlots[winnerSlot - 1] || null;
+      const wPlayer = room.players.find((p) => p.slot === wRoomSlot);
+      if (t.phase === 'semi1') {
+        t.semi1.winnerSlot = wRoomSlot;
+        t.final.p1Slot = wRoomSlot;
+        t.phase = 'between_semi2';
+      } else if (t.phase === 'semi2') {
+        t.semi2.winnerSlot = wRoomSlot;
+        t.final.p2Slot = wRoomSlot;
+        t.phase = 'between_final';
+      } else if (t.phase === 'final') {
+        t.final.winnerSlot = wRoomSlot;
+        t.phase = 'champion';
+        t.championSlot = wRoomSlot;
+        t.championName = wPlayer ? wPlayer.name : null;
+        if (wPlayer && wPlayer.accountUsername && Object.hasOwn(accounts, wPlayer.accountUsername)) {
+          accounts[wPlayer.accountUsername].tournamentWins = Number(accounts[wPlayer.accountUsername].tournamentWins || 0) + 1;
+          auth.flushAccounts();
+        }
+      }
+
+      broadcastRoom(room, {
+        type: 'match_result',
+        winnerSlot,
+        winnerRoomSlot: wRoomSlot,
+        winnerName: wPlayer ? wPlayer.name : null,
+        reason,
+        scores: { ...room.scores },
+        tournament: serializeTournament(room),
+        epoch: room.matchEpoch
+      });
+
+      if (t.phase === 'between_semi2') {
+        room.tournamentTimer = setTimeout(() => {
+          if (rooms.get(room.code) !== room || room.players.length < 4) return;
+          beginTournamentBracket(room, 'semi2', t.semi2.p1Slot, t.semi2.p2Slot);
+        }, tournamentAdvanceMs);
+        room.tournamentTimer.unref();
+      } else if (t.phase === 'between_final') {
+        room.tournamentTimer = setTimeout(() => {
+          if (rooms.get(room.code) !== room || room.players.length < 4) return;
+          beginTournamentBracket(room, 'final', t.final.p1Slot, t.final.p2Slot);
+        }, tournamentAdvanceMs);
+        room.tournamentTimer.unref();
+      } else if (t.phase === 'champion') {
+        broadcastRoom(room, {
+          type: 'tournament_champion',
+          championSlot: t.championSlot,
+          championName: t.championName,
+          tournament: serializeTournament(room),
+          room: serializeRoom(room)
+        });
+      }
+      return;
+    }
+
+    broadcastRoom(room, { type: 'match_result', winnerSlot, reason, scores: { ...room.scores }, epoch: room.matchEpoch });
+  }
+
+  function beginRound(room) {
+    room.status = 'playing';
+    room.latestHp = {};
+    room.matchEpoch = (room.matchEpoch || 1) + 1;
+    if (room.mode !== 'pvp' && room.mode !== 'tournament') return;
+    room.pvpContacts = newContactTracker();
+    const activeSlots = (room.mode === 'tournament' && Array.isArray(room.activeMatchSlots))
+      ? room.activeMatchSlots
+      : [1, 2];
+    const f1 = room.players.find((p) => p.slot === activeSlots[0]);
+    const f2 = room.players.find((p) => p.slot === activeSlots[1]);
+    room.roundAccounts = [f1?.accountUsername || null, f2?.accountUsername || null];
+    room.roundTimer = setTimeout(() => {
+      if (room.status !== 'playing' || !f1 || !f2) return;
+      const ratio = (slot) => {
+        const snapshot = room.latestHp[slot];
+        return snapshot?.hp === 0 ? 0 : (snapshot?.maxHp ? snapshot.hp / snapshot.maxHp : 1);
+      };
+      finishPvpRound(room, ratio(1) >= ratio(2) ? 1 : 2, 'timeout');
+    }, pvpRoundMs);
+    room.roundTimer.unref();
+  }
 
   function sendWs(client, dataObj) {
     if (!client || !client.socket || client.socket.destroyed) return;
@@ -281,11 +508,14 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       roomName: room.roomName || `Võ Đài #${room.code}`,
       mode: room.mode,
       stageId: room.stageId,
+      raidId: room.raidId || null,
+      diffId: room.diffId || 'normal',
       isPrivate: !!room.isPrivate,
       hasPassword: Boolean(room.password),
       isQuickMatch: !!room.isQuickMatch,
       quickMatched: !!room.quickMatched,
       status: room.status,
+      maxPlayers: room.mode === 'tournament' ? 4 : 2,
       scores: { p1: room.scores.p1, p2: room.scores.p2 },
       players: room.players.map((p) => ({
         id: p.id,
@@ -296,6 +526,13 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         allyId: p.allyId || 'auto',
         ready: !!p.ready
       })),
+      spectators: (room.spectators || []).map((s) => ({
+        id: s.id,
+        name: s.name || 'Khán giả'
+      })),
+      spectatorCount: (room.spectators || []).length,
+      activeMatchSlots: room.activeMatchSlots ? [...room.activeMatchSlots] : null,
+      tournament: room.mode === 'tournament' ? serializeTournament(room) : null,
       matchEpoch: room.matchEpoch || 1
     };
   }
@@ -308,11 +545,15 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         roomName: room.roomName || `Võ Đài #${room.code}`,
         mode: room.mode,
         stageId: room.stageId,
+        raidId: room.raidId || null,
+        diffId: room.diffId || 'normal',
         isPrivate: !!room.isPrivate,
         hasPassword: Boolean(room.password),
         status: room.status,
         playerCount: room.players.length,
-        maxPlayers: 2,
+        maxPlayers: room.mode === 'tournament' ? 4 : 2,
+        spectatorCount: (room.spectators || []).length,
+        canSpectate: room.mode === 'pvp' || room.mode === 'tournament',
         hostName: room.players[0] ? room.players[0].name : 'Võ Sĩ'
       });
     }
@@ -322,14 +563,17 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   function getOnlinePlayersList() {
     const out = [];
     for (const c of clients.values()) {
+      const r = c.roomCode ? rooms.get(c.roomCode) : null;
       out.push({
         id: c.id,
+        accountUsername: c.accountUsername || null,
         name: c.name || 'Võ Sĩ',
         charId: c.charId || 'nghi',
         skinId: c.skinId || 'default',
         allyId: c.allyId || 'auto',
-        status: c.roomCode ? 'in_room' : (c.isSearching ? 'searching' : 'lobby'),
-        roomCode: c.roomCode || null
+        status: c.roomCode ? (c.isSpectator ? 'spectating' : 'in_room') : (c.isSearching ? 'searching' : 'lobby'),
+        roomCode: c.roomCode || null,
+        canSpectate: !!(r && (r.mode === 'pvp' || r.mode === 'tournament'))
       });
     }
     return out;
@@ -365,7 +609,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     const isVolatile = !!(payload && (payload.type === 'player_state' || payload.type === 'coop_enemies_sync'));
     const json = typeof payload === 'string' ? payload : JSON.stringify(payload);
     const frame = encodeWsFrame(json, 0x1);
-    for (const p of room.players) {
+    const targets = [...room.players, ...(room.spectators || [])];
+    for (const p of targets) {
       if (excludeId !== null && p.id === excludeId) continue;
       if (!p || !p.socket || p.socket.destroyed) continue;
       if (isVolatile && (p.socket.writableLength || 0) > 32768) continue;
@@ -389,18 +634,39 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     if (!client || !client.roomCode) return;
     const room = rooms.get(client.roomCode);
     const oldCode = client.roomCode;
+    const wasSpectator = !!client.isSpectator;
     client.roomCode = null;
     client.slot = 0;
     client.ready = false;
     client.rematchReady = false;
+    client.isSpectator = false;
     if (!room) return;
 
+    if (wasSpectator) {
+      room.spectators = (room.spectators || []).filter((s) => s.id !== client.id);
+      broadcastRoom(room, { type: 'room_updated', room: serializeRoom(room) });
+      broadcastRoomsToLobby();
+      return;
+    }
+
+    clearTimeout(room.roundTimer);
+    room.roundTimer = null;
+    clearTimeout(room.tournamentTimer);
+    room.tournamentTimer = null;
     room.players = room.players.filter((p) => p.id !== client.id);
     if (room.players.length === 0) {
+      for (const spec of (room.spectators || [])) {
+        spec.roomCode = null;
+        spec.isSpectator = false;
+        sendWs(spec, { type: 'spectate_ended', reason: 'room_closed' });
+      }
       rooms.delete(oldCode);
     } else {
       room.status = 'waiting';
+      room.matchEpoch++;
       room.quickMatched = false;
+      room.tournament = null;
+      room.activeMatchSlots = null;
       room.players.forEach((p, idx) => {
         p.slot = idx + 1;
         p.rematchReady = false;
@@ -418,18 +684,30 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     broadcastRoomsToLobby();
   }
 
+  function isCharAllowedForPvp(client, charId) {
+    if (!client || !client.accountUsername) return true;
+    const accs = auth.loadAccounts();
+    const acc = accs[client.accountUsername];
+    if (!acc || !acc.save || !Array.isArray(acc.save.unlockedCharacters)) return true;
+    const cid = String(charId || 'nghi').trim();
+    if (cid === 'nghi') return true;
+    return acc.save.unlockedCharacters.includes(cid);
+  }
+
   function createRoomForClient(client, msg = {}) {
     leaveCurrentRoom(client);
     const customCode = typeof msg.code === 'string'
       ? msg.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
       : '';
     const code = (customCode && !rooms.has(customCode)) ? customCode : generateRoomCode();
-    const mode = msg.mode === 'coop' ? 'coop' : 'pvp';
-    const rawStage = Math.max(1, Math.min(20, Number(msg.stageId) || 1));
+    const mode = ['coop', 'raid', 'tournament'].includes(msg.mode) ? msg.mode : 'pvp';
+    const rawStage = Math.max(1, Math.min(lastCampaignStage, Number(msg.stageId) || 1));
     const maxUnlocked = Number.isFinite(Number(msg.maxUnlockedStage))
-      ? Math.max(1, Math.min(20, Number(msg.maxUnlockedStage)))
+      ? Math.max(1, Math.min(lastCampaignStage, Number(msg.maxUnlockedStage)))
       : 20;
     const stageId = mode === 'coop' ? Math.min(rawStage, maxUnlocked) : rawStage;
+    const raidId = mode === 'raid' ? sanitizeDisplayText(msg.raidId, 'thuy_cac', 32) : null;
+    const diffId = mode === 'raid' && ['normal', 'elite', 'nightmare'].includes(msg.diffId) ? msg.diffId : 'normal';
     const isQM = !!msg.fromQuickMatch;
 
     client.name = sanitizeDisplayText(msg.name, client.name || 'Võ Sĩ 1', 24);
@@ -438,11 +716,16 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     client.allyId = sanitizeDisplayText(msg.allyId, client.allyId || 'auto', 24);
     client.roomCode = code;
     client.slot = 1;
+    client.isSpectator = false;
     client.ready = isQM;
     client.isSearching = isQM;
     client.rematchReady = false;
 
-    const cleanRoomName = sanitizeDisplayText(msg.roomName, `Võ Đài của ${client.name}`, 32);
+    const cleanRoomName = sanitizeDisplayText(
+      msg.roomName,
+      mode === 'raid' ? `Đột Kích Raid của ${client.name}` : (mode === 'tournament' ? `Giải Đấu 4P của ${client.name}` : `Võ Đài của ${client.name}`),
+      32
+    );
     const isPrivate = !!msg.isPrivate;
     const password = (isPrivate && typeof msg.password === 'string') ? msg.password.trim().slice(0, 12) : '';
 
@@ -451,14 +734,20 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       roomName: cleanRoomName,
       mode,
       stageId,
+      raidId,
+      diffId,
       isPrivate,
       password,
       isQuickMatch: isQM,
       quickMatched: false,
       status: 'waiting',
       matchEpoch: 1,
+      latestHp: {},
       scores: { p1: 0, p2: 0 },
-      players: [client]
+      players: [client],
+      spectators: [],
+      tournament: null,
+      activeMatchSlots: null
     };
     rooms.set(code, room);
     sendWs(client, { type: 'room_joined', slot: 1, room: serializeRoom(room) });
@@ -475,6 +764,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     client.skinId = sanitizeDisplayText(msg.skinId, client.skinId || 'default', 24);
     client.allyId = sanitizeDisplayText(msg.allyId, client.allyId || 'auto', 24);
     client.roomCode = room.code;
+    client.isSpectator = false;
     client.ready = viaQM;
     client.isSearching = false;
     client.rematchReady = false;
@@ -483,12 +773,15 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       if (viaQM) p.ready = true;
     });
     if (viaQM) room.quickMatched = true;
+    const maxSlots = room.mode === 'tournament' ? 4 : 2;
     if (Number(msg.preferredSlot) === 1 && room.players.length === 1) {
       room.players[0].slot = 2;
       client.slot = 1;
       room.players.unshift(client);
     } else {
-      client.slot = room.players.some((p) => p.slot === 1) ? 2 : 1;
+      let nextSlot = 1;
+      while (nextSlot <= maxSlots && room.players.some((p) => p.slot === nextSlot)) nextSlot++;
+      client.slot = nextSlot;
       room.players.push(client);
     }
 
@@ -511,6 +804,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
 
     switch (msg.type) {
       case 'hello': {
+        const username = auth.verifyToken(msg.accountToken)?.u;
+        client.accountUsername = username && Object.hasOwn(auth.loadAccounts(), username) ? username : null;
         if (msg.name) client.name = sanitizeDisplayText(msg.name, client.name, 24);
         if (msg.charId) client.charId = sanitizeDisplayText(msg.charId, client.charId, 24);
         if (msg.skinId) client.skinId = sanitizeDisplayText(msg.skinId, client.skinId, 24);
@@ -559,6 +854,12 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       }
 
       case 'create_room': {
+        const reqMode = ['coop', 'raid', 'tournament'].includes(msg.mode) ? msg.mode : 'pvp';
+        const reqChar = sanitizeDisplayText(msg.charId, client.charId || 'nghi', 24);
+        if ((reqMode === 'pvp' || reqMode === 'tournament') && !isCharAllowedForPvp(client, reqChar)) {
+          sendWs(client, { type: 'error_msg', message: '🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được mở phòng PvP / Giải đấu!' });
+          return;
+        }
         createRoomForClient(client, msg);
         break;
       }
@@ -570,8 +871,13 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           sendWs(client, { type: 'error_msg', message: `Không tìm thấy phòng "${code}"!` });
           return;
         }
-        if (room.players.length >= 2) {
-          sendWs(client, { type: 'error_msg', message: `Phòng "${code}" đã đủ 2 người!` });
+        if ((room.mode === 'pvp' || room.mode === 'tournament') && !isCharAllowedForPvp(client, msg.charId || client.charId || 'nghi')) {
+          sendWs(client, { type: 'error_msg', message: '🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được vào phòng PvP / Giải đấu!' });
+          return;
+        }
+        const maxP = room.mode === 'tournament' ? 4 : 2;
+        if (room.players.length >= maxP) {
+          sendWs(client, { type: 'error_msg', message: `Phòng "${code}" đã đủ ${maxP} người!` });
           return;
         }
         if (room.status !== 'waiting') {
@@ -594,23 +900,92 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         break;
       }
 
+      case 'spectate_room': {
+        const code = String(msg.code || '').trim().toUpperCase();
+        const room = rooms.get(code);
+        if (!room) {
+          sendWs(client, { type: 'error_msg', message: `Không tìm thấy phòng "${code}" để xem!` });
+          return;
+        }
+        if (room.mode !== 'pvp' && room.mode !== 'tournament') {
+          sendWs(client, { type: 'error_msg', message: 'Chỉ hỗ trợ xem trực tiếp các phòng 1v1 PvP & Giải Đấu 4 Người!' });
+          return;
+        }
+        if (room.isPrivate && room.password && !msg.viaFriend) {
+          const supplied = String(msg.password || '').trim();
+          if (supplied !== room.password) {
+            sendWs(client, { type: 'error_msg', message: `Phòng "#${code}" yêu cầu mật khẩu để xem!` });
+            return;
+          }
+        }
+        room.spectators = room.spectators || [];
+        if (room.spectators.length >= 8) {
+          sendWs(client, { type: 'error_msg', message: `Khán đài phòng "#${code}" đã đầy (8/8 khán giả)!` });
+          return;
+        }
+        leaveCurrentRoom(client);
+        client.name = sanitizeDisplayText(msg.name, client.name || 'Khán giả', 24);
+        client.roomCode = room.code;
+        client.slot = 0;
+        client.isSpectator = true;
+        client.ready = false;
+        room.spectators.push(client);
+        const serialized = serializeRoom(room);
+        sendWs(client, { type: 'room_joined', slot: 0, isSpectator: true, room: serialized });
+        if (room.status === 'playing' || room.status === 'round_over') {
+          sendWs(client, { type: 'match_started', room: serialized, myMatchSlot: 0, isSpectator: true });
+        }
+        broadcastRoom(room, { type: 'room_updated', room: serialized }, client.id);
+        broadcastRoomsToLobby();
+        broadcastOnlinePlayers();
+        break;
+      }
+
+      case 'spectator_cheer': {
+        const room = client.roomCode ? rooms.get(client.roomCode) : null;
+        if (!room) return;
+        const now = Date.now();
+        if (client._lastCheerAt && now - client._lastCheerAt < 350) return;
+        client._lastCheerAt = now;
+        const allowedEmotes = new Set(['❤️', '🔥', '👏', '⚡', '😂', '🏆', '🥁', '💥']);
+        const emote = allowedEmotes.has(msg.emote) ? msg.emote : '👏';
+        const label = sanitizeDisplayText(msg.label, '', 24);
+        broadcastRoom(room, {
+          type: 'spectator_cheer',
+          senderName: client.name || 'Khán giả',
+          emote,
+          label,
+          fromSpectator: !!client.isSpectator,
+          at: now
+        });
+        break;
+      }
+
       case 'quick_match': {
-        const targetMode = msg.mode === 'coop' ? 'coop' : 'pvp';
+        const targetMode = ['coop', 'raid', 'tournament'].includes(msg.mode) ? msg.mode : 'pvp';
+        const reqChar = sanitizeDisplayText(msg.charId, client.charId || 'nghi', 24);
+        if ((targetMode === 'pvp' || targetMode === 'tournament') && !isCharAllowedForPvp(client, reqChar)) {
+          sendWs(client, { type: 'error_msg', message: '🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được tìm trận PvP / Giải đấu!' });
+          return;
+        }
         const reqMax = Number.isFinite(Number(msg.maxUnlockedStage))
-          ? Math.max(1, Math.min(20, Number(msg.maxUnlockedStage)))
+          ? Math.max(1, Math.min(lastCampaignStage, Number(msg.maxUnlockedStage)))
           : null;
+        const reqRaidId = targetMode === 'raid' && msg.raidId ? String(msg.raidId) : null;
+        const maxNeeded = targetMode === 'tournament' ? 4 : 2;
         let found = null;
         for (const room of rooms.values()) {
-          if (room.status === 'waiting' && !room.isPrivate && room.players.length === 1 && room.mode === targetMode && room.players[0].id !== client.id) {
+          if (room.status === 'waiting' && !room.isPrivate && room.players.length < maxNeeded && room.mode === targetMode && !room.players.some((p) => p.id === client.id)) {
             if (targetMode === 'coop' && reqMax !== null && (Number(room.stageId) || 1) > reqMax) continue;
+            if (targetMode === 'raid' && reqRaidId && room.raidId && room.raidId !== reqRaidId) continue;
             found = room;
             break;
           }
         }
         if (found) {
-          joinRoomForClient(client, found, { ...msg, fromQuickMatch: true });
+          joinRoomForClient(client, found, { ...msg, fromQuickMatch: targetMode !== 'tournament' });
         } else {
-          createRoomForClient(client, { ...msg, fromQuickMatch: true, isPrivate: false });
+          createRoomForClient(client, { ...msg, fromQuickMatch: targetMode !== 'tournament', isPrivate: false });
         }
         break;
       }
@@ -637,7 +1012,17 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       case 'update_lobby': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
         if (msg.name) client.name = sanitizeDisplayText(msg.name, client.name, 24);
-        if (msg.charId) client.charId = sanitizeDisplayText(msg.charId, client.charId, 24);
+        if (msg.charId) {
+          const nextChar = sanitizeDisplayText(msg.charId, client.charId, 24);
+          const nextMode = (client.slot === 1 && ['pvp', 'coop', 'raid', 'tournament'].includes(msg.mode))
+            ? msg.mode
+            : (room ? room.mode : 'pvp');
+          if (room && (nextMode === 'pvp' || nextMode === 'tournament') && !isCharAllowedForPvp(client, nextChar)) {
+            sendWs(client, { type: 'error_msg', message: '🔒 Chỉ võ sĩ ĐÃ SỞ HỮU mới được dùng trong PvP / Giải đấu!' });
+            return;
+          }
+          client.charId = nextChar;
+        }
         if (msg.skinId) client.skinId = sanitizeDisplayText(msg.skinId, client.skinId, 24);
         if (msg.allyId) client.allyId = sanitizeDisplayText(msg.allyId, client.allyId, 24);
         if (typeof msg.ready === 'boolean') client.ready = msg.ready;
@@ -646,8 +1031,12 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           return;
         }
         if (client.slot === 1) {
-          if (msg.mode === 'pvp' || msg.mode === 'coop') room.mode = msg.mode;
-          if (msg.stageId) room.stageId = Math.max(1, Math.min(20, Number(msg.stageId) || 1));
+          if (['pvp', 'coop', 'raid', 'tournament'].includes(msg.mode)) room.mode = msg.mode;
+          if (msg.stageId) room.stageId = Math.max(1, Math.min(lastCampaignStage, Number(msg.stageId) || 1));
+          if (room.mode === 'raid') {
+            if (msg.raidId) room.raidId = sanitizeDisplayText(msg.raidId, room.raidId || 'thuy_cac', 32);
+            if (['normal', 'elite', 'nightmare'].includes(msg.diffId)) room.diffId = msg.diffId;
+          }
           if (typeof msg.roomName === 'string' && msg.roomName.trim()) {
             room.roomName = sanitizeDisplayText(msg.roomName, room.roomName, 32);
           }
@@ -685,6 +1074,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           hostName: client.name,
           mode: room.mode,
           stageId: room.stageId,
+          raidId: room.raidId || null,
+          diffId: room.diffId || 'normal',
           isPrivate: !!room.isPrivate
         });
         sendWs(client, { type: 'invite_sent', targetName: target.name });
@@ -694,22 +1085,43 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       case 'start_match': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
         if (!room) return;
+        const canRestartTournament = room.mode === 'tournament' && room.status === 'round_over' && room.tournament?.phase === 'champion';
+        if (room.status !== 'waiting' && !canRestartTournament) {
+          sendWs(client, { type: 'error_msg', message: 'Trận đấu đang diễn ra!' });
+          return;
+        }
         if (client.slot !== 1) {
           sendWs(client, { type: 'error_msg', message: 'Chỉ Chủ phòng (P1) mới có quyền bắt đầu trận!' });
           return;
         }
-        if (room.players.length < 2) {
-          sendWs(client, { type: 'error_msg', message: 'Cần đủ 2 người chơi trong phòng để bắt đầu!' });
+        const needed = room.mode === 'tournament' ? 4 : 2;
+        if (room.players.length < needed) {
+          sendWs(client, { type: 'error_msg', message: `Cần đủ ${needed} người chơi trong phòng để bắt đầu!` });
           return;
         }
         if (room.players.some((p) => !p.ready)) {
-          sendWs(client, { type: 'error_msg', message: 'Cả 2 võ sĩ cần nhấn SẴN SÀNG trước khi khai chiến!' });
+          sendWs(client, { type: 'error_msg', message: `Cả ${needed} võ sĩ cần nhấn SẴN SÀNG trước khi khai chiến!` });
           return;
         }
-        room.status = 'playing';
-        room.matchEpoch = (room.matchEpoch || 1) + 1;
+        if ((room.mode === 'pvp' || room.mode === 'tournament') && room.players.some((p) => !isCharAllowedForPvp(p, p.charId))) {
+          sendWs(client, { type: 'error_msg', message: '🔒 Có võ sĩ chưa sở hữu nhân vật đã chọn — không thể bắt đầu PvP / Giải đấu!' });
+          return;
+        }
         room.players.forEach((p) => { p.rematchReady = false; p.isSearching = false; });
-        broadcastRoom(room, { type: 'match_started', room: serializeRoom(room) });
+        if (room.mode === 'tournament') {
+          room.tournament = {
+            phase: 'semi1',
+            semi1: { p1Slot: 1, p2Slot: 2, winnerSlot: null },
+            semi2: { p1Slot: 3, p2Slot: 4, winnerSlot: null },
+            final: { p1Slot: null, p2Slot: null, winnerSlot: null },
+            championSlot: null,
+            championName: null
+          };
+          beginTournamentBracket(room, 'semi1', 1, 2);
+          break;
+        }
+        beginRound(room);
+        sendMatchEventToRoom(room, 'match_started');
         broadcastRoomsToLobby();
         broadcastOnlinePlayers();
         break;
@@ -730,34 +1142,31 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
 
       case 'match_result': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
-        if (!room || (client.slot !== 1 && client.slot !== 2)) return;
-        if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
-          return;
-        }
-        const winnerSlot = Number(msg.winnerSlot) === 2 ? 2 : 1;
-        if (room.status === 'playing') {
-          if (winnerSlot === 1) room.scores.p1 += 1;
-          else room.scores.p2 += 1;
-          room.status = 'round_over';
-          broadcastRoom(room, {
-            type: 'match_result',
-            winnerSlot,
-            scores: { p1: room.scores.p1, p2: room.scores.p2 }
-          });
-        }
+        if (!room || (room.mode !== 'pvp' && room.mode !== 'tournament') || room.status !== 'playing' || msg.epoch !== room.matchEpoch) return;
+        const fSlot = getFighterMatchSlot(room, client);
+        if (fSlot !== 1 && fSlot !== 2) return;
+        if (msg.reason === 'timeout' || (msg.winnerSlot !== 1 && msg.winnerSlot !== 2)) return;
+        const loserSlot = msg.winnerSlot === 1 ? 2 : 1;
+        if (room.latestHp[loserSlot]?.hp !== 0) return;
+        finishPvpRound(room, msg.winnerSlot);
         break;
       }
 
       case 'coop_stage_ended': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
-        if (!room) return;
-        if (room.status === 'playing') {
-          room.status = 'round_over';
+        if (!room || room.status !== 'playing') return;
+        if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
+          return;
         }
+        room.status = 'round_over';
         broadcastRoom(room, {
           type: 'coop_stage_ended',
           result: msg.result === 'victory' ? 'victory' : 'defeat',
-          fromSlot: client.slot
+          fromSlot: client.slot,
+          raidId: msg.raidId || room.raidId || null,
+          diffId: msg.diffId || room.diffId || 'normal',
+          timeSec: Number.isFinite(Number(msg.timeSec)) ? Number(msg.timeSec) : null,
+          rank: typeof msg.rank === 'string' ? msg.rank : null
         });
         break;
       }
@@ -768,27 +1177,40 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           sendWs(client, { type: 'error_msg', message: 'Bạn không còn ở trong phòng đấu!' });
           return;
         }
-        if (room.players.length < 2) {
+        const needed = room.mode === 'tournament' ? 4 : 2;
+        if (room.players.length < needed) {
           sendWs(client, { type: 'error_msg', message: 'Đối thủ/Đồng đội đã rời phòng — không thể đấu lại!' });
           return;
         }
+        if (client.isSpectator) return;
         client.rematchReady = true;
         broadcastRoom(room, { type: 'rematch_request', fromSlot: client.slot }, client.id);
         if (room.players.every((p) => p.rematchReady)) {
-          room.status = 'playing';
-          room.matchEpoch = (room.matchEpoch || 1) + 1;
           room.players.forEach((p) => { p.rematchReady = false; p.ready = true; });
-          broadcastRoom(room, { type: 'rematch_start', room: serializeRoom(room) });
+          if (room.mode === 'tournament') {
+            room.tournament = {
+              phase: 'semi1',
+              semi1: { p1Slot: 1, p2Slot: 2, winnerSlot: null },
+              semi2: { p1Slot: 3, p2Slot: 4, winnerSlot: null },
+              final: { p1Slot: null, p2Slot: null, winnerSlot: null },
+              championSlot: null,
+              championName: null
+            };
+            beginTournamentBracket(room, 'semi1', 1, 2);
+            break;
+          }
+          beginRound(room);
+          sendMatchEventToRoom(room, 'rematch_start');
         }
         break;
       }
 
       case 'pvp_hit': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
-        if (!room) return;
-        if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
-          return;
-        }
+        if (!room || room.status !== 'playing' || msg.epoch !== room.matchEpoch) return;
+        const fSlot = getFighterMatchSlot(room, client);
+        if (fSlot !== 1 && fSlot !== 2) return;
+        if ((room.mode === 'coop' || room.mode === 'raid') && (client.slot !== 1 || msg.fromCoopProjectile !== true)) return;
         const now = Date.now();
         if (!client._hitWindowStart || (now - client._hitWindowStart) > 1000) {
           client._hitWindowStart = now;
@@ -808,8 +1230,19 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           }
           return;
         }
+        if (room.mode === 'pvp' || room.mode === 'tournament') {
+          const hit = validateContact(room.pvpContacts, fSlot, msg, now, client.charId === 'vinhtam');
+          if (hit.packet) {
+            hit.packet.fromSlot = fSlot;
+            broadcastRoom(room, hit.packet, client.id);
+          } else if (Number.isSafeInteger(msg.hitSeq)) sendWs(client, {
+            type: 'pvp_hit_ack', epoch: room.matchEpoch, hitSeq: msg.hitSeq,
+            accepted: false, appliedDmg: 0, reason: hit.reason
+          });
+          return;
+        }
         msg.damage = Math.max(0, Math.min(600, Number(msg.damage) || 0));
-        msg.fromSlot = client.slot;
+        msg.fromSlot = fSlot;
         broadcastRoom(room, msg, client.id);
         break;
       }
@@ -834,11 +1267,31 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       case 'vfx_event': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
         if (!room) return;
+        const fSlot = getFighterMatchSlot(room, client);
+        if (fSlot !== 1 && fSlot !== 2) return;
         if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
           return;
         }
-        msg.fromSlot = client.slot;
+        if ((room.mode === 'pvp' || room.mode === 'tournament') && room.status === 'playing' && msg.epoch === room.matchEpoch) {
+          const last = room.latestHp[fSlot];
+          if (msg.type === 'player_state') rememberPose(room.pvpContacts, fSlot, msg.state, Date.now());
+          if (msg.type === 'vfx_event') rememberProjectile(room.pvpContacts, fSlot, msg, Date.now());
+          if (msg.type === 'player_state' && Number.isFinite(msg.state?.hp) && Number.isFinite(msg.state.maxHp)) {
+            const maxHp = Math.max(1, Math.min(10000, msg.state.maxHp));
+            const hp = Math.max(0, Math.min(maxHp, msg.state.hp));
+            room.latestHp[fSlot] = { hp, maxHp };
+            msg.state.hp = hp;
+            msg.state.maxHp = maxHp;
+          } else if (msg.type === 'pvp_hit_ack' && msg.isDead === true && msg.newHp === 0) {
+            room.latestHp[fSlot] = { ...last, hp: 0 };
+          }
+        }
+        msg.fromSlot = fSlot;
         broadcastRoom(room, msg, client.id);
+        if ((room.mode === 'pvp' || room.mode === 'tournament') && room.status === 'playing' && msg.epoch === room.matchEpoch &&
+            (msg.type === 'player_state' || msg.type === 'pvp_hit_ack') && room.latestHp[fSlot]?.hp === 0) {
+          finishPvpRound(room, fSlot === 1 ? 2 : 1);
+        }
         break;
       }
     }
@@ -905,7 +1358,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           sendJson(res, 409, { ok: false, error: 'Tài khoản đã tồn tại!' });
           return;
         }
-        const initSave = (body.save && typeof body.save === 'object') ? body.save : null;
+        const initSave = body.save == null ? null : validateCloudSave(body.save);
+        if (initSave) delete initSave.giftUpdatedAt;
         accounts[username] = {
           username,
           displayName: displayName || username,
@@ -957,10 +1411,99 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       return accounts[claims.u] || null;
     };
 
+    if (reqPath === '/api/admin/gift-codes' && ['GET', 'POST'].includes(req.method)) {
+      if (!giftAdminAuthorized(giftAdminKey, req.headers.authorization)) {
+        sendJson(res, 403, { ok: false, error: 'Khóa quản trị sai hoặc máy chủ chưa cấu hình VOV_GIFT_ADMIN_KEY.' });
+        return;
+      }
+      try {
+        const body = req.method === 'POST' ? await readJsonBody(req, 8192) : null;
+        auth.loadAccounts();
+        if (req.method === 'POST') updateGiftCodes(auth.giftCodes, body, auth.flushAccounts);
+        sendJson(res, 200, { ok: true, catalog: giftCatalog, codes: listGiftCodes(auth.giftCodes) });
+      } catch (error) {
+        sendJson(res, error.status || 500, { ok: false, error: error.status ? error.message : 'Máy chủ chưa lưu được Gift Code.' });
+      }
+      return;
+    }
+
+    if (reqPath === '/api/auth/gift-code' && req.method === 'POST') {
+      const acc = getAuthAccount();
+      if (!acc) { sendJson(res, 401, { ok: false, error: 'Đăng nhập tài khoản máy chủ để nhận quà.' }); return; }
+      try {
+        const body = await readJsonBody(req, 2048);
+        const grant = redeemGiftCode(auth.giftCodes, acc, body, auth.flushAccounts);
+        sendJson(res, 200, { ok: true, ...grant, user: auth.sanitizePublicUser(acc), serverUpdatedAt: acc.updatedAt });
+      } catch (error) {
+        sendJson(res, error.status || 500, { ok: false, error: error.status ? error.message : 'Máy chủ chưa xử lý được Gift Code.' });
+      }
+      return;
+    }
+
     if (reqPath === '/api/auth/me' && req.method === 'GET') {
       const acc = getAuthAccount();
       if (!acc) { sendJson(res, 401, { ok: false, error: 'Chưa đăng nhập' }); return; }
       sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc), save: acc.save || null, serverUpdatedAt: acc.updatedAt || acc.createdAt || null });
+      return;
+    }
+
+    if (reqPath === '/api/auth/friends' && ['GET', 'POST'].includes(req.method)) {
+      const acc = getAuthAccount();
+      if (!acc) { sendJson(res, 401, { ok: false, error: 'Cần đăng nhập tài khoản máy chủ.' }); return; }
+      const accounts = auth.loadAccounts();
+      const getLinks = () => Object.entries(acc.friendLinks || {}).flatMap(([username, state]) => {
+        if (!Object.hasOwn(accounts, username) || !['incoming', 'outgoing', 'friend'].includes(state)) return [];
+        return [{ username, displayName: accounts[username].displayName || username, state }];
+      });
+      if (req.method === 'GET') {
+        sendJson(res, 200, { ok: true, links: getLinks() });
+        return;
+      }
+      try {
+        const body = await readJsonBody(req, 4096);
+        const username = normalizeUsername(body.username);
+        const action = body.action;
+        if (username === acc.username || !/^[a-z0-9_.-]{2,24}$/.test(username) || !Object.hasOwn(accounts, username)) {
+          sendJson(res, 400, { ok: false, error: 'Chọn tên tài khoản khác đang tồn tại.' });
+          return;
+        }
+        const other = accounts[username];
+        const prevMine = acc.friendLinks;
+        const prevTheirs = other.friendLinks;
+        const mine = Object.assign(Object.create(null), prevMine);
+        const theirs = Object.assign(Object.create(null), prevTheirs);
+        const state = mine[username];
+        if (action === 'send' && !state && !theirs[acc.username]) {
+          if (Object.keys(mine).length >= 100 || Object.keys(theirs).length >= 100) {
+            sendJson(res, 409, { ok: false, error: 'Danh sách đồng môn hoặc lời mời đã đầy.' });
+            return;
+          }
+          mine[username] = 'outgoing';
+          theirs[acc.username] = 'incoming';
+        } else if (action === 'accept' && state === 'incoming' && theirs[acc.username] === 'outgoing') {
+          mine[username] = 'friend';
+          theirs[acc.username] = 'friend';
+        } else if ((action === 'decline' && state === 'incoming') || (action === 'cancel' && state === 'outgoing') || (action === 'remove' && state === 'friend')) {
+          delete mine[username];
+          delete theirs[acc.username];
+        } else {
+          sendJson(res, 409, { ok: false, error: 'Thao tác không còn hợp lệ. Hãy tải lại danh sách.' });
+          return;
+        }
+        acc.friendLinks = mine;
+        other.friendLinks = theirs;
+        try {
+          auth.flushAccounts(true);
+        } catch (_) {
+          acc.friendLinks = prevMine;
+          other.friendLinks = prevTheirs;
+          sendJson(res, 500, { ok: false, error: 'Máy chủ chưa lưu được danh sách đồng môn.' });
+          return;
+        }
+        sendJson(res, 200, { ok: true, links: getLinks() });
+      } catch (_) {
+        sendJson(res, 400, { ok: false, error: 'Yêu cầu kết bạn không hợp lệ.' });
+      }
       return;
     }
 
@@ -969,16 +1512,19 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       if (!acc) { sendJson(res, 401, { ok: false, error: 'Phiên đăng nhập hết hạn' }); return; }
       try {
         const body = await readJsonBody(req);
-        if (body.save && typeof body.save === 'object') {
+        if (Object.hasOwn(body, 'save')) {
+          const save = validateCloudSave(body.save);
           const force = !!body.force;
           const serverTs = Number(acc.updatedAt || 0);
           const hasBaseTs = body.baseUpdatedAt !== undefined && body.baseUpdatedAt !== null && Number.isFinite(Number(body.baseUpdatedAt));
           const staleTimestampConflict = !!(hasBaseTs && serverTs > Number(body.baseUpdatedAt));
-          const unversionedOverwriteConflict = !!(!hasBaseTs && acc.save && auth.computeSaveScore(acc.save) > auth.computeSaveScore(body.save));
-          if (!force && acc.save && (staleTimestampConflict || unversionedOverwriteConflict)) {
+          const unversionedOverwriteConflict = !!(!hasBaseTs && acc.save && auth.computeSaveScore(acc.save) > auth.computeSaveScore(save));
+          const giftConflict = !!(acc.giftUpdatedAt && (!hasBaseTs || Number(body.baseUpdatedAt) < acc.giftUpdatedAt));
+          if (giftConflict || (!force && acc.save && (staleTimestampConflict || unversionedOverwriteConflict))) {
             sendJson(res, 409, {
               ok: false,
               conflict: true,
+              giftConflict,
               error: 'Dữ liệu Cloud mới hơn phiên hiện tại!',
               serverUpdatedAt: acc.updatedAt || null,
               user: auth.sanitizePublicUser(acc),
@@ -986,8 +1532,10 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
             });
             return;
           }
-          acc.save = body.save;
-          acc.updatedAt = Date.now();
+          acc.save = save;
+          if (acc.giftUpdatedAt) acc.save.giftUpdatedAt = acc.giftUpdatedAt;
+          else delete acc.save.giftUpdatedAt;
+          acc.updatedAt = Math.max(Date.now(), serverTs + 1);
           if (body.displayName) acc.displayName = String(body.displayName).trim().slice(0, 24);
           auth.flushAccounts();
         }
@@ -1001,16 +1549,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     if (reqPath === '/api/auth/pvp-win' && req.method === 'POST') {
       const acc = getAuthAccount();
       if (!acc) { sendJson(res, 401, { ok: false, error: 'Chưa đăng nhập' }); return; }
-      try {
-        const body = await readJsonBody(req);
-        acc.pvpMatches = Number(acc.pvpMatches || 0) + 1;
-        if (body.won) acc.pvpWins = Number(acc.pvpWins || 0) + 1;
-        acc.updatedAt = Date.now();
-        auth.flushAccounts();
-        sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc) });
-      } catch (_) {
-        sendJson(res, 400, { ok: false });
-      }
+      req.resume();
+      sendJson(res, 200, { ok: true, user: auth.sanitizePublicUser(acc) });
       return;
     }
 
@@ -1018,16 +1558,97 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       const accounts = auth.loadAccounts();
       const list = Object.values(accounts)
         .map((acc) => auth.sanitizePublicUser(acc))
-        .sort((a, b) => (b.pvpWins * 1000 + b.completedCount * 50 + b.currentStage * 20) - (a.pvpWins * 1000 + a.completedCount * 50 + a.currentStage * 20))
+        .sort((a, b) => b.pvpWins - a.pvpWins || a.username.localeCompare(b.username))
         .slice(0, 20);
       sendJson(res, 200, { ok: true, leaderboard: list });
+      return;
+    }
+
+    // --- BOSS WORLD TOÀN SERVER (TUẦN) ---
+    if (reqPath === '/api/world-boss/status' && req.method === 'GET') {
+      const acc = getAuthAccount();
+      sendJson(res, 200, { ok: true, ...worldBoss.getStatus(acc ? acc.username : null) });
+      return;
+    }
+
+    if (reqPath === '/api/world-boss/submit-damage' && req.method === 'POST') {
+      const acc = getAuthAccount();
+      if (!acc) { sendJson(res, 401, { ok: false, error: 'Cần đăng nhập tài khoản máy chủ để ghi nhận sát thương Boss World.' }); return; }
+      try {
+        const body = await readJsonBody(req, 4096);
+        const result = worldBoss.submitDamage(acc, body);
+        if (!result.ok) {
+          sendJson(res, result.status || 400, { ok: false, error: result.error });
+          return;
+        }
+        const st = result.status;
+        const wsPayload = JSON.stringify({
+          type: 'world_boss_updated',
+          weekKey: st.weekKey,
+          bossId: st.bossId,
+          currentHp: st.currentHp,
+          maxHp: st.maxHp,
+          percentDefeated: st.percentDefeated
+        });
+        const frame = encodeWsFrame(wsPayload, 0x1);
+        for (const c of clients.values()) {
+          if (c && c.socket && !c.socket.destroyed) {
+            try { c.socket.write(frame); } catch (_) {}
+          }
+        }
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (e) {
+        sendJson(res, 400, { ok: false, error: e.message || 'Yêu cầu không hợp lệ.' });
+      }
+      return;
+    }
+
+    if (reqPath === '/api/world-boss/claim-milestone' && req.method === 'POST') {
+      const acc = getAuthAccount();
+      if (!acc) { sendJson(res, 401, { ok: false, error: 'Cần đăng nhập tài khoản máy chủ để nhận thưởng Boss World.' }); return; }
+      try {
+        const body = await readJsonBody(req, 2048);
+        const result = worldBoss.claimMilestone(acc, body.milestone ?? 'all', (account, granted, weekKey) => {
+          if (account.save && typeof account.save === 'object') {
+            account.save.gold = Math.min(saveRules.currencyLimit, Number(account.save.gold || 0) + granted.gold);
+            account.save.diamonds = Math.min(saveRules.currencyLimit, Number(account.save.diamonds || 0) + granted.diamonds);
+            account.save.bannerTickets = Math.min(saveRules.bannerTicketLimit || 99999, Number(account.save.bannerTickets || 0) + granted.tickets);
+            if (!account.save.worldBossClaimed || typeof account.save.worldBossClaimed !== 'object') {
+              account.save.worldBossClaimed = {};
+            }
+            const curArr = Array.isArray(account.save.worldBossClaimed[weekKey]) ? account.save.worldBossClaimed[weekKey] : [];
+            account.save.worldBossClaimed[weekKey] = [...new Set([...curArr, ...granted.milestones])];
+            account.updatedAt = Math.max(Date.now(), Number(account.updatedAt || 0) + 1);
+            auth.flushAccounts();
+          }
+        });
+        if (!result.ok) {
+          sendJson(res, result.status || 400, { ok: false, error: result.error });
+          return;
+        }
+        sendJson(res, 200, {
+          ok: true,
+          ...result,
+          user: auth.sanitizePublicUser(acc),
+          save: acc.save || null,
+          serverUpdatedAt: acc.updatedAt || null
+        });
+      } catch (e) {
+        sendJson(res, 400, { ok: false, error: e.message || 'Không thể nhận thưởng mốc.' });
+      }
       return;
     }
 
     const cleanRel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
     const resolvedRoot = path.resolve(rootDir);
     const filePath = path.resolve(resolvedRoot, cleanRel);
-    if (!filePath.startsWith(resolvedRoot)) {
+    if ([path.resolve(accountsFile), path.resolve(accountsFile + '.tmp')].some(privatePath => privatePath.toLowerCase() === filePath.toLowerCase())) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.end('403 Forbidden');
+      return;
+    }
+    const relativeFile = path.relative(resolvedRoot, filePath);
+    if (relativeFile === '..' || relativeFile.startsWith('..' + path.sep) || path.isAbsolute(relativeFile)) {
       res.writeHead(403, { 'Content-Type': 'text/plain' });
       res.end('403 Forbidden');
       return;

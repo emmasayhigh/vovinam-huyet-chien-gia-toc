@@ -319,6 +319,10 @@ class CombatSystem {
       if (typeof p.stanceSkillCooldown === 'number' && p.stanceSkillCooldown > 0) {
         p.stanceSkillCooldown = +(p.stanceSkillCooldown * 0.5).toFixed(2);
       }
+      const isPvpFight = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+      if (!isPvpFight && typeof p.synergyGuardDodgeEnergy === 'number' && p.synergyGuardDodgeEnergy > 0 && typeof p.addEnergy === 'function') {
+        p.addEnergy(p.synergyGuardDodgeEnergy);
+      }
     }
 
     // Perfect Dodge = +12 Flow (Counter khi đánh trúng trong cửa sổ = +28 ở resolveHit)
@@ -457,6 +461,11 @@ class CombatSystem {
       staleHit = mul <= 0.6;
     }
 
+    const isPvpBattle = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+    if (isPlayerAttacking && !isPvpBattle && typeof attacker.synergyDmgMul === 'number' && attacker.synergyDmgMul > 0 && attacker.synergyDmgMul !== 1) {
+      damage = Math.max(1, Math.round(damage * attacker.synergyDmgMul));
+    }
+
     // ===== HỆ THỐNG PHẢN ĐÒN VOVINAM CHỦ ĐỘNG: U + J (TAY) & U + K (CHÂN) =====
     if (!isPlayerAttacking && defender.type === 'player' &&
         (defender.state === 'counter_hand_prep' || defender.state === 'counter_leg_prep') &&
@@ -516,15 +525,17 @@ class CombatSystem {
               // ===== U+J: PHẢN ĐÒN TAY THEO TỪNG NHÂN VẬT =====
               defender.setState('counter_hand_strike', 0.36);
               defender._lastDamagedEnemy = attacker;
-              const counterDmg = Math.round(90 * (defender.dmgMul || 1) * (defender.counterBonus || 1) * (defender.allyCounterBuff || 1));
-              attacker.pendingHit = { isHandCounter: true, weight: 'heavy' };
+              const synCounterMul = (!isPvpBattle && typeof defender.synergyCounterMul === 'number' && defender.synergyCounterMul > 0) ? defender.synergyCounterMul : 1;
+              const synPoiseMul = (!isPvpBattle && typeof defender.synergyPoiseMul === 'number' && defender.synergyPoiseMul > 0) ? defender.synergyPoiseMul : 1;
+              const counterDmg = Math.round(90 * (defender.dmgMul || 1) * (defender.counterBonus || 1) * (defender.allyCounterBuff || 1) * synCounterMul);
+              attacker.pendingHit = { isHandCounter: true, weight: 'heavy', poiseMul: synPoiseMul };
               attacker.takeDamage(counterDmg, defender.facing * 6, false);
               attacker.state = 'hurt';
               attacker.stateTimer = 0;
               attacker.stateDuration = 0.65; // Tê liệt chấn động
               if (attacker.isBoss) {
                 attacker.weakWindow = 1.1;
-                attacker.poise = Math.max(0, (attacker.poise || 120) - 35);
+                attacker.poise = Math.max(0, (attacker.poise || 120) - Math.round(35 * synPoiseMul));
               }
               defender.addEnergy(25); // Nạp nộ khí
               this.addFlow(25, true);
@@ -560,8 +571,10 @@ class CombatSystem {
               // ===== U+K: PHẢN ĐÒN CHÂN THEO TỪNG NHÂN VẬT =====
               defender.setState('counter_leg_strike', 0.44);
               defender._lastDamagedEnemy = attacker;
-              const counterDmg = Math.round(110 * (defender.dmgMul || 1) * (defender.counterBonus || 1) * (defender.allyCounterBuff || 1));
-              attacker.pendingHit = { isLegCounter: true, weight: 'heavy' };
+              const synCounterMul = (!isPvpBattle && typeof defender.synergyCounterMul === 'number' && defender.synergyCounterMul > 0) ? defender.synergyCounterMul : 1;
+              const synPoiseMul = (!isPvpBattle && typeof defender.synergyPoiseMul === 'number' && defender.synergyPoiseMul > 0) ? defender.synergyPoiseMul : 1;
+              const counterDmg = Math.round(110 * (defender.dmgMul || 1) * (defender.counterBonus || 1) * (defender.allyCounterBuff || 1) * synCounterMul);
+              attacker.pendingHit = { isLegCounter: true, weight: 'heavy', poiseMul: synPoiseMul };
               defender.addEnergy(20);
               this.addFlow(30, true);
 
@@ -583,7 +596,7 @@ class CombatSystem {
                 attacker.stateTimer = 0;
                 attacker.stateDuration = 0.75;
                 attacker.weakWindow = 1.4;
-                attacker.poise = Math.max(0, (attacker.poise || 120) - 60);
+                attacker.poise = Math.max(0, (attacker.poise || 120) - Math.round(60 * synPoiseMul));
               } else {
                 // Lính thường bị quét hất tung lên không trung và quật ngã
                 attacker.combatKnockbackTimer = 0.75;
@@ -614,14 +627,20 @@ class CombatSystem {
             if (attacker.isBoss && window.uiManager && typeof window.uiManager.updateBossPoise === 'function') {
               window.uiManager.updateBossPoise(attacker.poise ?? 100, attacker.maxPoise ?? 100, attacker.weakWindow || 0);
             }
+            if (window.bountyManager && typeof window.bountyManager.recordProgress === 'function') {
+              window.bountyManager.recordProgress('counter', 1);
+            }
             this.registerHit(true, attacker, defender.activeCounterType === 'hand' ? 90 : 110, true);
             return; // Đòn tấn công của địch bị hóa giải hoàn toàn!
           }
         }
       }
+    const guardDx = (attacker.x || 0) - (defender.x || 0);
+    const guardBehind = Math.abs(guardDx) > 6 && Math.sign(guardDx) !== (defender.facing || 1);
+
     // Đòn đỡ có phản kích — cơ chế riêng của nhân vật thủ thế (Triệu Đình An khi chơi được)
     // Giới hạn số lần đỡ / phản kích qua Guard Gauge (tối đa 5-7 đòn liên tiếp)
-    if (!isPlayerAttacking && defender.type === 'player' && defender.state === 'guard' && defender.mechRiposte) {
+    if (!isPlayerAttacking && defender.type === 'player' && defender.state === 'guard' && defender.mechRiposte && !guardBehind) {
       const guardCost = (weight === 'heavy' || weight === 'ultimate') ? 28 : 16;
       const isBroken = defender.consumeGuard ? defender.consumeGuard(guardCost) : false;
       if (isBroken) {
@@ -662,7 +681,8 @@ class CombatSystem {
       const rawBonus = (attacker && typeof attacker.counterBonus === 'number') ? attacker.counterBonus : 1.85;
       const bonus = (defender && defender.isRemotePlayer) ? Math.min(rawBonus, 1.85) : rawBonus;
       const allyCounterMul = (attacker && typeof attacker.allyCounterBuff === 'number' && attacker.allyCounterBuff > 0) ? attacker.allyCounterBuff : 1.0;
-      damage = Math.round(damage * bonus * allyCounterMul);
+      const synCounterMul = (!isPvpBattle && attacker && typeof attacker.synergyCounterMul === 'number' && attacker.synergyCounterMul > 0) ? attacker.synergyCounterMul : 1.0;
+      damage = Math.round(damage * bonus * allyCounterMul * synCounterMul);
       isCrit = true;
       this.isCounterWindow = false; // Tiêu thụ counter window
       if (window.uiManager) {
@@ -687,10 +707,9 @@ class CombatSystem {
       }
     }
 
-    // Nếu đối thủ đang Thủ (Guard) — chỉ chặn được đòn tới từ phía mặt (địch bị đánh từ sau lưng không được thủ)
+    // Nếu đối thủ đang Thủ (Guard) — chỉ chặn được đòn tới từ phía mặt (mọi đối thủ bị đánh từ sau lưng không được thủ)
     const isPvpFight = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
     const isPvpTarget = !!(defender && defender.isRemotePlayer);
-    const guardBehind = defender.type !== 'player' && !defender.isRemotePlayer && Math.sign(attacker.x - defender.x) !== (defender.facing || 1);
     if (defender.state === 'guard' && !guardBehind) {
       // Đòn chân kẹp Vovinam, tuyệt kỹ hoặc Perfect Counter không thể bị đỡ!
       if (attackData.unblockable || isCrit) {
@@ -734,7 +753,8 @@ class CombatSystem {
         }
         // Thủ đúng lúc được tích năng lượng: phòng thủ chủ động có giá trị
         if (defender.type === 'player') {
-          defender.addEnergy(isPvpFight ? 6 : 2);
+          const extraGuardEnergy = (!isPvpFight && typeof defender.synergyGuardDodgeEnergy === 'number' && defender.synergyGuardDodgeEnergy > 0) ? defender.synergyGuardDodgeEnergy : 0;
+          defender.addEnergy((isPvpFight ? 6 : 2) + extraGuardEnergy);
           // Nội tại phản chấn khi giữ thế thủ (VD: Triệu Đình An — Phụng Hoàng Hộ Tâm)
           if (window.CharacterRegistry) {
             window.CharacterRegistry.onGuardReflect(defender, attacker, damage);
@@ -779,9 +799,13 @@ class CombatSystem {
     defender.pendingHit = {
       weight: noStagger ? 'light' : weight, isCrit, knockdown: isKnockdown, noFlinch: noStagger, blocked: false,
       fromX: attacker.x, unblockable: !!(attackData.unblockable || isCrit),
-      attackerState: attacker.state
+      attackerState: attacker.state,
+      poiseMul: (isPlayerAttacking && !isPvpTarget && !isPvpBattle && attacker.synergyPoiseMul > 0) ? attacker.synergyPoiseMul : 1
     };
     defender.takeDamage(damage, knockback, isKnockdown);
+    if (typeof attackData.onDamage === 'function') {
+      attackData.onDamage(defender, damage);
+    }
     if (defender.isBoss && window.uiManager && typeof window.uiManager.updateBossPoise === 'function') {
       window.uiManager.updateBossPoise(defender.poise ?? 100, defender.maxPoise ?? 100, defender.weakWindow || 0);
     }

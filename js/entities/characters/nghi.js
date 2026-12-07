@@ -65,10 +65,10 @@
       portrait: 'player',
       playable: true,
       isDefault: true,
-      role: 'Nhân vật chính, cao thủ Vovinam, hộ vệ số một của Hứa Vũ Đại.',
-      motive: 'Bảo vệ ông chủ và tìm ra sự thật sau hồ sơ bí mật — dù sự thật có quay lưng với ông ta.',
-      bio: 'Nghị lớn lên trong võ đường, được đào tạo theo Việt Võ Đạo. Hắn không quan tâm chính trị gia tộc, chỉ quan tâm ai đang nói dối. Đêm nay hắn một mình đột nhập căn cứ đối địch để giải cứu Hứa Vũ Đại — và rồi phát hiện mình đang đứng giữa một ván cờ lớn hơn mình tưởng.',
-      fightingStyle: 'Tốc độ cao, combo liên hoàn, đấm – đá – né – phản đòn, đòn chân bay biểu diễn, áp sát và thoát vòng vây.',
+      role: 'Đệ tử số 1 dưới trướng Hứa Vũ Đại — Hung thần hộ mệnh gốc Việt vượt biên, thiên tài võ học tinh thông Vovinam.',
+      motive: 'Tìm ra chân tướng phía sau tập hồ sơ mật và con người thật của Hứa Vũ Đại — dù kết quả có buộc mình quay lưng lại với ông chủ.',
+      bio: 'Sát thủ gốc Việt vượt biên trưởng thành qua những võ đài sinh tử ngầm Đông Nam Á. Mang trong mình hệ thống 21 đòn chân kẹp cổ phi thân trứ danh của Việt Võ Đạo kết hợp cận chiến dao găm tàn khốc, Ngô Nhất Nghị là thanh đao tin cậy nhất giúp Hứa Vũ Đại bước lên đỉnh quyền lực ngầm — trước khi bị kéo vào cuộc huyết chiến tam giác giữa Họ Phó, Họ Ngô và Họ Triệu.',
+      fightingStyle: 'Tốc độ cao, combo liên hoàn, đấm – đá – né – phản đòn, đòn chân kẹp cổ phi thân trên không, áp sát và thoát vòng vây.',
       strengths: 'Nhanh, nhiều đòn nối, Perfect Dodge gây sát thương phản công lớn, hồi năng lượng liên tục.',
       weaknesses: 'Sức chống chịu không quá cao; tung đòn mạnh sai thời điểm sẽ bị phản công.',
       skills: [
@@ -82,14 +82,15 @@
       ultimate: { name: 'LONG HỔ XUẤT SƠN', desc: 'Chuỗi đòn liên hoàn xanh lam + nổ năng lượng cuối, gây sát thương diện rộng toàn màn.' },
       stats: { power: 3, speed: 5, defense: 2, technique: 5, range: 2 },
       relations: [
-        { who: 'Hứa Vũ Đại', rel: 'Ông chủ — người hắn trung thành' },
-        { who: 'Phó Đặng Hoàng Anh', rel: 'Đối trọng về phong cách: nhanh vs nặng' },
-        { who: 'Ngô Giang Mạnh', rel: 'Cùng họ nhưng không cùng mục đích' }
+        { who: 'Hứa Vũ Đại', rel: 'Ông chủ nuôi dưỡng từ võ đài ngầm — nhưng ẩn giấu dã tâm đen tối' },
+        { who: 'Phó Đặng Hoàng Anh', rel: 'Kỳ phùng địch thủ Thập Vạn Đại Sơn — người đánh bật đòn kẹp cổ số 11 của Nghị' },
+        { who: 'Châu Ngọc Thiên Khánh', rel: 'Đàn em số 2 dưới trướng Hứa Vũ Đại, kẻ lén biển thủ công quỹ băng đảng' },
+        { who: 'Ngô Giang Mạnh', rel: 'Cùng mang họ Ngô nhưng khác lập trường và tôn nghiêm' }
       ],
       events: [
-        'Hồi I: Đột nhập, đánh bại Long Vương, giải cứu Hứa Vũ Đại',
-        'Hồi II: Nhận lệnh truy tìm kẻ bán đứng',
-        'Hồi V: Đối mặt Đoạn Nghĩa Đài'
+        'Hồi I: Đột nhập căn cứ đánh bại Long Vương, giải cứu Hứa Vũ Đại',
+        'Hồi V: Dẫn toán lính đánh thuê tiến đánh Thập Vạn Đại Sơn, đụng độ cuốc sắt 38kg của Phó Đặng Hoàng Anh',
+        'Hồi VIII: Chứng kiến chân tướng Đoạn Nghĩa Đài và chọn lối đi cho chính nghĩa Việt Võ Đạo'
       ],
       unlock: { type: 'default', text: 'Nhân vật mặc định — luôn mở khóa' }
     },
@@ -106,7 +107,7 @@
       element: '🥋',
       color: '#00d2ff',
       image: 'assets/images/characters/char_hero_nghi.png',
-      bio: 'Ngô Nhất Nghị luôn đặt tinh thần thượng võ lên hàng đầu. Với ý chí kiên cường và trái tim chân thành, cậu luôn chiến đấu để bảo vệ những điều mình tin tưởng và truy tìm sự thật.',
+      bio: 'Sát thủ gốc Việt vượt biên trưởng thành qua võ đài sinh tử Đông Nam Á, tinh thông 21 đòn chân kẹp cổ Việt Võ Đạo. Từng là hộ vệ số 1 của Hứa Vũ Đại trước khi tự tay phanh phui sự thật phía sau bốn đại gia tộc.',
       stats: { power: 85, speed: 95, defense: 60, technique: 90 },
       skills: [
         { key: 'J / K', icon: '👊', name: 'Quyền Cước Liên Hoàn', desc: 'Chuỗi đấm đá Vovinam nối mượt, chốt bằng đòn bật lùi.' },

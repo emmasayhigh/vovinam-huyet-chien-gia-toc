@@ -437,61 +437,75 @@ class BossHuyetAnh extends BaseEnemy {
 }
 
 // ============================================================================
-// BOSS MÀN 4: LONG VƯƠNG (3 GIAI ĐOẠN — LONG CHƯỞNG / KIM LONG / CUỒNG LONG QUYẾT TỬ)
+// BOSS MÀN 4: LONG VƯƠNG (3 GIAI ĐOẠN — CÂN BẰNG: LONG CHƯỞNG / KIM LONG / CUỒNG LONG CÓ SƠ HỞ)
 // ============================================================================
 class BossLongVuong extends BaseEnemy {
   constructor(x, y) {
     super(x, y, 'boss_longvuong', 'Long Vương');
     this.maxHp = 3400;
     this.hp = 3400;
-    this.speed = 220;
+    this.speed = 195;
     this.phase = 1;
     this.isBoss = true;
     this.armorAll = true;
-    this.followupChance = 0.3;
-    this.preferredDist = 110;
-    this.maxPoise = 160;
-    this.poise = 160;
+    this.followupChance = 0.2;
+    this.preferredDist = 105;
+    this.maxPoise = 110;
+    this.poise = 110;
+    this._cuongLongCd = 0;
+    this._dragonWaveCd = 0;
+    this._pendingCuongLongWeak = false;
+    this._isWaveChannel = false;
   }
 
   takeDamage(amount, knockbackX = 0, isKnockdown = false) {
     knockbackX = BaseEnemy.resolveKnockback(knockbackX);
-    super.takeDamage(amount, knockbackX * 0.18, isKnockdown);
+    // Khi Long Vương lộ sơ hở sau đòn Cuồng Long hoặc bị phản đòn -> nhận thêm +35% sát thương trừng phạt
+    if (this.weakWindow > 0 && Number.isFinite(amount) && amount > 0) {
+      amount = Math.round(amount * 1.35);
+    }
+    super.takeDamage(amount, knockbackX * 0.22, isKnockdown);
     if (window.uiManager) window.uiManager.updateBossHp(this.hp, this.maxHp);
     if (this.isDead) return;
 
     if (this.hp < this.maxHp * 0.66 && this.phase === 1) {
       this.phase = 2;
-      this.speed = 270;
-      this.followupChance = 0.52;
+      this.speed = 225;
+      this.followupChance = 0.34;
       if (window.audioManager) {
         window.audioManager.playWarning();
         window.audioManager.playGong(0.6);
       }
       if (window.effectManager) {
-        window.effectManager.triggerFlash('#ffd700', 0.6);
-        window.effectManager.triggerScreenShake(14, 0.4);
+        window.effectManager.triggerFlash('#ffd700', 0.5);
+        window.effectManager.triggerScreenShake(11, 0.35);
       }
       if (window.uiManager) {
         window.uiManager.setBossPhase(2);
         window.uiManager.showAlertBanner('LONG VƯƠNG: KIM LONG XUẤT HẢI!');
       }
-      // Sinh hộ vệ khiên giáp bảo vệ
+      // Sinh tối đa 1 hộ vệ cận chiến vừa tầm (không thả lính khiên chồng chất)
       if (window.game && window.game.enemies) {
-        const guard = (typeof EnemyShield !== 'undefined')
-          ? new EnemyShield(this.x + 140, this.y, 'trieu')
-          : new window.BaseEnemy(this.x + 140, this.y, 'guard', 'Hộ Vệ Hoàng Kim');
-        window.game.enemies.push(guard);
+        const aliveCount = window.game.enemies.filter((e) => e && !e.isDead).length;
+        if (aliveCount < 3) {
+          const guard = (typeof EnemyGuard !== 'undefined')
+            ? new EnemyGuard(this.x + 170, this.y, 'trieu')
+            : new window.BaseEnemy(this.x + 170, this.y, 'thug', 'Hộ Vệ Hoàng Kim');
+          guard.maxHp = Math.min(guard.maxHp || 180, 180);
+          guard.hp = guard.maxHp;
+          window.game.enemies.push(guard);
+        }
       }
     } else if (this.hp < this.maxHp * 0.33 && this.phase === 2) {
       this.phase = 3;
-      this.speed = 310;
-      this.followupChance = 0.75;
+      this.speed = 248;
+      this.followupChance = 0.42;
+      this._cuongLongCd = 1.6; // Không mở màn Phase 3 bằng Cuồng Long ngay lập tức
       if (window.audioManager) window.audioManager.playUltimateBurst();
       if (window.effectManager) {
-        window.effectManager.triggerFlash('#ffffff', 0.7);
-        window.effectManager.triggerScreenShake(20, 0.7);
-        window.effectManager.createGroundCrack(this.x, this.y, 140, '#ffd700');
+        window.effectManager.triggerFlash('#ffffff', 0.55);
+        window.effectManager.triggerScreenShake(15, 0.5);
+        window.effectManager.createGroundCrack(this.x, this.y, 120, '#ffd700');
       }
       if (window.uiManager) {
         window.uiManager.setBossPhase(3);
@@ -500,55 +514,88 @@ class BossLongVuong extends BaseEnemy {
     }
   }
 
+  update(dt, player) {
+    if (this._cuongLongCd > 0) this._cuongLongCd = Math.max(0, this._cuongLongCd - dt);
+    if (this._dragonWaveCd > 0) this._dragonWaveCd = Math.max(0, this._dragonWaveCd - dt);
+
+    // Chỉ mở cửa sổ sơ hở THẬT SỰ sau khi đòn Cuồng Long vừa kết thúc (thay vì hết ngay trong lúc đang đá)
+    if (this._pendingCuongLongWeak && this.state !== 'kick_roundhouse' && !this.isDead) {
+      this._pendingCuongLongWeak = false;
+      this.weakWindow = Math.max(this.weakWindow || 0, 1.25);
+      this.attackCooldown = Math.max(this.attackCooldown || 0, 1.25);
+      if (window.effectManager) {
+        window.effectManager.addFloatingText('⚡ SƠ HỞ — PHẢN CÔNG!', this.x, this.y - 160, 'counter');
+      }
+    }
+    super.update(dt, player);
+  }
+
   startAttackSequence(player) {
     if (window.audioManager) window.audioManager.playWarning();
+    this._isWaveChannel = false;
 
     if (this.phase === 3) {
-      // Giai đoạn 3: Cuồng Long Liên Hoàn phá sàn (UNCOUNTERABLE — đòn tối thượng)
-      this.vx = this.facing * 440;
-      this.setState('kick_roundhouse', 0.38);
-      if (window.effectManager) {
-        window.effectManager.addGhostTrail(this, 'rgba(255, 215, 0, 0.85)');
-        window.effectManager.createShockRing(this.x + this.facing * 50, this.y, '#ffd700');
-        window.effectManager.createGroundCrack(this.x + this.facing * 50, this.y, 105, '#ffd700');
-        window.effectManager.addFloatingText('CUỒNG LONG — NÉ NGAY!', this.x, this.y - 170, 'warn');
+      // Đòn tối thượng Cuồng Long Phá Sàn chỉ ra theo nhịp hồi chiêu (CD 3.2s), có telegraph rõ và sau đó mở sơ hở 1.25s
+      if (this._cuongLongCd <= 0 && Math.random() < 0.38) {
+        this._cuongLongCd = 3.2;
+        this._pendingCuongLongWeak = true;
+        this.vx = this.facing * 310;
+        this.setState('kick_roundhouse', 0.54);
+        if (window.effectManager) {
+          window.effectManager.addGhostTrail(this, 'rgba(255, 215, 0, 0.85)');
+          window.effectManager.createShockRing(this.x + this.facing * 45, this.y, '#ffd700');
+          window.effectManager.createGroundCrack(this.x + this.facing * 45, this.y, 95, '#ffd700');
+          window.effectManager.addFloatingText('🐉 CUỒNG LONG — NÉ [L]!', this.x, this.y - 170, 'warn');
+        }
+        return;
       }
-      // Cửa sổ sơ hở sau cú đá cuồng long
-      this.weakWindow = 0.95;
+      // Các đòn thường Phase 3 vẫn đỡ & phản đòn [U+J] được để người chơi chủ động đấu chiêu
+      this.vx = this.facing * 235;
+      this.setState(Math.random() < 0.5 ? 'punch_hook' : 'punch_straight', 0.34);
     } else if (this.phase === 2) {
-      // Giai đoạn 2: Kim Long chưởng phóng sóng khí
-      this.vx = this.facing * 300;
-      this.setState('punch_straight', 0.28);
-      if (window.effectManager) {
-        window.effectManager.createShockRing(this.x + this.facing * 40, this.y, '#facc15');
+      const dist = player ? Math.abs((player.x || 0) - this.x) : 0;
+      if (this._dragonWaveCd <= 0 && (dist > 130 || Math.random() < 0.32) &&
+          window.game && typeof window.game.spawnProjectile === 'function') {
+        // Phóng sóng Kim Long tách biệt hoàn toàn với đánh cận chiến — tránh ăn 2 hit (68+32=100) cùng lúc
+        this._dragonWaveCd = 2.6;
+        this._isWaveChannel = true;
+        this.vx = 0;
+        this.setState('punch_straight', 0.40);
+        this.attackCooldown = 0.95;
+        if (window.effectManager) {
+          window.effectManager.createShockRing(this.x + this.facing * 40, this.y, '#facc15');
+        }
+        window.game.spawnProjectile(this.x + this.facing * 48, this.y - 60, this.facing, 380, 24, this);
+        return;
       }
-      if (window.game && typeof window.game.spawnProjectile === 'function' && Math.random() < 0.4) {
-        window.game.spawnProjectile(this.x + this.facing * 30, this.y - 60, this.facing, 480, 32, this);
-      }
+      // Giai đoạn 2 cận chiến: Kim Long Chưởng phản đòn được
+      this.vx = this.facing * 220;
+      this.setState('punch_straight', 0.32);
     } else {
       // Giai đoạn 1: Đẩy Long Chưởng cự ly an toàn
-      this.vx = this.facing * 190;
-      this.setState('punch_hook', 0.32);
+      this.vx = this.facing * 165;
+      this.setState('punch_hook', 0.34);
     }
   }
 
   checkAttackPlayer(player) {
+    if (this._isWaveChannel) return;
     const isKick = this.state === 'kick_roundhouse';
     const isCuongLong = (this.phase === 3 && isKick);
-    const damage = (this.phase === 3) ? 92 : ((this.phase === 2) ? 68 : 50);
+    const damage = isCuongLong ? 62 : ((this.phase === 3) ? 48 : ((this.phase === 2) ? 44 : 34));
     const attackData = {
       damage,
-      offsetX: 76,
+      offsetX: 72,
       offsetY: -85,
-      width: (this.phase === 3) ? 110 : 96,
-      height: 65,
-      knockback: (this.phase === 3) ? 14 : 9,
-      knockdown: isKick && this.phase >= 2,
+      width: isCuongLong ? 98 : 88,
+      height: 62,
+      knockback: isCuongLong ? 12 : 8,
+      knockdown: isCuongLong,
       unblockable: isCuongLong,
       uncounterable: isCuongLong,
       isKick,
-      counterType: isCuongLong ? 'none' : (isKick ? 'leg' : 'hand'),
-      weight: (this.phase === 3) ? 'ultimate' : 'heavy'
+      counterType: isCuongLong ? 'none' : 'hand',
+      weight: isCuongLong ? 'ultimate' : 'heavy'
     };
     this.deliverAttackHit(player, attackData);
   }

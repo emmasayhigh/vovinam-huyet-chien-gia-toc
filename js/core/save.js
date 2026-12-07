@@ -12,9 +12,24 @@
  */
 
 const SAVE_KEY = 'vovinam_huyet_chinh_gia_toc';
-const SAVE_VERSION = 5;
+const saveRules = window.SAVE_RULES || require('../data/saveRules');
+const SAVE_VERSION = saveRules.version;
+const LAST_CAMPAIGN_STAGE = saveRules.lastCampaignStage;
+const SKIN_BANNER_COST = 60;
+const SKIN_BANNER_PITY = saveRules.bannerPity;
+const SKIN_BANNER_EARLY_SKIN_CHANCE = typeof saveRules.bannerEarlySkinChance === 'number' ? saveRules.bannerEarlySkinChance : 1;
+const SKIN_BANNER_REWARDS = [
+  { chance: SKIN_BANNER_EARLY_SKIN_CHANCE, isSkin: true, label: 'Trang phục Sự Kiện (1%)' },
+  { chance: 30, gold: 300, label: '+300 Vàng' },
+  { chance: 28, gold: 500, label: '+500 Vàng' },
+  { chance: 18, gold: 1000, label: '+1,000 Vàng' },
+  { chance: 13, diamonds: 20, label: '+20 Kim Cương' },
+  { chance: 7, diamonds: 45, label: '+45 Kim Cương' },
+  { chance: 3, diamonds: 100, label: '+100 Kim Cương' }
+];
 const FRESH_RESET_KEY = 'vovinam_clean_reset_2026_v1';
 const VALID_CHARACTER_IDS = ['nghi', 'dinhan', 'hoanganh', 'bichlam', 'dunghai', 'huavudai', 'giangmanh', 'vananh', 'tiendang', 'thienkhanh'];
+const RAID_EXCLUSIVE_CHARACTERS = ['danhthuan', 'daotu', 'linhhao'];
 
 class SaveManager {
   constructor() {
@@ -57,11 +72,11 @@ class SaveManager {
       dialogueSeen: [],           // id cảnh đã xem (để bỏ qua cinematic lần 2)
       // Hệ thống điều tra & Huyết Án Họ Phó:
       evidenceFound: [],          // id bằng chứng đã tìm thấy
-      evidenceCustody: {},        // { [docId]: 'nghi' | 'mocdang' | 'dunghai' | 'hoanganh' | 'huavudai' | 'public' | 'destroyed' }
+      evidenceCustody: {},        // { [docId]: 'nghi' | 'danempho' | 'dunghai' | 'hoanganh' | 'huavudai' | 'public' | 'destroyed' }
       evidenceDestroyed: [],      // id bằng chứng bị tiêu huỷ
       evidenceDecoded: [],        // id bằng chứng đã giải mã
       characterTrust: {           // Mức độ tin nhiệm của từng nhân vật (0 - 100)
-        mocdang: 50,
+        danempho: 50,
         dunghai: 30,
         hoanganh: 40,
         huavudai: 60,
@@ -71,7 +86,7 @@ class SaveManager {
       allyAvailability: {         // Đồng minh sẵn sàng chi viện trong chiến đấu
         hoanganh: false,
         dunghai: false,
-        mocdang: false,
+        danempho: false,
         bichlam: false,
         dinhan: false,
         huavudai: false,
@@ -96,7 +111,24 @@ class SaveManager {
       customKeybindings: null,    // Tùy chỉnh phím điều khiển
       gold: 600,                  // Tiền tệ Vàng (🪙) dùng trong Cửa Hàng Gia Tộc
       diamonds: 25,               // Tiền tệ Kim Cương (💎) dùng trong Cửa Hàng Gia Tộc
-      shopPurchases: []           // Danh sách vật phẩm / nhân vật đã mua trong Shop
+      bannerTickets: 0,           // Vé Quay Banner sự kiện (🎫)
+      shopPurchases: [],          // Danh sách vật phẩm / nhân vật đã mua trong Shop
+      skinBannerRolls: 0,         // Bộ đếm bảo hiểm vòng quay sự kiện (100 lần)
+      skinBannerHistory: [],      // Lịch sử 50 lượt quay sự kiện gần nhất
+      bounties: {                 // Nhiệm vụ Ngày & Tuần
+        dailyKey: '',
+        weeklyKey: '',
+        daily: { progress: {}, claimed: [] },
+        weekly: { progress: {}, claimed: [] }
+      },
+      worldBossClaimed: {},       // { [weekKey]: [milestonePct, ...] }
+      raidMaterials: {            // Vật phẩm rơi từ Khu Vực RAID dùng mở khóa Võ Sĩ
+        koi_jade: 0,
+        taichi_hook: 0,
+        jade_covenant: 0,
+        crimson_core: 0
+      },
+      raidClears: {}              // Kỷ lục & số lần vượt từng Khu Vực RAID
     };
   }
 
@@ -116,7 +148,7 @@ class SaveManager {
     if (typeof raw.resetAt === 'number' && isFinite(raw.resetAt)) {
       out.resetAt = raw.resetAt;
     }
-    out.currentStage = this.clampInt(raw.currentStage, 1, 20, 1);
+    out.currentStage = this.clampInt(raw.currentStage, 1, LAST_CAMPAIGN_STAGE, 1);
     out.selectedCharacter = typeof raw.selectedCharacter === 'string' ? raw.selectedCharacter : 'nghi';
 
     out.completedStages = this.cleanArray(raw.completedStages, 'number');
@@ -137,7 +169,7 @@ class SaveManager {
       out.evidenceCustody = Object.assign({}, raw.evidenceCustody);
     }
     if (raw.characterTrust && typeof raw.characterTrust === 'object') {
-      ['mocdang', 'dunghai', 'hoanganh', 'huavudai', 'giangmanh'].forEach((k) => {
+      ['danempho', 'dunghai', 'hoanganh', 'huavudai', 'giangmanh'].forEach((k) => {
         if (typeof raw.characterTrust[k] === 'number') {
           out.characterTrust[k] = this.clampInt(raw.characterTrust[k], 0, 100, def.characterTrust[k]);
         }
@@ -159,7 +191,7 @@ class SaveManager {
       if (id && !out.unlockedCharacters.includes(id)) out.unlockedCharacters.push(id);
       if (id && out.allyAvailability) out.allyAvailability[id] = true;
     };
-    if (out.completedStages.includes(20) || out.completedStages.includes(11) || out.bossesDefeated.includes('giangmanh') || out.achievements.includes('beat_giangmanh')) {
+    if (out.completedStages.includes(20) || (Number(raw.version || 0) < 5 && out.completedStages.includes(11)) || out.bossesDefeated.includes('giangmanh') || out.achievements.includes('beat_giangmanh')) {
       addUnlock('giangmanh');
     }
     if (out.completedStages.includes(4) || out.completedStages.includes(5) || out.bossesDefeated.includes('longvuong') || out.bossesDefeated.includes('huavudai')) {
@@ -174,12 +206,18 @@ class SaveManager {
     if (out.completedStages.includes(15) || out.bossesDefeated.includes('hoanganh')) {
       addUnlock('hoanganh');
     }
+    if (out.completedStages.includes(20) && out.currentStage < LAST_CAMPAIGN_STAGE) {
+      out.currentStage = LAST_CAMPAIGN_STAGE;
+    }
+    if (out.completedStages.includes(21)) {
+      addUnlock('vinhtam');
+    }
     if (out.completedStages.includes(16) || out.bossesDefeated.includes('dinhan')) {
       addUnlock('dinhan');
     }
 
     // Đồng bộ 2 chiều giữa mở khóa nhân vật và mở khóa đồng minh (chỉ áp dụng cho 7 đồng minh chính thức)
-    const ALLY_KEYS = ['hoanganh', 'dunghai', 'mocdang', 'bichlam', 'dinhan', 'huavudai', 'giangmanh'];
+    const ALLY_KEYS = ['hoanganh', 'dunghai', 'danempho', 'bichlam', 'dinhan', 'huavudai', 'giangmanh'];
     out.unlockedCharacters.forEach((cId) => {
       if (cId && ALLY_KEYS.includes(cId) && out.allyAvailability) out.allyAvailability[cId] = true;
     });
@@ -189,13 +227,13 @@ class SaveManager {
       });
     }
     Object.keys(out.allyAvailability).forEach((aId) => {
-      if (out.allyAvailability[aId] && aId !== 'mocdang' && !out.unlockedCharacters.includes(aId)) {
+      if (out.allyAvailability[aId] && aId !== 'danempho' && !out.unlockedCharacters.includes(aId)) {
         out.unlockedCharacters.push(aId);
       }
     });
-    // Mộc Đăng là quân sư / đồng minh hỗ trợ gia tộc từ Màn 2 hoặc khi đã vượt Màn 1
+    // Đàn Em Họ Phó là đồng minh hỗ trợ gia tộc từ Màn 2 hoặc khi đã vượt Màn 1
     if ((out.completedStages && out.completedStages.length > 0) || out.currentStage >= 2) {
-      out.allyAvailability.mocdang = true;
+      out.allyAvailability.danempho = true;
     }
 
     if (raw.choices && typeof raw.choices === 'object') {
@@ -244,7 +282,7 @@ class SaveManager {
     const allowedCharSet = new Set([...VALID_CHARACTER_IDS, ...slotCharIds]);
     out.shopPurchases = this.cleanArray(raw.shopPurchases, 'string');
     out.shopPurchases.forEach((pId) => {
-      if (pId && allowedCharSet.has(pId) && !out.unlockedCharacters.includes(pId)) {
+      if (pId && allowedCharSet.has(pId) && !RAID_EXCLUSIVE_CHARACTERS.includes(pId) && !out.unlockedCharacters.includes(pId)) {
         out.unlockedCharacters.push(pId);
       }
     });
@@ -259,6 +297,48 @@ class SaveManager {
     } else {
       out.diamonds = def.diamonds + (out.completedStages.length * 20) + (out.bossesDefeated.length * 10);
     }
+    out.bannerTickets = this.clampInt(raw.bannerTickets, 0, 99999, 0);
+    out.skinBannerRolls = this.clampInt(raw.skinBannerRolls, 0, SKIN_BANNER_PITY - 1, 0);
+    out.skinBannerHistory = Array.isArray(raw.skinBannerHistory)
+      ? raw.skinBannerHistory.filter((item) => item && typeof item === 'object' && typeof item.reward === 'string').slice(0, 50)
+      : [];
+    if (raw.bounties && typeof raw.bounties === 'object' && !Array.isArray(raw.bounties)) {
+      const cleanCycle = (src) => {
+        const prog = {};
+        if (src && src.progress && typeof src.progress === 'object') {
+          Object.entries(src.progress).forEach(([k, v]) => {
+            if (typeof k === 'string' && k.length <= 40) prog[k] = this.clampInt(v, 0, 1e7, 0);
+          });
+        }
+        const claimed = this.cleanArray(src && src.claimed, 'string').slice(0, 32);
+        return { progress: prog, claimed: [...new Set(claimed)] };
+      };
+      out.bounties = {
+        dailyKey: typeof raw.bounties.dailyKey === 'string' ? raw.bounties.dailyKey.slice(0, 24) : '',
+        weeklyKey: typeof raw.bounties.weeklyKey === 'string' ? raw.bounties.weeklyKey.slice(0, 24) : '',
+        daily: cleanCycle(raw.bounties.daily),
+        weekly: cleanCycle(raw.bounties.weekly)
+      };
+    }
+    if (raw.worldBossClaimed && typeof raw.worldBossClaimed === 'object' && !Array.isArray(raw.worldBossClaimed)) {
+      out.worldBossClaimed = {};
+      Object.entries(raw.worldBossClaimed).slice(-6).forEach(([wk, arr]) => {
+        if (typeof wk === 'string' && wk.length <= 24 && Array.isArray(arr)) {
+          out.worldBossClaimed[wk] = [...new Set(arr.map((n) => this.clampInt(n, 10, 100, 0)).filter((n) => n >= 10 && n <= 100 && n % 10 === 0))];
+        }
+      });
+    }
+
+    const rawMats = (raw.raidMaterials && typeof raw.raidMaterials === 'object') ? raw.raidMaterials : {};
+    out.raidMaterials = Object.assign({}, def.raidMaterials);
+    Object.keys(rawMats).forEach((k) => {
+      if (k && typeof k === 'string') {
+        out.raidMaterials[k] = this.clampInt(rawMats[k], 0, 999999, 0);
+      }
+    });
+    out.raidClears = (raw.raidClears && typeof raw.raidClears === 'object' && !Array.isArray(raw.raidClears))
+      ? Object.assign({}, raw.raidClears)
+      : {};
 
     return out;
   }
@@ -283,6 +363,7 @@ class SaveManager {
   load() {
     try {
       const raw = localStorage.getItem(this.key);
+      if (!raw) return;
       if (!raw) {
         this.didCleanReset = true;
         return;
@@ -324,6 +405,7 @@ class SaveManager {
     this.data.tutorialSkipped = false;
     this.data.currentStage = 1;
     this.data.completedStages = [];
+    this.persist();
     this.data.resetAt = now;
     this.data.updatedAt = now;
     this.didCleanReset = false;
@@ -380,17 +462,17 @@ class SaveManager {
     if (!isSide) {
       let nextMain = id;
       if (meta && meta.next) {
-        nextMain = Math.min(20, meta.next);
+        nextMain = Math.min(LAST_CAMPAIGN_STAGE, meta.next);
       } else if (id === 4) {
         nextMain = 6;
-      } else if (id < 20) {
+      } else if (id < LAST_CAMPAIGN_STAGE) {
         nextMain = id + 1;
       } else {
-        nextMain = 20;
+        nextMain = LAST_CAMPAIGN_STAGE;
       }
-      this.data.currentStage = Math.min(20, Math.max(this.data.currentStage || 1, nextMain));
+      this.data.currentStage = Math.min(LAST_CAMPAIGN_STAGE, Math.max(this.data.currentStage || 1, nextMain));
     } else {
-      this.data.currentStage = this.clampInt(this.data.currentStage, 1, 20, 1);
+      this.data.currentStage = this.clampInt(this.data.currentStage, 1, LAST_CAMPAIGN_STAGE, 1);
     }
     this.persist();
   }
@@ -410,15 +492,18 @@ class SaveManager {
     return this.data.unlockedCharacters.includes(id);
   }
 
-  unlockCharacter(id) {
+  unlockCharacter(id, options = null) {
     if (!id) return false;
+    if (RAID_EXCLUSIVE_CHARACTERS.includes(id) && !(options && options.raidReward === true)) {
+      return false;
+    }
     let changed = false;
     if (!this.data.unlockedCharacters.includes(id)) {
       this.data.unlockedCharacters.push(id);
       changed = true;
     }
     // Mở khóa nhân vật đồng thời mở khóa đồng minh tương ứng (nếu thuộc nhóm 7 đồng minh)
-    const ALLY_KEYS = ['hoanganh', 'dunghai', 'mocdang', 'bichlam', 'dinhan', 'huavudai', 'giangmanh'];
+    const ALLY_KEYS = ['hoanganh', 'dunghai', 'danempho', 'bichlam', 'dinhan', 'huavudai', 'giangmanh'];
     if (!this.data.allyAvailability) this.data.allyAvailability = {};
     if (ALLY_KEYS.includes(id) && !this.data.allyAvailability[id]) {
       this.data.allyAvailability[id] = true;
@@ -428,10 +513,101 @@ class SaveManager {
     return changed;
   }
 
+  getRaidMaterial(matId) {
+    if (!matId) return 0;
+    if (!this.data.raidMaterials || typeof this.data.raidMaterials !== 'object') {
+      this.data.raidMaterials = { koi_jade: 0, taichi_hook: 0, jade_covenant: 0, crimson_core: 0 };
+    }
+    return this.clampInt(this.data.raidMaterials[matId], 0, 999999, 0);
+  }
+
+  addRaidMaterial(matId, amount = 0) {
+    if (!matId) return 0;
+    const add = this.clampInt(amount, 0, 999999, 0);
+    if (!this.data.raidMaterials || typeof this.data.raidMaterials !== 'object') {
+      this.data.raidMaterials = { koi_jade: 0, taichi_hook: 0, jade_covenant: 0, crimson_core: 0 };
+    }
+    const next = this.clampInt((this.data.raidMaterials[matId] || 0) + add, 0, 999999, 0);
+    this.data.raidMaterials[matId] = next;
+    this.persist();
+    return next;
+  }
+
+  spendRaidMaterial(matId, amount = 0) {
+    const cost = this.clampInt(amount, 0, 999999, 0);
+    const cur = this.getRaidMaterial(matId);
+    if (cur < cost) return false;
+    this.data.raidMaterials[matId] = cur - cost;
+    this.persist();
+    return true;
+  }
+
+  recordRaidClear(raidId, diffId = 'normal', record = {}) {
+    if (!raidId) return;
+    if (!this.data.raidClears || typeof this.data.raidClears !== 'object') {
+      this.data.raidClears = {};
+    }
+    const cur = (this.data.raidClears[raidId] && typeof this.data.raidClears[raidId] === 'object')
+      ? this.data.raidClears[raidId]
+      : { count: 0, bestDiff: diffId, bestTimeSec: 9999, bestRank: 'C', lastClearedAt: 0 };
+    cur.count = (cur.count || 0) + 1;
+    const diffRank = { normal: 1, elite: 2, nightmare: 3 };
+    if ((diffRank[diffId] || 1) >= (diffRank[cur.bestDiff] || 0)) {
+      cur.bestDiff = diffId;
+    }
+    if (Number.isFinite(Number(record.timeSec)) && Number(record.timeSec) < (cur.bestTimeSec || 9999)) {
+      cur.bestTimeSec = Math.round(Number(record.timeSec));
+    }
+    const rankOrder = { S: 4, A: 3, B: 2, C: 1 };
+    if (record.rank && (rankOrder[record.rank] || 0) >= (rankOrder[cur.bestRank] || 0)) {
+      cur.bestRank = record.rank;
+    }
+    cur.lastClearedAt = Date.now();
+    this.data.raidClears[raidId] = cur;
+    this.persist();
+  }
+
+  claimRaidCharacterUnlock(charId, matId, cost = 12) {
+    if (!charId || !matId) return { ok: false, reason: 'invalid' };
+    if (this.isCharacterUnlocked(charId)) {
+      return { ok: false, reason: 'already_unlocked' };
+    }
+    const need = Math.max(1, this.clampInt(cost, 1, 9999, 12));
+    const have = this.getRaidMaterial(matId);
+    if (have < need) {
+      return { ok: false, reason: 'insufficient_material', have, need };
+    }
+    this.data.raidMaterials[matId] = have - need;
+    this.unlockCharacter(charId, { raidReward: true });
+    this.persist();
+    return { ok: true, charId, remaining: this.data.raidMaterials[matId] };
+  }
+
+  claimRaidSkinUnlock(charId, skinId, matId, cost = 6) {
+    if (!charId || !skinId || !matId) return { ok: false, reason: 'invalid' };
+    if (this.isSkinUnlocked(charId, skinId)) {
+      return { ok: false, reason: 'already_unlocked' };
+    }
+    const need = Math.max(1, this.clampInt(cost, 1, 9999, 6));
+    const have = this.getRaidMaterial(matId);
+    if (have < need) {
+      return { ok: false, reason: 'insufficient_material', have, need };
+    }
+    this.data.raidMaterials[matId] = have - need;
+    if (!Array.isArray(this.data.shopPurchases)) this.data.shopPurchases = [];
+    const purchaseKey = `skin_${charId}_${skinId}`;
+    if (!this.data.shopPurchases.includes(purchaseKey)) {
+      this.data.shopPurchases.push(purchaseKey);
+    }
+    this.setSkinEquipped(charId, skinId);
+    this.persist();
+    return { ok: true, charId, skinId, purchaseKey, remaining: this.data.raidMaterials[matId] };
+  }
+
   isAllyUnlocked(id) {
     if (!id || id === 'auto' || id === 'none') return true;
-    if (id === 'mocdang') {
-      return !!(this.data.allyAvailability && this.data.allyAvailability.mocdang) ||
+    if (id === 'danempho') {
+      return !!(this.data.allyAvailability && this.data.allyAvailability.danempho) ||
              (this.data.completedStages && this.data.completedStages.length > 0) ||
              (this.data.currentStage >= 2);
     }
@@ -448,8 +624,8 @@ class SaveManager {
       this.data.allyAvailability[id] = true;
       changed = true;
     }
-    // Mở khóa đồng minh đồng thời mở khóa nhân vật (nếu không phải chỉ là trợ thủ như Mộc Đăng)
-    if (id !== 'mocdang' && !this.data.unlockedCharacters.includes(id)) {
+    // Mở khóa đồng minh đồng thời mở khóa nhân vật (nếu không phải chỉ là trợ thủ như Đàn Em Họ Phó)
+    if (id !== 'danempho' && !this.data.unlockedCharacters.includes(id)) {
       this.data.unlockedCharacters.push(id);
       changed = true;
     }
@@ -650,7 +826,7 @@ class SaveManager {
     const reg = (typeof window !== 'undefined' && window.SkinRegistry) ? window.SkinRegistry : null;
     if (reg && typeof reg.getSkin === 'function') {
       const sk = reg.getSkin(charId, skinName);
-      if (sk && sk.id === skinName && sk.shopSkin === false) return true;
+      if (sk && sk.id === skinName && sk.shopSkin === false && !sk.bannerOrder && !sk.raidSkin) return true;
     }
     const purchases = (this.data && Array.isArray(this.data.shopPurchases)) ? this.data.shopPurchases : [];
     const purchaseKey = `skin_${charId}_${skinName}`;
@@ -659,13 +835,179 @@ class SaveManager {
 
   setSkinEquipped(charId, skinName) {
     if (!this.data.equippedSkins) this.data.equippedSkins = {};
-    const resolved = skinName || 'default';
-    this.data.equippedSkins[charId] = (charId === 'nghi' && resolved === 'vovinam') ? 'default' : resolved;
+    const rawResolved = skinName || 'default';
+    const resolved = (charId === 'nghi' && rawResolved === 'vovinam') ? 'default' : rawResolved;
+    if (!this.isSkinUnlocked(charId, resolved)) return false;
+    this.data.equippedSkins[charId] = resolved;
     this.persist();
+    return true;
+  }
+
+  _getBannerRewardRarity(reward) {
+    if (!reward) return 'COMMON';
+    if (reward.isSkin || (reward.diamonds || 0) >= 100) return 'MYTHIC';
+    if ((reward.diamonds || 0) >= 45 || (reward.gold || 0) >= 1000) return 'EPIC';
+    if ((reward.diamonds || 0) >= 20 || (reward.gold || 0) >= 500) return 'RARE';
+    return 'COMMON';
+  }
+
+  _recordBannerHistory(entry) {
+    if (!Array.isArray(this.data.skinBannerHistory)) this.data.skinBannerHistory = [];
+    this.data.skinBannerHistory.unshift(entry);
+    if (this.data.skinBannerHistory.length > 50) {
+      this.data.skinBannerHistory.length = 50;
+    }
+  }
+
+  _executeSingleBannerRoll(remaining, forceEpic = false) {
+    if (!Array.isArray(this.data.shopPurchases)) this.data.shopPurchases = [];
+    const count = this.clampInt(this.data.skinBannerRolls, 0, SKIN_BANNER_PITY - 1, 0) + 1;
+    let result;
+    if (count === SKIN_BANNER_PITY) {
+      const skin = remaining[Math.floor(Math.random() * remaining.length)];
+      this.data.shopPurchases.push(skin.shopKey);
+      this.data.skinBannerRolls = 0;
+      result = { ok: true, skin, pityNum: count, rarity: 'MYTHIC', goldDelta: 0, diamondDelta: 0 };
+      this._recordBannerHistory({
+        time: Date.now(),
+        pityNum: count,
+        reward: skin.bannerName || skin.name,
+        isSkin: true,
+        earlyDrop: false,
+        rarity: 'MYTHIC',
+        skinId: skin.id
+      });
+    } else {
+      let roll = Math.random() * 100;
+      let reward = SKIN_BANNER_REWARDS.find(entry => (roll -= entry.chance) < 0) || SKIN_BANNER_REWARDS[1];
+      if (forceEpic && !reward.isSkin && this._getBannerRewardRarity(reward) !== 'EPIC' && this._getBannerRewardRarity(reward) !== 'MYTHIC') {
+        const epicPool = SKIN_BANNER_REWARDS.filter(e => !e.isSkin && (e.diamonds >= 45 || e.gold >= 1000));
+        reward = epicPool[Math.floor(Math.random() * epicPool.length)] || SKIN_BANNER_REWARDS[SKIN_BANNER_REWARDS.length - 1];
+      }
+      if (reward.isSkin) {
+        const skin = remaining[Math.floor(Math.random() * remaining.length)];
+        this.data.shopPurchases.push(skin.shopKey);
+        this.data.skinBannerRolls = 0;
+        result = { ok: true, skin, earlyDrop: true, pityNum: count, rarity: 'MYTHIC', goldDelta: 0, diamondDelta: 0 };
+        this._recordBannerHistory({
+          time: Date.now(),
+          pityNum: count,
+          reward: skin.bannerName || skin.name,
+          isSkin: true,
+          earlyDrop: true,
+          rarity: 'MYTHIC',
+          skinId: skin.id
+        });
+      } else {
+        const goldDelta = reward.gold || 0;
+        const diamondDelta = reward.diamonds || 0;
+        const rarity = this._getBannerRewardRarity(reward);
+        this.data.gold = this.clampInt(this.getGold() + goldDelta, 0, 1e9, 0);
+        this.data.diamonds = this.clampInt(this.getDiamonds() + diamondDelta, 0, 1e9, 0);
+        this.data.skinBannerRolls = count;
+        result = { ok: true, reward: reward.label, pityNum: count, rarity, goldDelta, diamondDelta };
+        this._recordBannerHistory({
+          time: Date.now(),
+          pityNum: count,
+          reward: reward.label,
+          isSkin: false,
+          earlyDrop: false,
+          rarity
+        });
+      }
+    }
+    return result;
+  }
+
+  rollSkinBanner(opts = {}) {
+    const pool = window.SkinRegistry?.getBannerSkins?.() || [];
+    const remaining = pool.filter(skin => !this.isSkinUnlocked(skin.charId, skin.id));
+    if (!remaining.length) return { ok: false, reason: 'complete' };
+    const useTicket = opts && opts.useTicket !== false && this.getBannerTickets() >= 1;
+    let usedTickets = 0;
+    if (useTicket) {
+      if (!this.spendBannerTickets(1)) return { ok: false, reason: 'insufficient_tickets' };
+      usedTickets = 1;
+    } else {
+      const diamonds = this.getDiamonds();
+      if (diamonds < SKIN_BANNER_COST) return { ok: false, reason: 'insufficient_diamonds' };
+      this.data.diamonds = diamonds - SKIN_BANNER_COST;
+    }
+    const result = this._executeSingleBannerRoll(remaining, false);
+    if (result && typeof result === 'object') result.usedTickets = usedTickets;
+    this.persist();
+    return result;
+  }
+
+  rollSkinBannerMulti(count = 10, opts = {}) {
+    const n = this.clampInt(count, 2, 10, 10);
+    const pool = window.SkinRegistry?.getBannerSkins?.() || [];
+    const initialRemaining = pool.filter(skin => !this.isSkinUnlocked(skin.charId, skin.id));
+    if (!initialRemaining.length) return { ok: false, reason: 'complete' };
+    const useTickets = opts && opts.useTicket !== false && this.getBannerTickets() >= n;
+    let usedTickets = 0;
+    if (useTickets) {
+      this.data.bannerTickets = this.getBannerTickets() - n;
+      usedTickets = n;
+    } else {
+      const totalCost = SKIN_BANNER_COST * n;
+      const diamonds = this.getDiamonds();
+      if (diamonds < totalCost) return { ok: false, reason: 'insufficient_diamonds', required: totalCost };
+      this.data.diamonds = diamonds - totalCost;
+    }
+
+    const results = [];
+    let totalGold = 0;
+    let totalDiamonds = 0;
+    const skinsWon = [];
+    let refundedDiamonds = 0;
+    let refundedTickets = 0;
+
+    for (let i = 0; i < n; i++) {
+      const rem = pool.filter(skin => !this.isSkinUnlocked(skin.charId, skin.id));
+      if (!rem.length) {
+        if (useTickets) {
+          refundedTickets = n - i;
+          this.data.bannerTickets = this.clampInt(this.getBannerTickets() + refundedTickets, 0, 99999, 0);
+        } else {
+          refundedDiamonds = (n - i) * SKIN_BANNER_COST;
+          this.data.diamonds = this.clampInt(this.getDiamonds() + refundedDiamonds, 0, 1e9, 0);
+        }
+        break;
+      }
+      const isLastSlot = (i === n - 1);
+      const hasHighRarity = results.some(r => r.skin || r.rarity === 'EPIC' || r.rarity === 'MYTHIC');
+      const res = this._executeSingleBannerRoll(rem, isLastSlot && !hasHighRarity);
+      results.push(res);
+      if (res.skin) skinsWon.push(res.skin);
+      totalGold += (res.goldDelta || 0);
+      totalDiamonds += (res.diamondDelta || 0);
+    }
+
+    this.persist();
+    return {
+      ok: true,
+      isMulti: true,
+      count: results.length,
+      results,
+      totalGold,
+      totalDiamonds,
+      skinsWon,
+      usedTickets,
+      refundedTickets,
+      refundedDiamonds,
+      skin: skinsWon[0] || null
+    };
   }
 
   buyShopSkin(skinPurchaseId, charId, skinId, currency, price) {
     if (!skinPurchaseId || !charId || !skinId) return { ok: false, reason: 'invalid_id' };
+    const skinDef = (typeof window !== 'undefined' && window.SkinRegistry && typeof window.SkinRegistry.getSkin === 'function')
+      ? window.SkinRegistry.getSkin(charId, skinId)
+      : null;
+    if (skinDef && skinDef.bannerOrder) {
+      return { ok: false, reason: 'banner_only' };
+    }
     if (this.isSkinUnlocked(charId, skinId)) {
       return { ok: false, reason: 'already_unlocked' };
     }
@@ -705,6 +1047,26 @@ class SaveManager {
     return typeof this.data.diamonds === 'number' && isFinite(this.data.diamonds) ? this.data.diamonds : 0;
   }
 
+  getBannerTickets() {
+    return typeof this.data.bannerTickets === 'number' && isFinite(this.data.bannerTickets) ? this.data.bannerTickets : 0;
+  }
+
+  addBannerTickets(amount) {
+    const n = Math.max(0, Math.round(Number(amount) || 0));
+    if (n <= 0) return this.getBannerTickets();
+    this.data.bannerTickets = this.clampInt(this.getBannerTickets() + n, 0, 99999, 0);
+    this.persist();
+    return this.data.bannerTickets;
+  }
+
+  spendBannerTickets(amount) {
+    const n = Math.max(0, Math.round(Number(amount) || 0));
+    if (this.getBannerTickets() < n) return false;
+    this.data.bannerTickets = this.getBannerTickets() - n;
+    this.persist();
+    return true;
+  }
+
   addGold(amount) {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (n <= 0) return this.getGold();
@@ -737,8 +1099,16 @@ class SaveManager {
     return true;
   }
 
+  unlockRaidCharacter(id) {
+    if (!id) return false;
+    return this.unlockCharacter(id, { raidReward: true });
+  }
+
   buyShopCharacter(charId, currency, price) {
     if (!charId) return { ok: false, reason: 'invalid_id' };
+    if (RAID_EXCLUSIVE_CHARACTERS.includes(charId)) {
+      return { ok: false, reason: 'raid_exclusive' };
+    }
     if (this.isCharacterUnlocked(charId)) {
       return { ok: false, reason: 'already_unlocked' };
     }
@@ -764,6 +1134,10 @@ class SaveManager {
 }
 
 SaveManager.SAVE_VERSION = SAVE_VERSION;
+SaveManager.SKIN_BANNER_COST = SKIN_BANNER_COST;
+SaveManager.SKIN_BANNER_PITY = SKIN_BANNER_PITY;
+SaveManager.SKIN_BANNER_EARLY_SKIN_CHANCE = SKIN_BANNER_EARLY_SKIN_CHANCE;
+SaveManager.SKIN_BANNER_REWARDS = SKIN_BANNER_REWARDS;
 
 const saveManager = new SaveManager();
 window.saveManager = saveManager;

@@ -15,6 +15,9 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 
   bind('btn-campaign-hub', () => { if (menu()) menu().showCampaignHub(); });
+  bind('btn-start-game', () => { if (menu()) menu().showCampaignHub(); });
+  bind('btn-continue-game', () => { if (menu()) menu().showCampaignHub(); });
+  bind('btn-chapter-map', () => { if (menu()) menu().showChapterMap({ fromCampaignHub: false }); });
   bind('btn-char-select', () => { if (menu()) menu().openCharSelect(null); });
   bind('btn-quick-chronicles', () => { if (menu()) menu().showChronicles('docs', { fromCampaignHub: false }); });
   bind('btn-dossier', () => { if (menu()) menu().showDossier(); });
@@ -90,6 +93,19 @@ window.addEventListener('DOMContentLoaded', () => {
       window.location.reload();
     }, 600);
   });
+  bind('btn-exit-logout', () => {
+    if (exitModal) exitModal.classList.add('hidden');
+    if (window.accountManager) {
+      if (typeof window.accountManager.logout === 'function' && window.accountManager.isLoggedIn()) {
+        window.accountManager.logout();
+      }
+      if (typeof window.accountManager.showLoginGate === 'function') {
+        window.accountManager.showLoginGate();
+      }
+    } else if (window.uiManager) {
+      window.uiManager.showToast('ĐÃ QUAY LẠI MÀN HÌNH ĐĂNG NHẬP!');
+    }
+  });
 
   // Nút Thoát trên Top Bar
   bind('btn-top-exit', () => {
@@ -145,33 +161,64 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Modal Nhiệm Vụ & Thành Tích
+  // Modal Nhiệm Vụ & Bảng Nhiệm Vụ Ngày / Tuần
   const questsModal = document.getElementById('quests-modal');
-  bind('btn-quick-quests', () => { if (questsModal) questsModal.classList.remove('hidden'); });
-  bind('btn-quests-close-x', () => { if (questsModal) questsModal.classList.add('hidden'); });
-  bind('btn-quests-close', () => { if (questsModal) questsModal.classList.add('hidden'); });
-  if (questsModal) {
-    questsModal.addEventListener('click', (e) => {
-      if (e.target === questsModal) questsModal.classList.add('hidden');
+  if (window.bountyManager && typeof window.bountyManager.bindUI === 'function') {
+    window.bountyManager.bindUI();
+  } else {
+    bind('btn-quick-quests', () => { if (questsModal) questsModal.classList.remove('hidden'); });
+    bind('btn-quests-close-x', () => { if (questsModal) questsModal.classList.add('hidden'); });
+    bind('btn-quests-close', () => { if (questsModal) questsModal.classList.add('hidden'); });
+    if (questsModal) {
+      questsModal.addEventListener('click', (e) => {
+        if (e.target === questsModal) questsModal.classList.add('hidden');
+      });
+    }
+    document.querySelectorAll('.btn-claim-quest').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.textContent = 'ĐÃ NHẬN ⭐';
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+        if (window.uiManager) window.uiManager.showToast('HOÀN THÀNH NHIỆM VỤ GIA TỘC!');
+      });
     });
   }
-  document.querySelectorAll('.btn-claim-quest').forEach(btn => {
-    btn.addEventListener('click', () => {
-      btn.textContent = 'ĐÃ NHẬN ⭐';
-      btn.disabled = true;
-      btn.style.opacity = '0.6';
-      if (window.uiManager) window.uiManager.showToast('HOÀN THÀNH NHIỆM VỤ GIA TỘC!');
-    });
-  });
+
+  // Boss World & Nhiệm Vụ Ngày/Tuần
+  if (window.worldBossManager && typeof window.worldBossManager.bindUI === 'function') {
+    window.worldBossManager.bindUI();
+  }
+  if (window.bountyManager && typeof window.bountyManager.updateBadge === 'function') {
+    window.bountyManager.updateBadge();
+  }
 
   // Modal Bạn Bè / Đồng Môn Vovinam
   const friendsModal = document.getElementById('friends-modal');
-  bind('btn-quick-friends', () => { if (friendsModal) friendsModal.classList.remove('hidden'); });
-  bind('btn-friends-close-x', () => { if (friendsModal) friendsModal.classList.add('hidden'); });
-  bind('btn-friends-close', () => { if (friendsModal) friendsModal.classList.add('hidden'); });
+  const openFriends = () => {
+    if (window.accountManager && typeof window.accountManager.openFriendsModal === 'function') {
+      window.accountManager.openFriendsModal();
+    } else if (window.uiCore && friendsModal) {
+      window.uiCore.showModal(friendsModal);
+    } else if (friendsModal) {
+      friendsModal.classList.remove('hidden');
+    }
+  };
+  const closeFriends = () => {
+    if (window.accountManager && typeof window.accountManager.closeFriendsModal === 'function') {
+      window.accountManager.closeFriendsModal();
+    } else if (window.uiCore && friendsModal) {
+      window.uiCore.hideModal(friendsModal);
+    } else if (friendsModal) {
+      friendsModal.classList.add('hidden');
+    }
+  };
+  bind('btn-nav-friends', openFriends);
+  bind('btn-quick-friends', openFriends);
+  bind('btn-friends-close-x', closeFriends);
+  bind('btn-friends-close', closeFriends);
   if (friendsModal) {
     friendsModal.addEventListener('click', (e) => {
-      if (e.target === friendsModal) friendsModal.classList.add('hidden');
+      if (e.target === friendsModal) closeFriends();
     });
   }
 
@@ -425,6 +472,7 @@ window.addEventListener('DOMContentLoaded', () => {
         window.uiManager.hideStageClear();
         window.game.showEndingFlow();
       } else {
+        // Hết chuỗi màn chính -> về màn hình chính (kết thúc đã hiển thị ở màn 11)
         // Hết chuỗi màn chính -> về màn hình chính (kết thúc đã hiển thị)
         window.uiManager.hideStageClear();
         window.game.state = 'MENU';
@@ -485,6 +533,9 @@ window.addEventListener('DOMContentLoaded', () => {
       if (window.game && window.game.isBossRush && window.bossRushManager && window.bossRushManager.activeChallenge) {
         const chal = window.bossRushManager.activeChallenge;
         window.bossRushManager.launchBossDuel(chal.bossDef, chal.modifierId);
+      } else if (window.game && window.game.isRaid && window.raidManager && window.raidManager.activeRaid) {
+        const raidChal = window.raidManager.activeRaid;
+        window.raidManager.launchRaid(raidChal.zone.id, raidChal.diff.id);
       } else {
         window.game.startStage(window.stageManager.currentStageIndex);
       }
@@ -503,6 +554,10 @@ window.addEventListener('DOMContentLoaded', () => {
         if (window.game.isBossRush) {
           window.game.isBossRush = false;
           if (window.bossRushManager) window.bossRushManager.activeChallenge = null;
+        }
+        if (window.game.isRaid) {
+          window.game.isRaid = false;
+          if (window.raidManager) window.raidManager.cancel();
         }
         window.game.state = 'MENU';
       }
@@ -607,8 +662,10 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    const titleScreenEl = document.getElementById('title-screen');
+    const titleHidden = !!(titleScreenEl && titleScreenEl.classList && titleScreenEl.classList.contains('hidden'));
     const loginGate = document.getElementById('login-gate-overlay');
-    if (loginGate && loginGate.classList && !loginGate.classList.contains('hidden')) {
+    if (!titleHidden && loginGate && loginGate.classList && !loginGate.classList.contains('hidden')) {
       return;
     }
 
@@ -676,6 +733,15 @@ window.addEventListener('DOMContentLoaded', () => {
           window.bossRushManager.closeMenu();
         } else if (window.bossRushManager) {
           window.bossRushManager.hideMenu();
+        }
+        return;
+      }
+
+      // Ưu tiên 4.35: Khu Vực RAID -> Trả về Đấu Online / menu trước đó
+      const raidModal = document.getElementById('raid-modal');
+      if (raidModal && !raidModal.classList.contains('hidden')) {
+        if (window.raidManager && typeof window.raidManager.closeModal === 'function') {
+          window.raidManager.closeModal();
         }
         return;
       }
@@ -764,12 +830,13 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     const gState = window.game && window.game.state;
     const inCombat = ACTIVE_COMBAT_STATES.has(gState);
-    const loginGateOpen = !!(document.getElementById('login-gate-overlay') && !document.getElementById('login-gate-overlay').classList.contains('hidden'));
     const titleOpen = !!(document.getElementById('title-screen') && !document.getElementById('title-screen').classList.contains('hidden'));
+    const loginGateOpen = !!(titleOpen && document.getElementById('login-gate-overlay') && !document.getElementById('login-gate-overlay').classList.contains('hidden'));
     const anyModalOpen = !!document.querySelector('.modal-overlay:not(.hidden)');
     const trainingOv = document.querySelector('.training-overlay');
     const trainingOpen = !!(trainingOv && !trainingOv.classList.contains('hidden') && !trainingOv.classList.contains('collapsed'));
-    const hasBlockingOverlay = loginGateOpen || titleOpen || anyModalOpen || trainingOpen;
+    const isSpectating = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.isSpectator);
+    const hasBlockingOverlay = loginGateOpen || titleOpen || anyModalOpen || trainingOpen || isSpectating;
     const shouldShow = inCombat && !hasBlockingOverlay && (window._touchControlsMode === 'force-on' || hasTouchInteraction);
     touchContainer.classList.toggle('hidden', !shouldShow);
   }

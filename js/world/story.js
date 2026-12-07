@@ -1,6 +1,6 @@
 /**
  * VOVINAM: HUYẾT CHIẾN GIA TỘC
- * js/story.js - Bản đồ chương (Hồi I-V), nhiệm vụ, lựa chọn, kết thúc & thành tích
+ * js/story.js - Bản đồ chương (Hồi I-VI), nhiệm vụ, lựa chọn, kết thúc & thành tích
  *
  * STORY_META.stages[id] : meta hiển thị ở "Chọn chương" (nhiệm vụ chính/phụ, thưởng, manh mối)
  * STORY_META.acts       : các Hồi (chapter)
@@ -8,7 +8,7 @@
  */
 
 const STORY_META = {
-  // ------------------------------------------------------------------- HỒI (5 HỒI — CỨ 3–4 MÀN MỚI ĐÁNH BOSS)
+  // ------------------------------------------------------------------- HỒI CHIẾN DỊCH
   acts: [
     { id: 1, code: 'HỒI I', title: 'ĐÊM HẮC LANG & KHO NGẦM', stages: [1, 2, 3, 4, 5],
       themeColor: '#f43f5e',
@@ -21,7 +21,7 @@ const STORY_META = {
     { id: 3, code: 'HỒI III', title: 'VẾT MÁU HẮC LONG GIANG', stages: [10, 11, 12, 13],
       themeColor: '#38bdf8',
       worldSub: 'Lục Gia Chủy & Trạm Sát Thủ Ngầm',
-      desc: 'Đột nhập ga ngầm bỏ hoang, hành lang máy chủ Mộc Đăng và tầng hầm Xích Tỏa để bóc trần âm mưu lưu đày 7 năm trước mặt Phó Dung Hải.' },
+      desc: 'Đột nhập ga ngầm bỏ hoang, hành lang máy chủ Đàn Em Họ Phó và tầng hầm Xích Tỏa để bóc trần âm mưu lưu đày 7 năm trước mặt Phó Dung Hải.' },
     { id: 4, code: 'HỒI IV', title: 'THẬP VẠN ĐẠI SƠN & ĐẠI ĐIỆN TRIỆU GIA', stages: [14, 15, 16, 17],
       themeColor: '#f59e0b',
       worldSub: 'Biên Cương Đại Ngàn — Bắc Kinh',
@@ -29,10 +29,14 @@ const STORY_META = {
     { id: 5, code: 'HỒI V', title: 'ĐOẠN NGHĨA ĐÀI TÔ CHÂU', stages: [18, 19, 20],
       themeColor: '#818cf8',
       worldSub: 'Hoa Viên Hồ Kim Kê — Bão Tuyết',
-      desc: 'Vượt Hoa Viên Hồ Kim Kê và Đàn Tràng Bùa Ngải trong đêm tuyết rơi để bước lên Đoạn Nghĩa Đài phân định ân oán cùng Ngô Giang Mạnh.' }
+      desc: 'Vượt Hoa Viên Hồ Kim Kê và Đàn Tràng Bùa Ngải trong đêm tuyết rơi để bước lên Đoạn Nghĩa Đài phân định ân oán cùng Ngô Giang Mạnh.' },
+    { id: 6, code: 'HỒI VI', title: 'Vinh Tâm đại báo thù', stages: [21],
+      themeColor: '#d8a74c',
+      worldSub: 'Nhà kho bí mật của Triệu gia',
+      desc: 'Sau trận Đoạn Nghĩa Đài, Triệu Vinh Tâm tập hợp cận vệ tại nhà kho mật và thách đấu để đòi lại Hạch Tâm.' }
   ],
 
-  // ------------------------------------------------------- TRẠNG THÁI MÀN (20 MÀN CÓ CHIỀU SÂU)
+  // ------------------------------------------------------- TRẠNG THÁI MÀN
   stages: {
     1: { id: 1, act: 1, faction: 'hua', type: 'main', boss: null,
       title: 'MÀN 1: CON HẺM MƯA ĐỎ',
@@ -91,8 +95,8 @@ const STORY_META = {
       reward: '+550 Vàng · +30 Kim Cương', clue: 'Vé tàu mật mã đưa tới phòng máy chủ Lục Gia Chủy', next: 11 },
     11: { id: 11, act: 3, faction: 'pho', type: 'main', boss: null,
       title: 'MÀN 11: HÀNH LANG MÁY CHỦ',
-      mission: 'Xâm nhập tầng dữ liệu họ Phó — đoạt Đoạn Ghi Âm Tần Số Riêng của Mộc Đăng',
-      side: 'Thu thập DOC_AUDIO_MOCDANG',
+      mission: 'Xâm nhập tầng dữ liệu họ Phó — đoạt Đoạn Ghi Âm Tần Số Riêng của Đàn Em Họ Phó',
+      side: 'Thu thập DOC_AUDIO_DANEMPHO',
       reward: '+600 Vàng · +30 Kim Cương · Băng Ghi Âm Mật', clue: 'Cuộc gọi bí mật "Để Nghị và Dung Hải triệt hạ nhau"', next: 12 },
     12: { id: 12, act: 3, faction: 'pho', type: 'main', boss: null,
       title: 'MÀN 12: TẦNG HẦM XÍCH TỎA',
@@ -145,7 +149,13 @@ const STORY_META = {
       title: 'MÀN 20: ĐOẠN NGHĨA ĐÀI',
       mission: 'FINAL BOSS — Đối thoại & quyết đấu sinh tử cùng Ngô Giang Mạnh',
       side: 'Nghe hết 3 câu nói giữa trận của Giang Mạnh',
-      reward: 'KẾT THÚC CHIẾN DỊCH · MỞ KHÓA NGÔ GIANG MẠNH · +120 Kim Cương', clue: 'Chân tướng cuối cùng về kẻ ra quyết định 20 năm trước', next: null }
+      reward: 'KẾT THÚC CHIẾN DỊCH · MỞ KHÓA NGÔ GIANG MẠNH · +120 Kim Cương', clue: 'Chân tướng cuối cùng về kẻ ra quyết định 20 năm trước', next: 21 },
+    21: { id: 21, act: 6, faction: 'trieu', type: 'main', boss: 'vinhtam',
+      title: 'MÀN 21: VINH TÂM ĐẠI BÁO THÙ',
+      mission: 'Vượt đội cận vệ tại nhà kho Triệu gia và thắng trận tái đấu với Triệu Vinh Tâm (Mang Huyết Thư Cao Thúy Chi đã giải mã sẽ mở cao trào đặc biệt).',
+      reward: 'Mở khóa Triệu Vinh Tâm · Danh hiệu Huyết Thư Mẫu Hậu',
+      clue: 'Chiếc hộp gỗ chứa Huyết Thư & khăn tay thêu hoa của bà Cao Thúy Chi',
+      unlockChar: 'vinhtam', next: null }
   },
 
   // Tra cứu nhanh: màn chính đi trước/di sau
@@ -200,7 +210,7 @@ const STORY_META = {
       epilogues: {
         dunghai: 'Phó Dung Hải được gỡ bỏ toàn bộ án lệnh khai trừ 7 năm trước, được phục hồi tư cách Trưởng Lão và danh dự của dòng máu. Anh từ chối quyền lực hành chính, chọn ở lại chân núi Thập Vạn Đại Sơn để cùng Hoàng Anh huấn luyện thế hệ võ sĩ trẻ.',
         hoanganh: 'Phó Đặng Hoàng Anh mở rộng cổng Thập Vạn Đại Sơn, không còn phải cô độc ôm cây cuốc sắt canh giữ bí mật trong sương lạnh. Anh được tôn vinh là Người Bảo Hộ Vĩ Đại của dòng tộc.',
-        mocdang: 'Phó Mộc Đăng tự nguyện bàn giao thuật toán kiểm soát máy chủ lượng tử cho Hội Đồng Tam Quyền. Anh thừa nhận sai lầm quá khứ và lui về vị trí Kiến Trúc Sư Kỹ Thuật, tìm lại sự thanh thản trong tâm hồn.',
+        danempho: 'Đàn Em Họ Phó tự nguyện bàn giao thuật toán kiểm soát máy chủ lượng tử cho Hội Đồng Tam Quyền. Anh thừa nhận sai lầm quá khứ và lui về vị trí Kiến Trúc Sư Kỹ Thuật, tìm lại sự thanh thản trong tâm hồn.',
         pho_clan: 'Tổ đình họ Phó mở toang cánh cửa phòng lưu trữ bí mật. Tên của Phó Khắc Nghiệp và những người từng bị xóa sổ được khắc hoa cương vàng son tại Đoạn Nghĩa Đài Tô Châu. Liên minh các gia tộc bước vào thỏa ước đình chiến lâu dài.'
       }
     },
@@ -215,7 +225,7 @@ const STORY_META = {
       epilogues: {
         dunghai: 'Dung Hải được minh oan một phần, quyết định rời bỏ Lục Gia Chủy để chu du giang hồ, sống cuộc đời tự do không vướng bận hào môn.',
         hoanganh: 'Hoàng Anh tiếp tục trấn thủ Thập Vạn Đại Sơn, thiết lập ranh giới hòa bình cho người dân biên cương.',
-        mocdang: 'Mộc Đăng giữ được quyền kiểm soát công ty nhưng mất đi sự kính trọng của những người thân cận nhất.',
+        danempho: 'Đàn Em Họ Phó giữ được quyền kiểm soát hệ thống nhưng mất đi sự kính trọng của những người thân cận nhất.',
         pho_clan: 'Hồ sơ tài nguyên được giải mật từng phần, các thế lực ngầm không còn dám manh động.'
       }
     },
@@ -230,7 +240,7 @@ const STORY_META = {
       epilogues: {
         dunghai: 'Dung Hải bị áp giải về trại giam ngầm của Hứa Vũ Đại, không còn ai nghe thấy tiếng nói của anh nữa.',
         hoanganh: 'Hoàng Anh phong tỏa hoàn toàn Thập Vạn Đại Sơn, cắt đứt mọi liên lạc với thế giới bên ngoài.',
-        mocdang: 'Mộc Đăng tiếp tục duy trì cỗ máy giám sát AI độc quyền, ngày càng trở nên đa nghi và lạnh lùng.',
+        danempho: 'Đàn Em Họ Phó tiếp tục duy trì cỗ máy giám sát AI độc quyền, ngày càng trở nên đa nghi và lạnh lùng.',
         pho_clan: 'Những cái tên bị xóa sổ vĩnh viễn biến mất. Hào môn tồn tại trên nền tảng của sự phục tùng tuyệt đối.'
       }
     },
@@ -245,7 +255,7 @@ const STORY_META = {
       epilogues: {
         dunghai: 'Dung Hải tiếp tục ẩn náu tại các khu ổ chuột ngầm, luôn phải đề phòng sát thủ từ mọi phe phái.',
         hoanganh: 'Hoàng Anh một mình đối đầu với các đợt thăm dò khai thác lén lút của tập đoàn công nghệ.',
-        mocdang: 'Mộc Đăng nâng cấp tối đa hệ thống phòng thủ tường lửa lượng tử để truy lùng dữ liệu bị rò rỉ.',
+        danempho: 'Đàn Em Họ Phó nâng cấp tối đa hệ thống phòng thủ tường lửa lượng tử để truy lùng dữ liệu bị rò rỉ.',
         pho_clan: 'Gia tộc rơi vào tình trạng chia rẽ nội bộ kéo dài, không bên nào tin tưởng bên nào.'
       }
     },
@@ -260,7 +270,7 @@ const STORY_META = {
       epilogues: {
         dunghai: 'Dung Hải kiệt sức trong các cuộc đụng độ liên miên, biến mất không dấu tích.',
         hoanganh: 'Đỉnh Thập Vạn Đại Sơn bị máy móc đào xới tan hoang sau những trận tập kích vũ trang.',
-        mocdang: 'Mộc Đăng bị chính các cổ đông Triệu gia lật đổ, đế chế Lục Gia Chủy sụp đổ.',
+        danempho: 'Đàn Em Họ Phó bị chính các cổ đông Triệu gia lật đổ, đế chế Lục Gia Chủy sụp đổ.',
         pho_clan: 'Họ Phó tan rã thành các nhánh nhỏ tranh giành tài nguyên, lịch sử hào môn trở thành dĩ vãng.'
       }
     }
@@ -293,7 +303,8 @@ const STORY_META = {
     { id: 'scissor_master', name: 'PHI KẸP CỔ VOVINAM', desc: 'Tung đòn kẹp cổ số 1 trứ danh của Vovinam quật ngã kẻ thù' },
     { id: 'counter_master', name: 'THẦN PHẢN ĐÒN', desc: 'Bắt bài đối phương với Phản Đòn Tay / Phản Đòn Chân chuẩn xác' },
     { id: 'deduction_master', name: 'ĐẠI THÁM TỬ GIA TỘC', desc: 'Giải mã thành công toàn bộ 5 kết luận trên Bảng Suy Luận Án Tình' },
-    { id: 'ally_master', name: 'HỢP LỰC GIA TỘC', desc: 'Kêu gọi đồng minh tương trợ và tung đòn liên kích phối hợp' }
+    { id: 'ally_master', name: 'HỢP LỰC GIA TỘC', desc: 'Kêu gọi đồng minh tương trợ và tung đòn liên kích phối hợp' },
+    { id: 'blood_letter_redemption', name: 'HUYẾT THƯ MẪU HẬU', desc: 'Mang Huyết Thư Cao Thúy Chi vào Màn 21 khiến Triệu Vinh Tâm bật khóc sám hối và Đình An hạ đao quy hàng' }
   ]
 };
 
@@ -335,7 +346,10 @@ function getActOfStage(id) {
   return STORY_META.acts.find((a) => a.id === s.act) || STORY_META.acts[0];
 }
 
-window.STORY_META = STORY_META;
-window.computeEndingId = computeEndingId;
-window.getEnding = getEnding;
-window.getActOfStage = getActOfStage;
+if (typeof module !== 'undefined' && module.exports) module.exports = STORY_META;
+if (typeof window !== 'undefined') {
+  window.STORY_META = STORY_META;
+  window.computeEndingId = computeEndingId;
+  window.getEnding = getEnding;
+  window.getActOfStage = getActOfStage;
+}

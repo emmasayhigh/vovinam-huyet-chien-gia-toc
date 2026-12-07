@@ -199,11 +199,16 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
       e.equippedSkin === 'namcheo' ||
       (window.CharacterRegistry && typeof window.CharacterRegistry.getEquippedSkin === 'function' && window.CharacterRegistry.getEquippedSkin(e) === 'namcheo')
     );
-    if (isNamCheoUlt && typeof this.drawFiveLeggedCrocodilePhantom === 'function') {
-      this.drawFiveLeggedCrocodilePhantom(ctx, jt, st, p, now);
-    }
-    if (isNamCheoUlt && typeof this.drawNamCheoBoat === 'function') {
-      this.drawNamCheoBoat(ctx, jt, st, p, now, 'back');
+    const isNamCheoTsunami = isNamCheoUlt && (e._namCheoUltForm === 1 || e.namCheoUltForm === 1);
+    if (isNamCheoTsunami && typeof this.drawNamCheoTsunamiWave === 'function') {
+      this.drawNamCheoTsunamiWave(ctx, jt, st, p, now, 'back');
+    } else if (isNamCheoUlt) {
+      if (typeof this.drawFiveLeggedCrocodilePhantom === 'function') {
+        this.drawFiveLeggedCrocodilePhantom(ctx, jt, st, p, now);
+      }
+      if (typeof this.drawNamCheoBoat === 'function') {
+        this.drawNamCheoBoat(ctx, jt, st, p, now, 'back');
+      }
     }
     const isHoXamUlt = !ghost && !isSil && state === 'ultimate_flurry' && (
       e.equippedSkin === 'hoxam' ||
@@ -220,6 +225,13 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
       this.drawThuongLuongBeastForm(ctx, jt, st, p, now);
       ctx.restore();
       return;
+    }
+    const showPhantomGlider = !ghost && !isSil && !!st.phantomCape && (
+      state === 'flying_kick' ||
+      (state === 'victory_sieutrom' && p >= 0.38)
+    );
+    if (showPhantomGlider && typeof this.drawPhantomGliderWings === 'function') {
+      this.drawPhantomGliderWings(ctx, jt, st, p, now, state);
     }
     const shieldInFront = st.shield && (state === 'guard' || state === 'boss_bash' || state === 'elbow_strike' || (state === 'ultimate_bash' && p < 0.58));
     if (typeof this.drawBackLayers === 'function') this.drawBackLayers(ctx, jt, st, motion);
@@ -253,14 +265,20 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     else if (st.weapon === 'knife') this.drawWeapon(ctx, jt.nHand, jt.nFore, st, 20, jt.grip || 0);
     else if (st.weapon === 'baton') this.drawWeapon(ctx, jt.nHand, jt.nFore, st, st.weaponLen || 34, jt.grip || 0);
     else if (st.weapon === 'coin_sword') this.drawWeapon(ctx, jt.nHand, jt.nFore, st, st.weaponLen || 44, jt.grip || 0);
+    else if (st.weapon === 'steel_umbrella') this.drawWeapon(ctx, jt.nHand, jt.nFore, st, st.weaponLen || 44, jt.grip || 0);
+    else if (st.weapon === 'fishing_rod') this.drawWeapon(ctx, jt.nHand, jt.nFore, st, st.weaponLen || 54, jt.grip || 0);
     else if (st.weapon === 'oni_katana') {
       const isSheathedPose = (state === 'ultimate_precision' && p >= 0.72) || !!e._katanaSheathed;
       this.drawWeapon(ctx, jt.nHand, jt.nFore, st, st.weaponLen || 50, jt.grip || 0, isSheathedPose);
     }
     if (st.cigar && (state === 'ultimate_barrage' || state === 'counter_hand_strike' || state === 'boss_bash' || state === 'air_punch' || (state === 'punch_hook' && p > 0.28 && p < 0.75))) {
       this.drawPistol(ctx, jt.nHand, jt.nFore, now, state === 'ultimate_barrage' || state === 'boss_bash' || state === 'counter_hand_strike', st);
+    } else if (st.phantomCardGun && (state === 'ultimate_barrage' || state === 'counter_hand_strike' || state === 'boss_bash' || state === 'air_punch' || state === 'uppercut' || state === 'hook_run' || (state === 'punch_hook' && p > 0.25 && p < 0.78) || (state === 'victory_sieutrom' && p >= 0.08 && p <= 0.44))) {
+      this.drawPistol(ctx, jt.nHand, jt.nFore, now, state === 'ultimate_barrage' || state === 'boss_bash' || state === 'counter_hand_strike' || state === 'uppercut' || state === 'hook_run' || (state === 'victory_sieutrom' && p >= 0.20 && p <= 0.36), st);
     }
-    if (isNamCheoUlt && typeof this.drawNamCheoBoat === 'function') {
+    if (isNamCheoTsunami && typeof this.drawNamCheoTsunamiWave === 'function') {
+      this.drawNamCheoTsunamiWave(ctx, jt, st, p, now, 'front');
+    } else if (isNamCheoUlt && typeof this.drawNamCheoBoat === 'function') {
       this.drawNamCheoBoat(ctx, jt, st, p, now, 'front');
     }
 
@@ -721,7 +739,7 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
         state === 'elbow_strike' || state === 'hook_run' || state === 'air_punch' ||
         state === 'counter_hand_strike' || state === 'ultimate_bash' || state === 'ultimate_slam' ||
         state === 'ultimate_barrage' || state === 'ultimate_precision' || state === 'ultimate_command' ||
-        state === 'ultimate_feint' || state.startsWith('boss_chain')
+        state === 'ultimate_feint' || state === 'ultimate_bagua_fish' || state.startsWith('boss_chain')
       ) {
         tip = jt.nHand;
         if (st.weapon === 'twin_daggers' || state === 'ultimate_feint' || state === 'ultimate_barrage') {
@@ -1449,7 +1467,8 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
       (st.weapon === 'twin_daggers' && far) ||
       (st.weapon === 'hoe') ||
       (st.cane && !far) ||
-      (st.cigar && !far && (stName === 'ultimate_barrage' || stName === 'boss_bash' || stName === 'counter_hand_strike' || stName === 'air_punch'))
+      (st.cigar && !far && (stName === 'ultimate_barrage' || stName === 'boss_bash' || stName === 'counter_hand_strike' || stName === 'air_punch')) ||
+      (st.phantomCardGun && !far && (stName === 'ultimate_barrage' || stName === 'boss_bash' || stName === 'counter_hand_strike' || stName === 'air_punch' || stName === 'uppercut' || stName === 'hook_run' || stName === 'victory_sieutrom'))
     );
     const useOpenPalm = !holdsObj && (
       isIdleOrPrep ||
@@ -1569,6 +1588,62 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
           ctx.fillRect(-fw * 0.55, fh * 0.76, fw * 1.1, 1.2);
         }
       }
+    }
+    // Bao Tay Đầu Cá Sấu Đỏ Mũi (Skin Ông Năm Chèo SSS)
+    if (!isSolid && st.crocGauntlets) {
+      const gs = hScale;
+      const gLen = useOpenPalm ? 7.6 * gs : 7.8 * gs;
+      // Cổ tay vảy gai cá sấu
+      ctx.fillStyle = '#115e59';
+      ctx.strokeStyle = '#042f2e';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(-3.6 * gs, -1.8 * gs, 7.2 * gs, 3.0 * gs, 1.1);
+      else ctx.rect(-3.6 * gs, -1.8 * gs, 7.2 * gs, 3.0 * gs);
+      ctx.fill(); ctx.stroke();
+
+      // Thân đầu cá sấu bọc mu bàn tay & khớp đấm
+      ctx.fillStyle = '#0f766e';
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-3.4 * gs, 0.2);
+      ctx.lineTo(3.4 * gs, 0.2);
+      ctx.quadraticCurveTo(3.9 * gs, gLen * 0.62, 2.5 * gs, gLen + 2.4 * gs);
+      ctx.lineTo(-2.5 * gs, gLen + 2.4 * gs);
+      ctx.quadraticCurveTo(-3.9 * gs, gLen * 0.62, -3.4 * gs, 0.2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Chóp mũi đỏ rực đặc trưng Cá Sấu Đỏ Mũi ở đầu bao tay
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(0, gLen + 1.9 * gs, 2.3 * gs, 1.45 * gs, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hàng răng nanh trắng nhọn hai bên hàm bao tay
+      ctx.fillStyle = '#ffffff';
+      for (const side of [-1, 1]) {
+        for (let t = 0; t < 3; t++) {
+          const ty = (2.8 + t * 2.2) * gs;
+          ctx.beginPath();
+          ctx.moveTo(side * 3.1 * gs, ty - 0.8);
+          ctx.lineTo(side * 4.5 * gs, ty);
+          ctx.lineTo(side * 3.1 * gs, ty + 0.8);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Đôi mắt vàng sắc lẹm trên bao tay đầu cá sấu
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(-1.6 * gs, 3.0 * gs, 0.95 * gs, 0, Math.PI * 2);
+      ctx.arc(1.6 * gs, 3.0 * gs, 0.95 * gs, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-1.75 * gs, 2.3 * gs, 0.4 * gs, 1.4 * gs);
+      ctx.fillRect(1.45 * gs, 2.3 * gs, 0.4 * gs, 1.4 * gs);
     }
     ctx.restore();
   }
@@ -1836,6 +1911,77 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
   }
 
   // ==========================================================================
+  // TUYỆT KỸ DẠNG 2 — SÓNG THẦN ÔNG NĂM CHÈO: CƯỠI SÓNG THẦN BÊN TRONG LÀ CÁ SẤU
+  // ==========================================================================
+  drawNamCheoTsunamiWave(ctx, jt, st, p, now, layer) {
+    const surgeBob = Math.sin(now * 0.025) * 3.5;
+    const prog = Math.max(0, Math.min(1, p || 0));
+    const scalePulse = 0.94 + Math.sin(prog * Math.PI) * 0.12;
+    ctx.save();
+    ctx.translate(0, surgeBob);
+
+    if (layer === 'back') {
+      // Hào quang thủy triều khổng lồ
+      const aura = ctx.createRadialGradient(8, -68, 20, 8, -68, 195);
+      aura.addColorStop(0, 'rgba(6, 182, 212, 0.45)');
+      aura.addColorStop(0.55, 'rgba(13, 148, 136, 0.30)');
+      aura.addColorStop(1, 'rgba(6, 78, 59, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(8, -68, 195, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tsunamiSprite = (window.effectManager && typeof window.effectManager._getEffectSprite === 'function')
+        ? window.effectManager._getEffectSprite('namcheo_tsunami_croc', 'assets/images/effects/namcheo_tsunami_croc.png')
+        : null;
+
+      ctx.save();
+      ctx.scale(scalePulse, scalePulse);
+      if (tsunamiSprite && (!('complete' in tsunamiSprite) || tsunamiSprite.complete)) {
+        const w = 296;
+        const h = 165;
+        ctx.drawImage(tsunamiSprite, -w * 0.44, -142, w, h);
+      } else {
+        // Procedural vector fallback cho headless Node hoặc lúc sprite đang tải
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.76)';
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-140, 12);
+        ctx.quadraticCurveTo(-80, -148, 95, -124);
+        ctx.quadraticCurveTo(132, -96, 118, 14);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Bóng cá sấu đỏ mũi bên trong lòng sóng
+        ctx.fillStyle = '#064e3b';
+        ctx.beginPath(); ctx.ellipse(8, -56, 68, 22, -0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(76, -64, 7, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    // LỚP TRƯỚC: Màng nước & bọt sóng cuộn quanh chân Ông Năm Chèo khi đứng lướt trên đỉnh sóng thần
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(-64, -96);
+    ctx.quadraticCurveTo(0, -118 + Math.sin(now * 0.03) * 4, 78, -98);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-48, -82);
+    ctx.quadraticCurveTo(16, -104, 92, -84);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ==========================================================================
   // TUYỆT KỸ HỔ XÁM SƠN LÂM — NGÔ NHẤT NGHỊ: MÃNH HỔ XÁM VỒ SAU LƯNG
   // ==========================================================================
   drawGreyTigerPhantom(ctx, jt, st, p, now) {
@@ -2074,6 +2220,81 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     ctx.beginPath(); ctx.arc(11, -9, 2.1, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
+    ctx.restore();
+  }
+
+  // Đôi Cánh Lượn Trắng (Hang Glider) của Siêu Trộm Ánh Trăng khi Phi Cước [Space+K] & Chiến Thắng PvP
+  drawPhantomGliderWings(ctx, jt, st, p, now, state) {
+    const sh = jt.sh || [0, -68];
+    const isVictory = state === 'victory_sieutrom';
+    const openT = isVictory
+      ? Math.max(0, Math.min(1, (p - 0.38) / 0.14))
+      : Math.max(0, Math.min(1, p / 0.16));
+    const ease = 1 - Math.pow(1 - openT, 3);
+    const flutter = Math.sin(now * 0.014) * 3.2;
+    const span = (isVictory ? 112 : 76) * ease;
+    const wingH = (isVictory ? 46 : 32) * ease;
+
+    ctx.save();
+    ctx.translate(sh[0] - 4, sh[1] - 10);
+    ctx.rotate(isVictory ? -0.14 + Math.sin(now * 0.004) * 0.04 : -0.26);
+
+    // Hào quang ánh trăng xanh bạc quanh đôi cánh lượn
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = ctx.createRadialGradient(0, -10, 8, 0, -10, span * 1.05);
+    glow.addColorStop(0, 'rgba(224, 242, 254, 0.42)');
+    glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.22)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, span * 1.1, wingH * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Vẽ hai cánh tam giác cánh lượn trắng tinh khôi đối xứng
+    for (const side of [-1, 1]) {
+      const tipX = side * span;
+      const tipY = -wingH * 0.42 + flutter * side * 0.4;
+      const midX = side * span * 0.52;
+      const midY = -wingH * 0.92;
+      const tailX = side * span * 0.72;
+      const tailY = wingH * 0.18 + flutter * 0.35;
+
+      const wg = ctx.createLinearGradient(0, -wingH, tipX, tailY);
+      wg.addColorStop(0, '#ffffff');
+      wg.addColorStop(0.6, '#f1f5f9');
+      wg.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(0, -wingH * 0.85);
+      ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+      ctx.quadraticCurveTo(tailX, tailY, 0, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Khung sườn hợp kim bạc bên trong cánh lượn
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -wingH * 0.82);
+      ctx.lineTo(tipX * 0.96, tipY + 1);
+      ctx.moveTo(0, -wingH * 0.32);
+      ctx.lineTo(tipX * 0.55, (tipY + tailY) * 0.45);
+      ctx.stroke();
+    }
+
+    // Thanh ngang nắm tay trung tâm dưới cánh lượn
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-16 * ease, -2);
+    ctx.lineTo(16 * ease, -2);
+    ctx.stroke();
     ctx.restore();
   }
 }

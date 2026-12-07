@@ -33,7 +33,7 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
       });
     }
 
-    let rafActive = false;
+    let frameId = null;
     const canRun = () => {
       if (typeof document !== 'undefined' && document.hidden) return false;
       if (window.uiCore && window.uiCore.prefersReducedMotion()) return false;
@@ -42,10 +42,8 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
     };
 
     const loop = () => {
-      if (!canRun()) {
-        rafActive = false;
-        return;
-      }
+      frameId = null;
+      if (!canRun()) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = 0; i < leaves.length; i++) {
         const l = leaves[i];
@@ -64,18 +62,21 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
         ctx.fill();
         ctx.restore();
       }
-      requestAnimationFrame(loop);
+      frameId = requestAnimationFrame(loop);
     };
 
     const kickParticles = () => {
-      if (!canRun()) { rafActive = false; return; }
-      if (rafActive) return;
-      rafActive = true;
-      requestAnimationFrame(loop);
+      if (!canRun()) {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+      } else if (frameId === null) {
+        frameId = requestAnimationFrame(loop);
+      }
     };
     if (window.uiCore && typeof window.uiCore.onOverlayChange === 'function') {
       window.uiCore.onOverlayChange(kickParticles);
     }
+    document.addEventListener?.('visibilitychange', kickParticles);
     kickParticles();
   }
 
@@ -182,6 +183,59 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
               { state: 'counter_leg_strike', duration: 0.42, sound: 'kiai_counter' },
               { state: 'flying_kick', duration: 0.54, sound: 'kiai_kick' },
               { state: 'ultimate_blink', duration: 0.92, sound: 'kiai_ultimate' }
+            ]
+          }
+        ];
+      case 'vinhtam':
+        return [
+          {
+            name: 'Ném Vali Tiền & Bẫy Cọc Tiền',
+            moves: [
+              { state: 'punch_straight', duration: 0.44, sound: 'swing' },
+              { state: 'boss_taunt', duration: 0.42, sound: 'guard' }
+            ]
+          },
+          {
+            name: 'Xì Hơi & Triệu Hồi Trực Thăng',
+            moves: [
+              { state: 'boss_vinhtam_gas', duration: 0.55, sound: 'swing' },
+              { state: 'ultimate_vinhtam', duration: 1.15, sound: 'kiai_ultimate' }
+            ]
+          }
+        ];
+      case 'danhthuan':
+        return [
+          {
+            name: 'Thủy Các Điểm Huyệt & Thuận Thủy',
+            moves: [
+              { state: 'punch_straight', duration: 0.34, sound: 'swing' },
+              { state: 'punch_hook', duration: 0.42, sound: 'swing' },
+              { state: 'counter_hand_strike', duration: 0.44, sound: 'kiai_counter' }
+            ]
+          },
+          {
+            name: 'Cá Chép Vượt Vũ Môn — Hóa Rồng Thủy Các',
+            moves: [
+              { state: 'dodge', duration: 0.28, sound: 'dodge' },
+              { state: 'ultimate_precision', duration: 1.32, sound: 'kiai_ultimate' }
+            ]
+          }
+        ];
+      case 'daotu':
+        return [
+          {
+            name: 'Thái Cực Điếu Pháp & Giật Mồi',
+            moves: [
+              { state: 'punch_straight', duration: 0.36, sound: 'swing' },
+              { state: 'punch_hook', duration: 0.44, sound: 'swing' },
+              { state: 'counter_hand_strike', duration: 0.44, sound: 'kiai_counter' }
+            ]
+          },
+          {
+            name: 'Thủy Quái Vạn Cân — Vòng Bát Quái',
+            moves: [
+              { state: 'dodge', duration: 0.30, sound: 'dodge' },
+              { state: 'ultimate_bagua_fish', duration: 1.48, sound: 'kiai_ultimate' }
             ]
           }
         ];
@@ -310,7 +364,7 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
     };
     this._csDemoFx = demoFx;
 
-    let stageRafActive = false;
+    let stageFrameId = null;
     const canRunStage = () => {
       if (typeof document !== 'undefined' && document.hidden) return false;
       const modal = document.getElementById('char-select-modal');
@@ -318,10 +372,8 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
     };
 
     const loop = (now) => {
-      if (!canRunStage()) {
-        stageRafActive = false;
-        return;
-      }
+      stageFrameId = null;
+      if (!canRunStage()) return;
       {
         frame++;
         const dt = Math.min(0.05, Math.max(0.001, ((now || performance.now()) - lastTime) / 1000));
@@ -456,23 +508,24 @@ class MenuManagerCharSelectDemo extends window.MenuManagerCharSelectCore {
           ctx.restore();
         }
       }
-      requestAnimationFrame(loop);
+      stageFrameId = requestAnimationFrame(loop);
     };
 
     const kickStageLoop = () => {
       if (!canRunStage()) {
-        stageRafActive = false;
+        if (stageFrameId !== null) cancelAnimationFrame(stageFrameId);
+        stageFrameId = null;
         return;
       }
-      if (stageRafActive) return;
-      stageRafActive = true;
+      if (stageFrameId !== null) return;
       lastTime = performance.now();
-      requestAnimationFrame(loop);
+      stageFrameId = requestAnimationFrame(loop);
     };
     this._kickCsStageLoop = kickStageLoop;
     if (window.uiCore && typeof window.uiCore.onOverlayChange === 'function') {
       window.uiCore.onOverlayChange(kickStageLoop);
     }
+    document.addEventListener?.('visibilitychange', kickStageLoop);
     kickStageLoop();
   }
 

@@ -1,0 +1,29 @@
+{
+  "taskId": "TASK-051",
+  "title": "Fix Van Anh activateAuraArmor (#5), Dinh An Double Reflect (#6), Stale-Fiend Watchdog (#9), Guard Behind Check (#10), PvP Timeout & Server Race Guards (#11 + Low)",
+  "allowedFiles": [
+    "harness/reports/latest-test-run.json",
+    "js/combat/combat.js",
+    "s/combat/combat.js",
+    "js/core/effects.js",
+    "s/core/effects.js",
+    "js/core/game.js",
+    "s/core/game.js",
+    "js/entities/player/playerBase.js",
+    "s/entities/player/playerBase.js",
+    "server.js",
+    "erver.js",
+    "tasks/TASK-051.json",
+    "tests/test_combat.js",
+    "ests/test_combat.js",
+    "tests/test_online_multiplayer.js",
+    "ests/test_online_multiplayer.js"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 45,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "node harness/run-tests.js"
+  ]
+}

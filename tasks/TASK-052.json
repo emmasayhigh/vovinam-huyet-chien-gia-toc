@@ -1,0 +1,52 @@
+{
+  "taskId": "TASK-052",
+  "title": "Playable Triệu Vinh Tâm, character art, and TASK-051 riposte assertion",
+  "affectedFeatures": [
+    "Character roster",
+    "Combat",
+    "Campaign unlocks",
+    "Character portraits"
+  ],
+  "preExistingChanges": {
+    "taskId": "TASK-051",
+    "description": "These files are included because the gate scans the whole working tree. TASK-052 makes no new source edits to them.",
+    "files": [
+      "js/combat/combat.js",
+      "js/core/effects.js",
+      "js/core/game.js",
+      "server.js"
+    ],
+    "sharedFile": "js/entities/player/playerBase.js"
+  },
+  "allowedFiles": [
+    "tasks/TASK-052.json",
+    "harness/reports/latest-test-run.json",
+    "js/combat/combat.js",
+    "js/core/effects.js",
+    "js/core/game.js",
+    "server.js",
+    "assets/images/characters/char_vinhtam.png",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/characterRegistry.js",
+    "js/entities/player/playerInput.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/player/playerDamage.js",
+    "js/entities/allySystem.js",
+    "js/entities/enemy/baseEnemy.js",
+    "js/core/gameRender.js",
+    "js/core/save.js",
+    "js/world/story.js",
+    "js/ui/menu/charselect/charSelectCore.js",
+    "tests/test_combat.js",
+    "tests/test_modular_characters_and_stage_flow.js",
+    "tests/test_campaign_and_ally_ui.js"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 48,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "node harness/run-tests.js",
+    "node harness/browser-smoke.js"
+  ]
+}

@@ -423,10 +423,6 @@ class TutorialManagerBase {
     if (matched) {
       this.hideSlowMoAlert();
 
-      if (window.effectManager && window.game && window.game.player) {
-        window.effectManager.addFloatingText(`TIẾN ĐỘ: ${this.stepProgress}/${this.stepTarget}`, window.game.player.x, window.game.player.y - 140, 'heal');
-      }
-
       if (window.audioManager) {
         if (typeof window.audioManager.playChime === 'function') {
           window.audioManager.playChime();

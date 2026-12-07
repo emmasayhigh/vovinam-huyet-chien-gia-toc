@@ -104,10 +104,14 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
             <div class="t-roster-filters" id="training-roster-filters">
               <div class="t-filter-pills-row">
                 <button type="button" class="t-filter-pill active" data-tfilter="all">Tất Cả</button>
-                <button type="button" class="t-filter-pill" data-tfilter="Họ Phó">⬡ Họ Phó</button>
-                <button type="button" class="t-filter-pill" data-tfilter="other">Thế Lực Khác</button>
+                <button type="button" class="t-filter-pill" data-tfilter="pho">⬡ Họ Phó</button>
+                <button type="button" class="t-filter-pill" data-tfilter="trieu">♛ Họ Triệu</button>
+                <button type="button" class="t-filter-pill" data-tfilter="ngo">◆ Họ Ngô</button>
+                <button type="button" class="t-filter-pill" data-tfilter="dinh">✧ Họ Đình</button>
+                <button type="button" class="t-filter-pill" data-tfilter="hua">◈ Hắc Đạo</button>
+                <button type="button" class="t-filter-pill" data-tfilter="vovinam">★ Vovinam</button>
               </div>
-              <input type="search" id="training-roster-search" class="t-roster-search" placeholder="🔍 Tìm võ sĩ theo tên, phái..." autocomplete="off">
+              <input type="search" id="training-roster-search" class="t-roster-search" placeholder="🔍 Tìm võ sĩ theo tên, gia tộc..." autocomplete="off">
             </div>
 
             <!-- Grid Danh Sách Võ Sĩ (Thẻ gọn sạch, không đè chữ lên chân dung/tên) -->
@@ -181,6 +185,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
 
             <!-- Panel chọn chế độ luyện tập -->
             <div class="training-hero-actions-panel">
+              <button class="roster-details-toggle" type="button" data-roster-details aria-expanded="false">Chỉ số và kỹ năng</button>
               <div class="t-mode-action-row">
                 <button id="btn-modal-start-free" class="btn-training-mode-action btn-gold">
                   <span class="t-btn-icon">⚡</span>
@@ -217,6 +222,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
 
           <!-- Right Column: Character Dossier (Stats, Lore, Passives, Moves) -->
           <aside class="cs-right-col training-right-col">
+            <button class="roster-details-close" type="button" data-roster-details-close>Đóng chỉ số và kỹ năng</button>
             <div class="cs-dossier-card">
               <div class="cs-name-wrap">
                 <div class="cs-name-header-row">
@@ -224,6 +230,10 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
                 </div>
                 <div id="t-dossier-title" class="cs-hero-subname">${curHero.title}</div>
                 <div id="t-dossier-tagline" class="cs-hero-tagline">${curHero.desc}</div>
+                <div class="cs-clan-meta-row">
+                  <span id="t-dossier-clan-badge" class="cs-clan-badge">${curHero.badge || '★ VOVINAM'}</span>
+                  <span id="t-dossier-synergy-hint" class="cs-synergy-hint">🤝 Duyên Gia Tộc</span>
+                </div>
               </div>
 
               <p id="t-dossier-bio" class="cs-hero-bio">
@@ -288,7 +298,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
         { id: 'dinhan', name: 'Đình An', fullName: 'Triệu Đình An', icon: '🛡', role: 'Khiên Kim Cương & Taunt', roleColor: '#d97706', image: 'assets/images/characters/char_dinhan.png' },
         { id: 'huavudai', name: 'Hứa Vũ Đại', fullName: 'Hứa Vũ Đại', icon: '⚜', role: 'Chiến Thuật & Bom Khói', roleColor: '#a855f7', image: 'assets/images/characters/char_huavudai.png' },
         { id: 'giangmanh', name: 'Giang Mạnh', fullName: 'Ngô Giang Mạnh', icon: '❄', role: 'Phản Đòn & Băng Tê Liệt', roleColor: '#38bdf8', image: 'assets/images/characters/char_giangmanh.png' },
-        { id: 'mocdang', name: 'Mộc Đăng', fullName: 'Phó Mộc Đăng', icon: '⚡', isSpecial: true, role: 'Khống Chế & Tê Liệt', roleColor: '#00d2ff', image: 'assets/images/characters/char_mocdang.png' },
+        { id: 'danempho', name: 'Đàn Em Họ Phó', fullName: 'Đàn Em Họ Phó', icon: '⚡', isSpecial: true, role: 'Khống Chế & Tê Liệt', roleColor: '#00d2ff', image: 'assets/images/characters/char_danempho.png' },
         { id: 'none', name: 'Độc Hành', fullName: 'Chiến Đấu Độc Hành', icon: '✵', isSpecial: true, role: 'Thử Thách Bản Lĩnh', roleColor: '#c084fc' }
       ];
     };
@@ -337,10 +347,25 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
         compRole.style.color = (profile && profile.roleColor) || allyObj.roleColor || '#38bdf8';
       }
       if (compSkill) {
-        if (allyId === 'auto') compSkill.textContent = 'Tự kích hoạt đồng minh từng hồi';
-        else if (allyId === 'none') compSkill.textContent = 'Độc hành — Không viện trợ';
-        else if (profile && profile.activeSkill) compSkill.textContent = `[H] ${profile.activeSkill.name}`;
-        else compSkill.textContent = allyObj.role || 'Hỗ trợ thực chiến';
+        const syn = (window.ClanSystem && typeof window.ClanSystem.resolveSynergy === 'function')
+          ? window.ClanSystem.resolveSynergy(charId, allyId)
+          : null;
+        if (syn && syn.active) {
+          compSkill.textContent = `${syn.icon} ${syn.name}: ${syn.summary}`;
+          compSkill.style.color = syn.color || '#facc15';
+        } else if (allyId === 'auto') {
+          compSkill.textContent = 'Tự kích hoạt đồng minh từng hồi';
+          compSkill.style.color = '';
+        } else if (allyId === 'none') {
+          compSkill.textContent = 'Độc hành — Không viện trợ';
+          compSkill.style.color = '';
+        } else if (profile && profile.activeSkill) {
+          compSkill.textContent = `[H] ${profile.activeSkill.name}`;
+          compSkill.style.color = '';
+        } else {
+          compSkill.textContent = allyObj.role || 'Hỗ trợ thực chiến';
+          compSkill.style.color = '';
+        }
       }
 
       const lHero = modal.querySelector('#t-loadout-hero-name');
@@ -370,8 +395,10 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
 
       skins.forEach((sk) => {
         const isSelected = eqSkinId === sk.id;
+        const isBannerLocked = sk.bannerOrder && !sm?.isSkinUnlocked?.(charId, sk.id);
         const card = document.createElement('div');
-        card.className = 'cs-skin-card' + (sk.rarity ? ` rarity-${sk.rarity}` : '') + (isSelected ? ' selected' : '');
+        card.className = 'cs-skin-card' + (sk.rarity ? ` rarity-${sk.rarity}` : '') + (isSelected ? ' selected' : '') +
+          (isBannerLocked ? ' locked' : '');
         card.setAttribute('data-skin-id', sk.id);
         card.innerHTML = `
           <div class="cs-skin-art-wrap">
@@ -383,9 +410,13 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
               <div class="cs-skin-title">${sk.name}</div>
               <div class="cs-skin-desc">${sk.sub || 'Thay đổi ngoại hình trong Võ Đường'}</div>
             </div>
-            <span class="cs-skin-status-pill">${isSelected ? '✔ ĐANG MẶC' : 'NHẤN ĐỂ THAY'}</span>
+            <span class="cs-skin-status-pill">${isBannerLocked ? 'NHẬN TỪ SỰ KIỆN' : isSelected ? '✔ ĐANG MẶC' : 'NHẤN ĐỂ THAY'}</span>
           </div>`;
         card.addEventListener('click', () => {
+          if (isBannerLocked) {
+            window.uiManager?.showToast('Nhận trang phục này từ sự kiện Ma Quỷ Dân Gian Ký.');
+            return;
+          }
           const targetSkin = (charId === 'nghi' && sk.id === 'vovinam') ? 'default' : sk.id;
           if (sm && typeof sm.setSkinEquipped === 'function') {
             sm.setSkinEquipped(charId, targetSkin);
@@ -415,6 +446,13 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
         const profile = (window.ALLY_PROFILES && window.ALLY_PROFILES[a.id]) || null;
         const roleSub = (profile && profile.role) || a.role || 'Hỗ trợ';
         const accentColor = (profile && profile.roleColor) || a.roleColor || '#38bdf8';
+        const synInfo = (window.ClanSystem && !isHeroActive && a.id !== 'auto' && a.id !== 'none')
+          ? window.ClanSystem.resolveSynergy(charId, a.id)
+          : null;
+        const hasSyn = !!(synInfo && synInfo.active);
+        const aClan = (window.ClanSystem && a.id !== 'auto' && a.id !== 'none')
+          ? window.ClanSystem.getCharacterClan(a.id)
+          : null;
 
         const card = document.createElement('div');
         card.setAttribute('role', 'button');
@@ -425,7 +463,8 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
           (a.id === 'auto' ? ' ally-card-auto' : '') +
           (a.id === 'none' ? ' ally-card-solo' : '') +
           (isSelected ? ' selected active' : '') +
-          (isHeroActive ? ' hero-busy locked' : '');
+          (isHeroActive ? ' hero-busy locked' : '') +
+          (hasSyn ? ' has-synergy' : '');
 
         if (a.id === 'auto') {
           card.innerHTML = `
@@ -453,12 +492,13 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
           card.innerHTML = `
             <div class="cs-card-thumb-wrap">
               <img class="cs-card-img" src="${a.image}" alt="${a.name}">
-              <span class="t-card-faction-chip">${isHeroActive ? '⚔️ XUẤT TRẬN' : roleSub}</span>
+              <span class="t-card-faction-chip">${isHeroActive ? '⚔️ XUẤT TRẬN' : (aClan ? `${aClan.crest} ${aClan.short}` : roleSub)}</span>
+              ${hasSyn ? `<span class="cs-card-synergy-chip" title="${synInfo.icon} ${synInfo.name}: ${synInfo.summary}">🤝 DUYÊN</span>` : ''}
               <span class="cs-card-element" style="color:${accentColor}">${a.icon || '🤝'}</span>
             </div>
             <div class="cs-card-banner t-card-banner">
               <span class="cs-card-name">${a.name}</span>
-              <span class="t-card-role-sub">${roleSub}</span>
+              <span class="t-card-role-sub">${hasSyn ? `${synInfo.icon} ${synInfo.name}` : roleSub}</span>
             </div>`;
         }
 
@@ -476,6 +516,9 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
           if (window.allyManager) {
             window.allyManager.selectedAllyId = a.id;
             if (typeof window.allyManager.updateHUD === 'function') window.allyManager.updateHUD();
+          }
+          if (window.game && window.game.player && typeof window.game.player.applyClanSynergy === 'function') {
+            window.game.player.applyClanSynergy(a.id, { isPvp: false });
           }
           renderTrainingSupportGrid(charId);
           updateTrainingSupportAndLoadout(charId);
@@ -553,6 +596,23 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
       if (titleEl) titleEl.textContent = hero.title;
       const tagEl = modal.querySelector('#t-dossier-tagline');
       if (tagEl) tagEl.textContent = hero.desc;
+      const clanBadgeEl = modal.querySelector('#t-dossier-clan-badge');
+      const synHintEl = modal.querySelector('#t-dossier-synergy-hint');
+      if (window.ClanSystem) {
+        const cInfo = window.ClanSystem.getCharacterClan(charId);
+        if (clanBadgeEl && cInfo) {
+          clanBadgeEl.textContent = cInfo.badge;
+          clanBadgeEl.style.borderColor = cInfo.color;
+          clanBadgeEl.style.color = cInfo.color;
+        }
+        if (synHintEl) {
+          const recs = window.ClanSystem.getRecommendedAllies(charId, 3);
+          const allyMap = { bichlam: 'Bích Lâm', hoanganh: 'Hoàng Anh', dunghai: 'Dung Hải', dinhan: 'Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Giang Mạnh', danempho: 'Đàn Em Họ Phó' };
+          synHintEl.textContent = recs.length
+            ? ('🤝 Hợp Duyên: ' + recs.map(r => allyMap[r.allyId] || r.allyId).join(' • '))
+            : '🤝 Tự do phối hợp';
+        }
+      }
       const bioEl = modal.querySelector('#t-dossier-bio');
       if (bioEl) bioEl.textContent = (slot && slot.bio) ? slot.bio : hero.desc;
 
@@ -704,7 +764,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
       else modal.classList.add('hidden');
     };
 
-    // Bộ lọc thế lực + tìm kiếm võ sĩ
+    // Bộ lọc gia tộc + tìm kiếm võ sĩ
     let activeFilter = 'all';
     let searchText = '';
     const applyRosterFilter = () => {
@@ -712,8 +772,10 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
         const meta = uniqueChars.find(c => c.id === card.getAttribute('data-char-id'));
         if (!meta) return;
         const okFaction = activeFilter === 'all'
-          || (activeFilter === 'other' ? meta.faction !== 'Họ Phó' : meta.faction === activeFilter);
-        const hay = `${meta.name} ${meta.title} ${meta.faction}`.toLowerCase();
+          || (window.ClanSystem && typeof window.ClanSystem.matchesClanFilter === 'function'
+            ? window.ClanSystem.matchesClanFilter(meta.id, activeFilter)
+            : (activeFilter === 'other' ? meta.faction !== 'Họ Phó' : (meta.clanId === activeFilter || meta.faction === activeFilter)));
+        const hay = `${meta.name} ${meta.title} ${meta.faction} ${meta.badge || ''}`.toLowerCase();
         const okSearch = !searchText || hay.includes(searchText);
         card.style.display = (okFaction && okSearch) ? '' : 'none';
       });
@@ -1061,6 +1123,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
                   <option value="telegraph_hand">Tấn công tay: Đấm [U+J]</option>
                   <option value="telegraph_leg">Tấn công chân: Đá [U+K]</option>
                   <option value="sparring">Đối kháng chủ động 🥊</option>
+                  <option value="passive_test">Thử nội tại (100 sát thương/đòn)</option>
                   <option value="free">Giao đấu tự do nhẹ nhàng</option>
                 </select>
               </div>
@@ -1154,6 +1217,7 @@ class TrainingManagerOverlay extends window.TrainingManagerModes {
             this.dummy.telegraphTimer = 0;
             this.dummy.sparCooldown = 1.0;
             this.dummy.setState('idle');
+            if (this.dummy.attackMode === 'passive_test' && this.playerGodMode) this.setPlayerGodMode(false);
             if (window.uiManager) window.uiManager.showToast(`Hành vi hình nộm: ${selBehavior.options[selBehavior.selectedIndex].text}`);
           }
         });

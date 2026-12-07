@@ -99,20 +99,152 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
   );
   assert.ok(window.SkinRegistry.getShopSkins().some((s) => s.id === 'namcheo' && s.shopCurrency === 'diamond'), 'ShopSkins liệt kê đúng Ông Năm Chèo');
 
-  // Kiểm tra skin Hổ Xám cho Ngô Nhất Nghị & tạm ẩn 2 skin Thần Trùng / Chó Đội Nón khỏi Shop
+  // Kiểm tra danh sách trang phục bán lẻ và trang phục trong sự kiện.
   assert.ok(window.SkinRegistry.getForCharacter('nghi').some((s) => s.id === 'hoxam'), 'Ngô Nhất Nghị có skin Hổ Xám đăng ký trong SkinRegistry');
   assert.strictEqual(
     window.SkinRegistry.resolveImage('nghi', 'hoxam'),
     'assets/images/characters/char_nghi_hoxam.png',
     'SkinRegistry.resolveImage trả đúng ảnh Hổ Xám cho Ngô Nhất Nghị'
   );
-  assert.ok(window.SkinRegistry.getShopSkins().some((s) => s.id === 'chodoinon' && s.shopCurrency === 'diamond'), 'ShopSkins liệt kê Chó Trắng Mũi Đỏ Đội Nón (Hứa Vũ Đại)');
+  const dog = window.SkinRegistry.getShopSkins().find(skin => skin.id === 'chodoinon');
+  assert.strictEqual(dog?.shopCurrency, 'diamond', 'Chó Mũi Đỏ mua bằng Kim Cương');
+  assert.strictEqual(dog.shopPrice, 90, 'Giữ giá bán lẻ Chó Mũi Đỏ');
   assert.ok(!window.SkinRegistry.getShopSkins().some((s) => s.id === 'hoxam' || s.id === 'thantrung'), '2 skin Hổ Xám & Thần Trùng không mở bán trong Shop');
   assert.ok(window.SkinRegistry.getForCharacter('thienkhanh').some((s) => s.id === 'thantrung'), 'Skin Thần Trùng vẫn hiển thị trong danh sách chọn của Thiên Khánh');
   assert.ok(window.SkinRegistry.getForCharacter('huavudai').some((s) => s.id === 'chodoinon'), 'Skin Chó Đội Nón hiển thị trong danh sách chọn của Hứa Vũ Đại');
-  assert.strictEqual(window.saveManager.isSkinUnlocked('thienkhanh', 'thantrung'), true, 'Skin Thần Trùng trang bị trực tiếp được khi chưa mở bán trong Shop');
-  assert.strictEqual(window.saveManager.isSkinUnlocked('nghi', 'hoxam'), true, 'Skin Hổ Xám trang bị trực tiếp được khi đã gỡ khỏi Shop');
+  assert.strictEqual(window.saveManager.isSkinUnlocked('thienkhanh', 'thantrung'), false, 'Save mới cần nhận Thần Trùng từ sự kiện');
+  assert.strictEqual(window.saveManager.isSkinUnlocked('nghi', 'hoxam'), false, 'Save mới cần nhận Hổ Xám từ sự kiện');
   assert.strictEqual(window.saveManager.isSkinUnlocked('huavudai', 'chodoinon'), false, 'Skin Chó Đội Nón cần mua tại Shop khi mới tạo save');
+
+  const banner = window.SkinRegistry.getBannerSkins();
+  assert.deepStrictEqual(banner.map(skin => skin.id), ['thuongluong', 'ngutinh', 'hoxam', 'thantrung']);
+
+  // Kiểm tra skin bậc thấp Sơn Phu Khai Hoang (Phó Đặng Hoàng Anh)
+  const hoanganhSkins = window.SkinRegistry.getForCharacter('hoanganh');
+  const sonPhu = hoanganhSkins.find((s) => s.id === 'sonphu');
+  assert.ok(sonPhu, 'Phó Đặng Hoàng Anh có skin Sơn Phu Khai Hoang trong SkinRegistry');
+  assert.strictEqual(sonPhu.rarity, 'default', 'Sơn Phu Khai Hoang thuộc bậc thấp (Phàm Phẩm / default)');
+  assert.strictEqual(sonPhu.shopCurrency, 'gold', 'Sơn Phu Khai Hoang mở bán bằng Vàng');
+  assert.strictEqual(sonPhu.shopPrice, 1200, 'Giá Sơn Phu Khai Hoang là 1200 Vàng');
+  assert.strictEqual(
+    window.SkinRegistry.resolveImage('hoanganh', 'sonphu'),
+    'assets/images/characters/char_hoanganh_sonphu.png',
+    'SkinRegistry.resolveImage trả đúng ảnh char_hoanganh_sonphu.png'
+  );
+  const sonPhuRuntime = window.SkinRegistry.getRuntimeStyle('hoanganh', 'sonphu');
+  assert.ok(sonPhuRuntime && sonPhuRuntime.style && !sonPhuRuntime.trailProfile && !sonPhuRuntime.cinematic,
+    'Sơn Phu Khai Hoang chỉ đổi ngoại hình (style), không thêm hiệu ứng kỹ năng hay cinematic riêng');
+  window.saveManager.addGold(1500);
+  const buySonPhu = window.saveManager.buyShopSkin('skin_hoanganh_sonphu', 'hoanganh', 'sonphu', 'gold', 1200);
+  assert.strictEqual(buySonPhu.ok, true, 'Mua được skin Sơn Phu Khai Hoang bằng 1200 Vàng');
+  assert.strictEqual(window.saveManager.isSkinUnlocked('hoanganh', 'sonphu'), true, 'Sau khi mua mở khóa vĩnh viễn Sơn Phu Khai Hoang');
+
+  // Kiểm tra 4 skin bậc thấp bổ sung (dinhan, dunghai, giangmanh via Vàng Shop + danhthuan via Raid I)
+  const lowTierSpecs = [
+    { charId: 'dinhan', skinId: 'bachhac', img: 'assets/images/characters/char_dinhan_bachhac.png', shopPrice: 1200 },
+    { charId: 'dunghai', skinId: 'truongbach', img: 'assets/images/characters/char_dunghai_truongbach.png', shopPrice: 1400 },
+    { charId: 'giangmanh', skinId: 'macy', img: 'assets/images/characters/char_giangmanh_macy.png', shopPrice: 1500 },
+    { charId: 'danhthuan', skinId: 'thudam', img: 'assets/images/characters/char_danhthuan_thudam.png', raidCost: 6 }
+  ];
+  for (const spec of lowTierSpecs) {
+    const sk = window.SkinRegistry.getSkin(spec.charId, spec.skinId);
+    assert.ok(sk && sk.id === spec.skinId, `Có skin ${spec.skinId} cho ${spec.charId}`);
+    assert.strictEqual(sk.rarity, 'default', `Skin ${spec.skinId} thuộc bậc thấp (Phàm Phẩm / default)`);
+    assert.strictEqual(window.SkinRegistry.resolveImage(spec.charId, spec.skinId), spec.img, `Ảnh ${spec.skinId} khớp`);
+    const rt = window.SkinRegistry.getRuntimeStyle(spec.charId, spec.skinId);
+    assert.ok(rt && rt.style && !rt.trailProfile && !rt.cinematic, `Skin ${spec.skinId} chỉ đổi ngoại hình, giữ nguyên hiệu ứng gốc`);
+    assert.strictEqual(window.saveManager.isSkinUnlocked(spec.charId, spec.skinId), false, `Save mới chưa sở hữu ${spec.skinId}`);
+    if (spec.shopPrice) {
+      window.saveManager.addGold(spec.shopPrice);
+      const res = window.saveManager.buyShopSkin(`skin_${spec.charId}_${spec.skinId}`, spec.charId, spec.skinId, 'gold', spec.shopPrice);
+      assert.strictEqual(res.ok, true, `Mua ${spec.skinId} thành công bằng ${spec.shopPrice} Vàng`);
+    } else if (spec.raidCost) {
+      window.saveManager.addRaidMaterial('koi_jade', spec.raidCost);
+      const res = window.saveManager.claimRaidSkinUnlock(spec.charId, spec.skinId, 'koi_jade', spec.raidCost);
+      assert.strictEqual(res.ok, true, `Đổi ${spec.skinId} thành công bằng ${spec.raidCost} Lệnh Bài Cá Koi`);
+    }
+    assert.strictEqual(window.saveManager.isSkinUnlocked(spec.charId, spec.skinId), true, `Đã sở hữu ${spec.skinId} sau khi mở khóa`);
+  }
+
+  // Kiểm tra nâng cấp Ông Năm Chèo: Bao tay đầu cá sấu + 2 dạng Ulti (Thuyền Tam Bản & Sóng Thần Cá Sấu)
+  const namCheoRt = window.SkinRegistry.getRuntimeStyle('bichlam', 'namcheo');
+  assert.ok(namCheoRt && namCheoRt.style && namCheoRt.style.crocGauntlets === true,
+    'Ông Năm Chèo được trang bị Bao Tay Đầu Cá Sấu (crocGauntlets: true)');
+  assert.ok(namCheoRt && namCheoRt.cinematic && namCheoRt.cinematic.altTsunami && namCheoRt.cinematic.altTsunami.title.includes('SÓNG THẦN'),
+    'Ông Năm Chèo có Dạng Ulti 2 Sóng Thần Cá Sấu (altTsunami)');
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../assets/images/effects/namcheo_tsunami_croc.png')),
+    'Tồn tại sprite ảnh Sóng Thần Cá Sấu (namcheo_tsunami_croc.png)');
+  assert.ok(banner.every(skin => fs.existsSync(path.resolve(__dirname, '..', skin.image))), 'Bốn ô banner đều có ảnh');
+  let bannerSave = new window.SaveManager();
+  bannerSave.data = bannerSave.createDefaults();
+  bannerSave.data.diamonds = 59;
+  assert.strictEqual(bannerSave.rollSkinBanner().reason, 'insufficient_diamonds');
+  assert.strictEqual(bannerSave.getDiamonds(), 59);
+  assert.deepStrictEqual(bannerSave.data.shopPurchases, []);
+  assert.strictEqual(bannerSave.setSkinEquipped('nghi', 'hoxam'), false);
+  assert.strictEqual(bannerSave.buyShopSkin('skin_nghi_hoxam', 'nghi', 'hoxam', 'diamond', 60).reason, 'banner_only');
+  assert.strictEqual(window.SaveManager.SKIN_BANNER_PITY, 100, 'Bảo hiểm Vòng Quay nâng lên 100 lượt');
+  assert.strictEqual(window.SaveManager.SKIN_BANNER_EARLY_SKIN_CHANCE, 1, 'Tỉ lệ ra sớm trang phục trước 100 lượt là 1%');
+  assert.strictEqual(window.SaveManager.SKIN_BANNER_REWARDS.reduce((s, r) => s + r.chance, 0), 100, 'Tổng tỉ lệ vòng quay đúng 100%');
+  assert.ok(!window.SaveManager.SKIN_BANNER_REWARDS.some(r => r.label === 'Trượt lượt này'), 'Loại bỏ phần thưởng trượt, thay bằng phần thưởng xịn hơn');
+
+  // Test 1% ra sớm trang phục trước lượt 100 và reset bộ đếm về 0
+  bannerSave.data = bannerSave.createDefaults();
+  bannerSave.data.diamonds = 600;
+  bannerSave.data.skinBannerRolls = 15;
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.005; // 0.5% < 1% => ra sớm Skin
+    const earlyRes = bannerSave.rollSkinBanner();
+    assert.strictEqual(earlyRes.ok, true);
+    assert.ok(earlyRes.skin && earlyRes.earlyDrop === true, 'Roll < 1% rơi trực tiếp trang phục sự kiện sớm');
+    assert.strictEqual(bannerSave.data.skinBannerRolls, 0, 'Nhận skin sớm thì reset bộ đếm bảo hiểm về 0');
+
+    // Test đủ 4 mốc bảo hiểm 100 lượt (400 lượt) & toàn bộ phần thưởng mới
+    bannerSave.data = bannerSave.createDefaults();
+    bannerSave.data.diamonds = 24060;
+    const wins = new Set();
+    const rewardSamples = [0.15, 0.45, 0.70, 0.85, 0.94, 0.985];
+    const expectedLabels = ['+300 Vàng', '+500 Vàng', '+1,000 Vàng', '+20 Kim Cương', '+45 Kim Cương', '+100 Kim Cương'];
+    const initialGold = bannerSave.getGold();
+    let expectedDiamonds = 24060;
+    for (let i = 1; i <= 400; i++) {
+      Math.random = () => (i <= rewardSamples.length ? rewardSamples[i - 1] : 0.15);
+      const result = bannerSave.rollSkinBanner();
+      assert.ok(result.ok);
+      assert.strictEqual(bannerSave.data.skinBannerRolls, i % 100);
+      expectedDiamonds -= 60;
+      if (i === 4) expectedDiamonds += 20;
+      else if (i === 5) expectedDiamonds += 45;
+      else if (i === 6) expectedDiamonds += 100;
+      assert.strictEqual(bannerSave.getDiamonds(), expectedDiamonds);
+      if (i % 100 === 0) {
+        assert.ok(result.skin, `Lượt ${i} bảo đảm nhận trang phục`);
+        wins.add(result.skin.id);
+      } else {
+        assert.strictEqual(result.skin, undefined);
+        assert.strictEqual(result.reward, expectedLabels[i - 1] || '+300 Vàng');
+      }
+      if (i === 99) {
+        bannerSave = new window.SaveManager();
+        assert.strictEqual(bannerSave.data.skinBannerRolls, 99, 'Bảo hiểm 99/100 lưu qua lần tải lại');
+        assert.strictEqual(bannerSave.getGold(), initialGold + 300 + 500 + 1000 + (99 - 6) * 300);
+      }
+    }
+    assert.strictEqual(wins.size, 4, 'Bốn mốc bảo hiểm 100 lượt mở đủ bốn trang phục khác nhau');
+    assert.strictEqual(bannerSave.rollSkinBanner().reason, 'complete');
+    assert.strictEqual(bannerSave.getDiamonds(), expectedDiamonds, 'Quay khi đủ bộ không tốn Kim Cương');
+  } finally {
+    Math.random = originalRandom;
+  }
+  const reloadedBannerSave = new window.SaveManager();
+  assert.ok(banner.every(skin => reloadedBannerSave.isSkinUnlocked(skin.charId, skin.id)), 'Phần thưởng được lưu khi tải lại');
+  assert.strictEqual(reloadedBannerSave.getDiamonds(), 225);
+  bannerSave.data = bannerSave.sanitize({ equippedSkins: { nghi: 'hoxam' }, diamonds: 60 });
+  assert.ok(!bannerSave.isSkinUnlocked('nghi', 'hoxam'), 'Chỉ ghi trang phục đang mặc không tạo quyền sở hữu');
+  assert.strictEqual(bannerSave.getEquippedSkin('nghi'), 'default');
+  bannerSave.setSkinEquipped('nghi', 'default');
+  assert.ok(!bannerSave.isSkinUnlocked('nghi', 'hoxam'), 'Đổi đồ không tự cấp trang phục banner');
 
   window.SkinRegistry.register('thienkhanh', {
     id: 'test_huyet_linh',
@@ -154,7 +286,8 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
 
   // 3. Server Auth, Cloud Save & Leaderboard API
   const tmpFile = path.join(os.tmpdir(), `vov_test_accounts_${Date.now()}.json`);
-  const { server } = createOnlineServer(path.resolve(__dirname, '..'), { accountsFile: tmpFile });
+  const giftAdminKey = 'fixture-gift-admin-key-2026';
+  const { server } = createOnlineServer(path.resolve(__dirname, '..'), { accountsFile: tmpFile, giftAdminKey });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
 
@@ -192,15 +325,120 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     assert.strictEqual(savedRes.status, 200);
     assert.strictEqual(savedRes.data.user.currentStage, 12);
 
+    const invalidSave = await httpRequest(port, 'POST', '/api/auth/save', {
+      save: { currentStage: 22, gold: -5, completedStages: [1, 1] }
+    }, goodLogin.data.token);
+    assert.strictEqual(invalidSave.status, 400);
+
+    const whitelistedSave = await httpRequest(port, 'POST', '/api/auth/register', {
+      username: 'z_save_catalog_fixture', password: 'secret123',
+      save: { currentStage: 21, completedStages: [21], unlockedCharacters: ['nghi', 'unknown_fighter'],
+        shopPurchases: ['namcheo', 'skin_nghi_hoxam', 'unknown_skin'], endings: ['huyetchien', 'unknown_ending'] }
+    });
+    assert.strictEqual(whitelistedSave.status, 201);
+    assert.strictEqual(whitelistedSave.data.save.currentStage, 1);
+    assert.deepStrictEqual(whitelistedSave.data.save.unlockedCharacters, ['nghi']);
+    assert.deepStrictEqual(whitelistedSave.data.save.shopPurchases, ['namcheo', 'skin_nghi_hoxam']);
+    assert.deepStrictEqual(whitelistedSave.data.save.endings, ['huyetchien']);
+
     const winRes = await httpRequest(port, 'POST', '/api/auth/pvp-win', { won: true }, goodLogin.data.token);
     assert.strictEqual(winRes.status, 200);
-    assert.strictEqual(winRes.data.user.pvpWins, 1);
+    assert.strictEqual(winRes.data.user.pvpWins, 0, 'API đồng bộ không ghi thắng theo dữ liệu client');
 
     const lbRes = await httpRequest(port, 'GET', '/api/auth/leaderboard');
     assert.strictEqual(lbRes.status, 200);
     assert.strictEqual(lbRes.data.leaderboard[0].username, 'vovinam_pro');
-    assert.strictEqual(lbRes.data.leaderboard[0].pvpWins, 1);
+    assert.strictEqual(lbRes.data.leaderboard[0].pvpWins, 0);
     console.log('✓ TEST 3: Account Auth, Scrypt Hashing, Cloud Save & Leaderboard API passed');
+
+    const friendsPath = '/api/auth/friends';
+    const friend = await httpRequest(port, 'POST', '/api/auth/register', {
+      username: 'dong_mon', password: 'secret123', displayName: 'Đồng Môn'
+    });
+    assert.strictEqual(friend.status, 201);
+    const friendRequest = (token, username, action) => httpRequest(port, 'POST', friendsPath, { username, action }, token);
+    const myToken = goodLogin.data.token;
+    const theirToken = friend.data.token;
+    assert.strictEqual((await httpRequest(port, 'GET', friendsPath)).status, 401);
+    assert.strictEqual((await friendRequest(myToken, 'vovinam_pro', 'send')).status, 400);
+    const sent = await friendRequest(myToken, 'Dong Mon', 'send');
+    assert.deepStrictEqual(sent.data.links, [{ username: 'dong_mon', displayName: 'Đồng Môn', state: 'outgoing' }]);
+    const received = await httpRequest(port, 'GET', friendsPath, null, theirToken);
+    assert.deepStrictEqual(received.data.links, [{ username: 'vovinam_pro', displayName: 'Nhất Nghị Pro', state: 'incoming' }]);
+    assert.strictEqual((await friendRequest(myToken, 'dong_mon', 'accept')).status, 409);
+    assert.strictEqual((await friendRequest(theirToken, 'vovinam_pro', 'decline')).status, 200);
+    assert.strictEqual((await friendRequest(myToken, 'dong_mon', 'send')).status, 200);
+    assert.strictEqual((await friendRequest(myToken, 'dong_mon', 'cancel')).status, 200);
+    assert.strictEqual((await friendRequest(myToken, 'dong_mon', 'send')).status, 200);
+    assert.strictEqual((await friendRequest(theirToken, 'vovinam_pro', 'accept')).data.links[0].state, 'friend');
+    assert.strictEqual((await httpRequest(port, 'GET', friendsPath, null, myToken)).data.links[0].state, 'friend');
+    const accountsOnDisk = JSON.parse(fs.readFileSync(tmpFile, 'utf8'));
+    assert.strictEqual(accountsOnDisk.vovinam_pro.friendLinks.dong_mon, 'friend');
+    assert.strictEqual(accountsOnDisk.dong_mon.friendLinks.vovinam_pro, 'friend');
+    assert.strictEqual((await friendRequest(myToken, 'dong_mon', 'remove')).status, 200);
+    assert.deepStrictEqual((await httpRequest(port, 'GET', friendsPath, null, theirToken)).data.links, []);
+    console.log('✓ Đồng môn: xác thực, gửi, thu hồi, từ chối, chấp nhận, lưu và hủy kết bạn');
+
+    const adminPath = '/api/admin/gift-codes';
+    const redeemPath = '/api/auth/gift-code';
+    const newCode = (code, limit, enabled = true, rewards = { gold: 125, diamonds: 12, characters: ['vinhtam'], skins: ['skin_nghi_hoxam'] }) =>
+      httpRequest(port, 'POST', adminPath, { code, limit, enabled, rewards }, giftAdminKey);
+    const getSave = token => httpRequest(port, 'GET', '/api/auth/me', null, token).then(response => response.data);
+    const redeem = (code, token, baseUpdatedAt) => httpRequest(port, 'POST', redeemPath, { code, baseUpdatedAt }, token);
+    assert.strictEqual((await httpRequest(port, 'GET', adminPath, null, myToken)).status, 403);
+    assert.strictEqual((await newCode('INVALID-ITEM', null, true, { skins: ['missing'] })).status, 400);
+    assert.strictEqual((await newCode('FIRST-ONLY', 1)).status, 200);
+    assert.strictEqual((await httpRequest(port, 'POST', redeemPath, { code: 'FIRST-ONLY' })).status, 401);
+    const myBeforeGift = await getSave(myToken);
+    const theirBeforeGift = await getSave(theirToken);
+    const attempt = await Promise.all([
+      redeem(' first-only ', myToken, myBeforeGift.serverUpdatedAt), redeem('FIRST-ONLY', theirToken, theirBeforeGift.serverUpdatedAt)
+    ]);
+    assert.deepStrictEqual(attempt.map(response => response.status).sort(), [200, 409]);
+    const winnerIndex = attempt.findIndex(response => response.status === 200);
+    const winnerToken = [myToken, theirToken][winnerIndex];
+    const beforeGift = [myBeforeGift, theirBeforeGift][winnerIndex];
+    const granted = attempt[winnerIndex].data;
+    assert.strictEqual(granted.save.gold, (beforeGift.save?.gold ?? 600) + 125);
+    assert.strictEqual(granted.save.diamonds, (beforeGift.save?.diamonds ?? 25) + 12);
+    assert.ok(granted.save.unlockedCharacters.includes('vinhtam'));
+    assert.ok(granted.save.shopPurchases.includes('skin_nghi_hoxam'));
+    assert.strictEqual((await redeem('FIRST-ONLY', winnerToken, granted.serverUpdatedAt)).status, 409);
+    const stale = await httpRequest(port, 'POST', '/api/auth/save', {
+      force: true, save: beforeGift.save || { gold: 600 }, baseUpdatedAt: beforeGift.serverUpdatedAt
+    }, winnerToken);
+    assert.strictEqual(stale.status, 409);
+    assert.strictEqual(stale.data.giftConflict, true);
+    assert.strictEqual(stale.data.save.diamonds, granted.save.diamonds);
+    assert.strictEqual((await newCode('FOR-EVERYONE', null, false)).status, 200);
+    assert.strictEqual((await redeem('FOR-EVERYONE', myToken, (await getSave(myToken)).serverUpdatedAt)).status, 404);
+    assert.strictEqual((await newCode('FOR-EVERYONE', null)).status, 200);
+    for (const token of [myToken, theirToken]) {
+      const response = await redeem('FOR-EVERYONE', token, (await getSave(token)).serverUpdatedAt);
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual((await redeem('FOR-EVERYONE', token, response.data.serverUpdatedAt)).status, 409);
+    }
+    const storedGifts = JSON.parse(fs.readFileSync(tmpFile, 'utf8'))['@giftCodes'];
+    assert.strictEqual(storedGifts['FIRST-ONLY'].redeemed.length, 1);
+    assert.strictEqual(storedGifts['FOR-EVERYONE'].redeemed.length, 2);
+
+    // Gift code with Raid hero, new skin & raidMaterials
+    const raidGift = await newCode('RAID-2026', null, true, {
+      gold: 0,
+      diamonds: 0,
+      characters: ['danhthuan'],
+      skins: ['skin_hoanganh_sonphu'],
+      raidMaterials: { koi_jade: 12, crimson_core: 5 }
+    });
+    assert.strictEqual(raidGift.status, 200, 'Tạo Gift Code gồm tướng Raid, skin Sơn Phu và nguyên liệu Raid thành công');
+    assert.ok(raidGift.data.catalog.skins.some(([id]) => id === 'skin_danhthuan_thudam'), 'Catalog Gift Code đã cập nhật đủ 12 skin');
+    const raidRedeem = await redeem('RAID-2026', myToken, (await getSave(myToken)).serverUpdatedAt);
+    assert.strictEqual(raidRedeem.status, 200);
+    assert.ok(raidRedeem.data.save.unlockedCharacters.includes('danhthuan'));
+    assert.ok(raidRedeem.data.save.shopPurchases.includes('skin_hoanganh_sonphu'));
+    assert.strictEqual(raidRedeem.data.save.raidMaterials.koi_jade, 12);
+    assert.strictEqual(raidRedeem.data.save.raidMaterials.crimson_core, 5);
+    console.log('✓ Gift Code: khóa quản trị, cấu hình thưởng (gồm tướng Raid, skin mới & NL Raid), tranh lượt và lưu chống ghi đè');
 
     // 4. InputManager input-typing protection & AccountManager gate auto-register
     const winHandlers = {};
@@ -233,10 +471,17 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
         assert.ok(!window.input.keys[code], `InputManager không giữ trạng thái phím ${code} khi đang gõ trong <input>`);
       }
 
-      // Khi cổng đăng nhập đang mở, phím trên BODY cũng không bị kẹt/chặn
+      // Khi cổng đăng nhập đang mở nhưng người chơi không focus ô nhập liệu (ví dụ vào trận / cắt cảnh Space), phím không bị chặn toàn cục
       fakeGateOpen = true;
-      winHandlers.keydown.forEach((fn) => fn({ code: 'KeyD', target: { tagName: 'BODY' }, preventDefault() {} }));
-      assert.ok(!window.input.keys['KeyD'], 'InputManager không bắt KeyD khi cổng đăng nhập đang mở');
+      winHandlers.keydown.forEach((fn) => fn({ code: 'Space', target: { tagName: 'BODY' }, preventDefault() {} }));
+      assert.strictEqual(window.input.keys['Space'], true, 'InputManager không khóa Space trên BODY khi không focus vào ô nhập liệu');
+      winHandlers.keyup.forEach((fn) => fn({ code: 'Space', target: { tagName: 'BODY' } }));
+
+      // Khi đang focus vào ô nhập liệu trong login gate, InputManager vẫn chặn phím trò chơi
+      let inputPrevented = false;
+      winHandlers.keydown.forEach((fn) => fn({ code: 'KeyD', target: { tagName: 'INPUT' }, preventDefault() { inputPrevented = true; } }));
+      assert.strictEqual(inputPrevented, false);
+      assert.ok(!window.input.keys['KeyD'], 'InputManager chặn KeyD khi đang focus vào ô input trong login gate');
       fakeGateOpen = false;
 
       // Khi đã vào game (không focus input, cổng đăng nhập đã ẩn), InputManager vẫn nhận KeyA bình thường
@@ -326,7 +571,7 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     // TEST 5: Skin Chí Tôn Phẩm Thuồng Luồng (Phó Văn Anh) — Registry, Runtime Style & 3-Phase Transformation Ult
     const tlSkin = window.SkinRegistry.getSkin('vananh', 'thuongluong');
     assert.ok(tlSkin && tlSkin.id === 'thuongluong' && tlSkin.styleKey === 'vananh_thuongluong', 'SkinRegistry đăng ký thành công skin thuongluong cho vananh');
-    assert.strictEqual(tlSkin.shopSkin, false, 'Skin thuongluong mở sẵn trong danh sách chọn trang phục (không chiếm ô shop)');
+    assert.ok(tlSkin.bannerOrder && !tlSkin.shopSkin, 'Thuồng Luồng nhận từ banner, không bán lẻ');
     assert.ok(fs.existsSync(path.resolve(__dirname, '../assets/images/characters/char_vananh_thuongluong.png')), 'Ảnh chân dung char_vananh_thuongluong.png tồn tại trong assets');
     const tlRuntime = window.SkinRegistry.getRuntimeStyle('vananh', 'thuongluong');
     assert.ok(tlRuntime && tlRuntime.style && tlRuntime.style.serpentSuit && tlRuntime.style.serpentTail && tlRuntime.style.serpentSpines, 'Runtime style Thuồng Luồng có đầy đủ bộ đồ vảy, đuôi và vây đỏ');
@@ -340,7 +585,7 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     // TEST 7: Skin Chí Tôn Phẩm Ngư Tinh (Phó Tiến Đăng) — Registry, Runtime Style & Non-P2W Parity
     const ntSkin = window.SkinRegistry.getSkin('tiendang', 'ngutinh');
     assert.ok(ntSkin && ntSkin.id === 'ngutinh' && ntSkin.styleKey === 'tiendang_ngutinh', 'SkinRegistry đăng ký thành công skin ngutinh cho tiendang');
-    assert.strictEqual(ntSkin.shopSkin, false, 'Skin ngutinh mở sẵn trong danh sách chọn trang phục (không chiếm ô shop)');
+    assert.ok(ntSkin.bannerOrder && !ntSkin.shopSkin, 'Ngư Tinh nhận từ banner, không bán lẻ');
     assert.ok(fs.existsSync(path.resolve(__dirname, '../assets/images/characters/char_tiendang_ngutinh.png')), 'Ảnh chân dung char_tiendang_ngutinh.png tồn tại trong assets');
     const ntRuntime = window.SkinRegistry.getRuntimeStyle('tiendang', 'ngutinh');
     assert.ok(ntRuntime && ntRuntime.style && ntRuntime.style.nguTinhSuit && ntRuntime.style.nguTinhTail && ntRuntime.style.nguTinhFin && ntRuntime.style.nguTinhTalisman, 'Runtime style Ngư Tinh có đầy đủ vảy bạc, đuôi xương, vây tím & bùa cổ');
@@ -356,8 +601,8 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     const fishSk = window.SkinRegistry.getSkin('tiendang', 'ngutinh');
     const boatSk = window.SkinRegistry.getSkin('bichlam', 'namcheo');
     const dragonSk = window.SkinRegistry.getSkin('vananh', 'thuongluong');
-    assert.ok(dogSk.rarity === 'epic' && tigerSk.rarity === 'epic', 'Chó Đội Nón & Hổ Xám phân hạng Địa Phẩm (Tím)');
-    assert.ok(crowSk.rarity === 'legendary' && fishSk.rarity === 'legendary', 'Thần Trùng & Ngư Tinh phân hạng Thần Phẩm (Vàng)');
+    assert.ok(dogSk.rarity === 'epic' && crowSk.rarity === 'epic', 'Chó Đội Nón & Thần Trùng phân hạng Địa Phẩm (Tím)');
+    assert.ok(tigerSk.rarity === 'legendary' && fishSk.rarity === 'legendary', 'Hổ Xám & Ngư Tinh phân hạng Thần Phẩm (Vàng)');
     assert.ok(boatSk.rarity === 'mythic' && dragonSk.rarity === 'mythic', 'Ông Năm Chèo & Thuồng Luồng phân hạng Chí Tôn Phẩm (Đỏ)');
     const crowRuntime = window.SkinRegistry.getRuntimeStyle('thienkhanh', 'thantrung');
     assert.ok(crowRuntime && crowRuntime.style && crowRuntime.style.thanTrungFeathers && crowRuntime.style.thanTrungCrowFamiliar, 'Skin Thần Trùng nâng cấp có lông quạ & Linh Quạ hộ vệ sau vai');
@@ -381,6 +626,14 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     assert.ok(effectsSrc.includes('createOniKatanaSmear') && effectsSrc.includes('createOniJudgmentBarrage') && effectsSrc.includes('oni_uppercut_fist.png') && effectsSrc.includes('oni_push_palm.png') && effectsSrc.includes('nga_quy_fiend.png'), 'Quỷ Dạ Xoa có hiệu ứng chém Trắng+Đỏ, bão hàng chục vết chém, sprite nắm đấm/bàn tay & Ngạ Quỷ');
     assert.ok(thienKhanhSrc.includes('isQuyDaXoaSkin') && thienKhanhSrc.includes('detonateOniPinnedSlashes') && thienKhanhSrc.includes('createOniJudgmentBarrage') && thienKhanhSrc.includes("'ngaquy'") && !thienKhanhSrc.includes('<= (isOni ? 440 : 280)') && !thienKhanhSrc.includes('_oniPendingDmg'), 'Thiên Khánh Quỷ Dạ Xoa giữ chuẩn 100% Non-P2W (tầm 280 & sát thương y hệt bản gốc), có dáng Samurai điềm tĩnh, Ngạ Quỷ & bão chém Trắng+Đỏ khi tra kiếm');
 
+    // TEST 10B: Phó Văn Anh — Skin Chí Tôn Siêu Trộm Ánh Trăng (Mũ chóp cao, Kính đơn tròng, Súng Bài, Cánh Lượn, Thành Phố Đêm & Chiến Thắng Bắn Móc)
+    const phantomSk = window.SkinRegistry.getSkin('vananh', 'sieutrom');
+    assert.ok(phantomSk && phantomSk.rarity === 'mythic' && phantomSk.shopSkin === true && phantomSk.shopPrice === 4000 && phantomSk.image === 'assets/images/characters/char_vananh_sieutrom.jpg', 'Skin Siêu Trộm Ánh Trăng phân hạng Chí Tôn (Đỏ), bán 4000 Kim Cương & có ảnh riêng');
+    const phantomRuntime = window.SkinRegistry.getRuntimeStyle('vananh', 'sieutrom');
+    assert.ok(phantomRuntime && phantomRuntime.style && phantomRuntime.style.phantomTopHat && phantomRuntime.style.phantomMonocle && phantomRuntime.style.phantomCardGun && phantomRuntime.style.phantomCape, 'Siêu Trộm Ánh Trăng đủ mũ chóp cao, kính đơn tròng, súng bắn bài & áo choàng/cánh lượn');
+    const vanAnhSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/characters/vananh.js'), 'utf8');
+    assert.ok(vanAnhSrc.includes('isSieuTromSkin') && vanAnhSrc.includes('victory_sieutrom') && vanAnhSrc.includes('triggerPhantomMoonCity') && vanAnhSrc.includes('createPhantomCardFan') && vanAnhSrc.includes('createPhantomDoveBurst') && vanAnhSrc.includes('createPhantomGrappleLine'), 'Phó Văn Anh Siêu Trộm có đủ chiêu ảo thuật J/K/W+J/W+K/Space+K, Ulti thành phố đêm & chiến thắng bắn móc bung cánh lượn');
+
     // TEST 11: Giao diện Mobile Responsive & Ẩn/Hiện Touch Controls thông minh
     const indexHtmlSrc = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
     const mainJsSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/main.js'), 'utf8');
@@ -388,6 +641,10 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     assert.ok(indexHtmlSrc.includes('css/mobile.css') && fs.existsSync(path.resolve(__dirname, '../css/mobile.css')), 'index.html nạp stylesheet css/mobile.css dành riêng cho giao diện di động');
     assert.ok(mainJsSrc.includes('syncTouchControlsVisibility') && mainJsSrc.includes('.modal-overlay:not(.hidden)'), 'Touch controls tự động ẩn ở mọi Modal, Login, Menu, Char Select & Võ Đường');
     assert.ok(mobileCssSrc.includes('.modal-card') && mobileCssSrc.includes('.cs-view-toggle-btn') && mobileCssSrc.includes('.menu-top-bar') && mobileCssSrc.includes('#game-wrapper'), 'mobile.css tối ưu tràn viền, menu top-bar, chọn tướng, HUD chiến đấu & tất cả modal');
+    const giftAdminJsSrc = fs.readFileSync(path.resolve(__dirname, '../js/ui/giftAdmin.js'), 'utf8');
+    const accountJsSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/account.js'), 'utf8');
+    assert.ok(mainJsSrc.includes("bind('btn-nav-friends'") && accountJsSrc.includes('openFriendsModal') && accountJsSrc.includes('loadFriendsUI'), 'Nút Đồng môn & modal bạn bè được kết nối đầy đủ');
+    assert.ok(giftAdminJsSrc.includes('vovinam-huyet-chien-gia-toc.onrender.com') && giftAdminJsSrc.includes('raid-materials'), 'Trang Gift Admin hỗ trợ API Cloud Render & Nguyên liệu Raid');
 
     // TEST 6: AccountManager Local Mirror & Auto-Recovery when Cloud Server wipes accounts.json (Render redeploy)
     {

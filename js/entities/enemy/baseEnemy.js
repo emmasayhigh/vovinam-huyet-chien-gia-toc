@@ -193,6 +193,9 @@ class BaseEnemy {
       else if (hit && hit.attackerState === 'air_punch') poiseDmg = 24; // Space + J Phi Quyền gây áp lực poise vừa phải
       else if (isKnockdown) poiseDmg = 42; // Space + K hoặc đòn nặng knockdown
       else if (weight === 'heavy') poiseDmg = 30;
+      if (hit && typeof hit.poiseMul === 'number' && Number.isFinite(hit.poiseMul) && hit.poiseMul > 0 && hit.poiseMul !== 1) {
+        poiseDmg = Math.round(poiseDmg * hit.poiseMul);
+      }
 
       this.poise = Math.max(0, this.poise - poiseDmg);
 
@@ -209,6 +212,9 @@ class BaseEnemy {
         bossCanKnockdown = true;
         this.poise = this.maxPoise;
         this.guardBroken = false;
+        if (isPoiseBroken && window.bountyManager && typeof window.bountyManager.recordProgress === 'function') {
+          window.bountyManager.recordProgress('poise_break', 1);
+        }
         if (isPoiseBroken && window.effectManager) {
           window.effectManager.addFloatingText('PHÁ THẾ THỦ — QUẬT NGÃ!', this.x, this.y - 165, 'counter');
         }
@@ -582,6 +588,12 @@ class BaseEnemy {
    *  - Lính thường: Ưu tiên mục tiêu ở gần hơn (có hệ số thu hút với đồng minh hệ Đỡ Đòn).
    */
   selectCombatTarget(player) {
+    const replacement = player?.getCombatReplacement?.();
+    if (replacement) {
+      this.targetAlly = true;
+      this.currentTarget = replacement;
+      return replacement;
+    }
     const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
     const ally = (rawAlly && !rawAlly.isDead && rawAlly.hp > 0) ? rawAlly : null;
     const playerAlive = !!(player && !player.isDead && (player.hp === undefined || player.hp > 0));
@@ -693,6 +705,8 @@ class BaseEnemy {
    */
   deliverAttackHit(player, attackData) {
     if (!window.combatSystem) return false;
+    const replacement = player?.getCombatReplacement?.();
+    if (replacement) return window.combatSystem.checkAttackHit(this, replacement, attackData);
     const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
     const ally = (rawAlly && !rawAlly.isDead && rawAlly.hp > 0) ? rawAlly : null;
     const primary = (this.targetAlly && ally) ? ally : (this.currentTarget || player);

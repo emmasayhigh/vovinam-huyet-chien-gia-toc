@@ -28,9 +28,13 @@
     'mail-modal',
     'quests-modal',
     'friends-modal',
+    'online-modal',
+    'pvp-result-book-modal',
     'newgame-confirm-modal',
     'exit-confirm-modal',
     'boss-rush-modal',
+    'raid-modal',
+    'world-boss-modal',
     'stage-select-modal',
     'confrontation-modal',
     'custody-modal'

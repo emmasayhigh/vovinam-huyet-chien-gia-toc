@@ -68,26 +68,31 @@
       styleType: 'npc_huavudai',
       portrait: 'npc_huavudai',
       playable: true,
-      role: 'Ông trùm được giải cứu, nhân vật trung tâm của âm mưu.',
-      motive: 'Giữ mạng lưới của mình sống sót — và giữ bí mật về hồ sơ lâu nhất có thể.',
-      bio: 'Hứa Vũ Đại không phải thánh nhân. Hắn xây mạng lưới ngầm bằng thông tin, không bằng lòng trung thành. Khi được giải cứu, hắn chỉ nói: "Muốn biết ai đứng sau chuyện này, mày phải sống sót qua đêm nay đã."',
+      role: 'Trùm ký sinh & mạng lưới ngầm — Xuất thân móc túi bến xe Quảng Châu, leo lên bằng thủ đoạn quay lén tống tiền.',
+      motive: '“Muốn đứng trên đầu thiên hạ, trước hết phải dám giẫm nát kẻ đã cưu mang mình.” — Trục lợi từ mọi bên cho đến khi chính bản thân bị đồng bọn và đàn em phản đòn.',
+      bio: 'Khởi nghiệp từ một tên móc túi bến xe Quảng Châu, Hứa Vũ Đại giàu nứt đố đổ vách nhưng bủn xỉn và đa nghi đến bệnh hoạn: không vợ con, ngủ trong biệt thự 9 lớp sinh trắc học, đi tiệc hào môn vẫn lén nhét dao thìa bạc vào túi. Tại Ma Cao, khi đang lén cạy két sắt lấy USB 200 triệu USD tiền ảo của Triệu Đại Lực, hắn bị Phó Văn Anh gí súng giảm thanh vào trán — và sau cùng phát điên khi nhận bảng kê công quỹ bị Châu Ngọc Thiên Khánh ăn chặn.',
       fightingStyle: 'Thực dụng và thiếu chính quy: đẩy, húc, đá lùi, ra lệnh hỗ trợ từ xa. Không tuyệt kỹ võ thuật phi lý.',
-      strengths: 'Đòn đẩy tạo khoảng cách lớn, ra lệnh cho Mộc Đăng gọi strike hỗ trợ, không dễ bị khống chế bởi crowd.',
+      strengths: 'Đòn đẩy tạo khoảng cách lớn, ra lệnh cho Đàn Em Họ Phó gọi strike hỗ trợ, không dễ bị khống chế bởi crowd.',
       weaknesses: 'Sát thương mỗi đòn thấp, không có kỹ thuật Vovinam, không combo được như Nghị.',
       skills: [
         { name: 'Xô Bật', desc: 'Đòn tay đẩy đối thủ ra xa, tạo khoảng thở.' },
         { name: 'Đá Lùi Vội', desc: 'Khoảng cách xa, knockback mạnh, sát thương thấp.' },
         { name: 'Hiệu Lệnh Kim Tiền [W+U]', desc: 'Tung tiền làm chậm 35% tốc độ địch xung quanh (150px) trong 2.0s và nạp ngay +16 Năng Lượng (CD 6s).' },
-        { name: 'Mệnh Lệnh Ngầm', desc: 'Tuyệt kỹ: gọi Mộc Đăng thả strike hỗ trợ vào khu vực trước mặt.' }
+        { name: 'Mệnh Lệnh Ngầm', desc: 'Tuyệt kỹ: gọi Đàn Em Họ Phó thả strike hỗ trợ vào khu vực trước mặt.' }
       ],
       ultimate: { name: 'MỆNH LỆNH NGẦM', desc: 'Gọi strike hỗ trợ — nổ diện rộng phía trước, không cần cận chiến.' },
       stats: { power: 2, speed: 3, defense: 3, technique: 1, range: 4 },
       relations: [
-        { who: 'Ngô Nhất Nghị', rel: 'Tên cận vệ trung thành nhất' },
-        { who: 'Phó Mộc Đăng', rel: 'Kẻ hắn vẫn dùng như một quân cờ' },
-        { who: 'Long Vương', rel: 'Kẻ đã bắt cóc hắn' }
+        { who: 'Ngô Nhất Nghị', rel: 'Đệ tử số 1 & sát thần hộ mệnh gốc Việt giúp Hứa Vũ Đại thanh trừng mọi đối thủ' },
+        { who: 'Châu Ngọc Thiên Khánh', rel: 'Tâm phúc thứ hai cầm quỹ bình phong — kẻ lén cắt xén biển thủ chính tiền của ông chủ' },
+        { who: 'Phó Văn Anh', rel: 'Người gí súng lục giảm thanh vào trán Hứa Vũ Đại tại hầm ngầm Ma Cao khi hắn đang cạy két USB 200 triệu USD' },
+        { who: 'Đàn Em Họ Phó', rel: 'Gửi ẩn danh bảng kê biển thủ của Thiên Khánh khiến Hứa Vũ Đại sụp đổ hoàn toàn' }
       ],
-      events: ['Hồi I: Được giải cứu nhưng giấu toàn bộ sự thật', 'Màn chơi phụ: Chạy trốn hầm ngầm (điều khiển Hứa Vũ Đại)'],
+      events: [
+        'Hồi I & II: Được Ngô Nhất Nghị giải cứu khỏi căn cứ Long Vương trong khi giấu kín âm mưu',
+        'Hồi VII: Lén cạy két sắt Triệu Đại Lực ở Ma Cao lấy USB 200 triệu USD tiền ảo và bị Văn Anh tóm gọn',
+        'Hồi VIII: Tài sản bị đóng băng, phát hiện bị Thiên Khánh ăn chặn công quỹ rồi cùng sa lưới pháp luật'
+      ],
       unlock: { type: 'stage', stage: 4, text: 'Hoàn thành Hồi I (Màn 4 — Giải cứu Hứa Vũ Đại)' }
     },
 
@@ -104,7 +109,7 @@
       color: '#ef4444',
       image: 'assets/images/characters/char_huavudai.png',
       vovinamImage: 'assets/images/characters/char_huavudai_vovinam.png',
-      bio: 'Hứa Vũ Đại xây dựng đế chế ngầm bằng thông tin và tính toán lạnh lùng. Dưới vẻ ngoài quyền lực là trái tim luôn bảo bọc những kẻ trung thành.',
+      bio: 'Xuất thân từ tên móc túi bến xe Quảng Châu leo lên thành trùm ngầm bằng quay lén và tống tiền. Đa nghi đến bệnh hoạn (ngủ biệt thự 9 lớp sinh trắc học), bủn xỉn tới mức trộm cả USB 200 triệu USD của đồng bọn ở Ma Cao.',
       stats: { power: 70, speed: 60, defense: 80, technique: 95 },
       skills: [
         { key: 'J / K', icon: '💥', name: 'Xô Bật Uy Lực', desc: 'Đòn tay đẩy dũng mãnh tạo khoảng cách an toàn.' },

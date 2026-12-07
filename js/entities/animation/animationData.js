@@ -242,7 +242,7 @@ const ATTACK_STATES = new Set([
   // Kỹ thuật Counter Vovinam và tiếp đất
   'counter_hand_prep', 'counter_hand_strike', 'counter_leg_prep', 'counter_leg_strike', 'counter_hand_recovery', 'counter_leg_recovery', 'landing',
   // Tuyệt kỹ của các nhân vật chơi được
-  'ultimate_slam', 'ultimate_command', 'ultimate_rush', 'ultimate_precision', 'ultimate_feint', 'ultimate_bash', 'ultimate_barrage', 'ultimate_blink',
+  'ultimate_slam', 'ultimate_command', 'ultimate_rush', 'ultimate_precision', 'ultimate_feint', 'ultimate_bash', 'ultimate_barrage', 'ultimate_blink', 'ultimate_bagua_fish',
   // Đòn của boss mới
   'boss_swing', 'boss_thrust', 'boss_slam', 'boss_chain1', 'boss_chain2', 'boss_chain3',
   'boss_riposte', 'boss_dash', 'boss_throw', 'boss_stab', 'boss_heavy1', 'boss_heavy2', 'boss_heavy3',

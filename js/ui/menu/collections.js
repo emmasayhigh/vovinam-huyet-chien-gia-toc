@@ -45,7 +45,7 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       huavudai: 'Hứa Vũ Đại',
       hoanganh: 'Phó Đặng Hoàng Anh',
       dunghai: 'Phó Dung Hải',
-      mocdang: 'Phó Mộc Đăng',
+      danempho: 'Đàn Em Họ Phó',
       giangmanh: 'Ngô Giang Mạnh'
     };
     const activeAllyName = allyNameMap[curAllyId] || curAllyId;
@@ -199,9 +199,10 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       bar.__vovShopTabBound = true;
       bar.addEventListener('click', (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest('[data-shop-tab]') : null;
-        if (!btn) return;
+        const tab = btn?.getAttribute('data-shop-tab');
+        if (!['heroes', 'skins', 'banner'].includes(tab)) return;
         this.click();
-        this.activeShopTab = btn.getAttribute('data-shop-tab') === 'skins' ? 'skins' : 'heroes';
+        this.activeShopTab = tab;
         this.renderShopItems();
       });
     }
@@ -212,7 +213,10 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     this.hideAll();
     this._shopReturnTarget = keepReturn;
     this._bindShopTabs();
-    if (focusCharId && (String(focusCharId).startsWith('skin_') || ['namcheo', 'thantrung', 'chodoinon', 'hoxam', 'skins'].includes(focusCharId))) {
+    const bannerSkins = window.SkinRegistry?.getBannerSkins?.() || [];
+    if (focusCharId === 'banner' || (focusCharId && bannerSkins.some(skin => skin.shopKey === focusCharId || skin.id === focusCharId))) {
+      this.activeShopTab = 'banner';
+    } else if (focusCharId && (String(focusCharId).startsWith('skin_') || ['namcheo', 'chodoinon', 'skins'].includes(focusCharId))) {
       this.activeShopTab = 'skins';
     } else if (focusCharId === 'heroes' || focusCharId) {
       this.activeShopTab = 'heroes';
@@ -228,21 +232,31 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     modal.classList.remove('hidden');
   }
 
-  renderShopItems(focusCharId = null) {
+  renderShopItems(focusCharId = null, bannerResult = null) {
     const grid = this.shopItemsGrid || document.getElementById('shop-items-grid');
     if (!grid) return;
     this._bindShopTabs();
-    const tab = this.activeShopTab === 'skins' ? 'skins' : 'heroes';
-    const tabHeroes = document.getElementById('btn-shop-tab-heroes');
-    const tabSkins = document.getElementById('btn-shop-tab-skins');
-    if (tabHeroes) tabHeroes.classList.toggle('active', tab === 'heroes');
-    if (tabSkins) tabSkins.classList.toggle('active', tab === 'skins');
+    const tab = this.activeShopTab || 'heroes';
+    for (const id of ['heroes', 'skins', 'banner']) {
+      const button = document.getElementById('btn-shop-tab-' + id);
+      if (button) {
+        button.classList.toggle('active', tab === id);
+        button.setAttribute('aria-selected', String(tab === id));
+      }
+    }
+    grid.classList.toggle('skin-banner-view', tab === 'banner');
+    grid.setAttribute('aria-labelledby', `btn-shop-tab-${tab}`);
     grid.innerHTML = '';
 
     this.updateCurrencyUI();
     const sm = window.saveManager;
     const curGold = (sm && typeof sm.getGold === 'function') ? sm.getGold() : ((sm && sm.data && sm.data.gold) || 0);
     const curDiamonds = (sm && typeof sm.getDiamonds === 'function') ? sm.getDiamonds() : ((sm && sm.data && sm.data.diamonds) || 0);
+
+    if (tab === 'banner') {
+      this.renderSkinBanner(grid, sm, curDiamonds, bannerResult);
+      return;
+    }
 
     if (tab === 'heroes') {
       const shopCharIds = ['vananh', 'tiendang', 'thienkhanh'];
@@ -359,7 +373,7 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       return;
     }
 
-    // Khu Bán Trang Phục (Skin): Đọc động từ SkinRegistry & giao dịch bằng KIM CƯƠNG (💎)
+    // Khu Bán Trang Phục (Skin): Đọc động từ SkinRegistry & hỗ trợ cả Vàng (🪙) / Kim Cương (💎)
     const shopSkins = (window.SkinRegistry && typeof window.SkinRegistry.getShopSkins === 'function')
       ? window.SkinRegistry.getShopSkins()
       : [];
@@ -368,10 +382,13 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       const skinId = sk.id;
       const skinKey = sk.shopKey || `skin_${charId}_${skinId}`;
       const skinPrice = Number(sk.shopPrice || 150);
+      const isGoldSkin = sk.shopCurrency === 'gold';
+      const coinIcon = isGoldSkin ? '🪙' : '💎';
+      const coinUnit = isGoldSkin ? 'VÀNG' : 'KIM CƯƠNG';
       const skinOwned = !!(sm && typeof sm.isSkinUnlocked === 'function' && sm.isSkinUnlocked(charId, skinId));
       const heroUnlocked = this.isUnlocked(charId);
       const isEquipped = !!(sm && typeof sm.isSkinEquipped === 'function' && sm.isSkinEquipped(charId, skinId));
-      const canAfford = curDiamonds >= skinPrice;
+      const canAfford = isGoldSkin ? (curGold >= skinPrice) : (curDiamonds >= skinPrice);
       const isFocusedSkin = focusCharId === skinKey || focusCharId === skinId;
 
       const sCard = document.createElement('div');
@@ -404,9 +421,9 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
                 ${isEquipped ? `✔ ĐANG MẶC ${(sk.shortName || sk.name).toUpperCase()}` : (heroUnlocked ? '🌊 MẶC NGAY TRANG PHỤC' : `✔ ĐÃ SỞ HỮU (CHỜ MỞ ${(sk.heroName || charId).toUpperCase()})`)}
               </button>
             ` : `
-              <button type="button" class="btn btn-primary sh-btn-buy-skin buy-diamond ${canAfford ? '' : 'insufficient'}">
-                <span class="buy-icon">💎</span>
-                <span class="buy-text">MUA TRANG PHỤC: ${skinPrice.toLocaleString()} KIM CƯƠNG</span>
+              <button type="button" class="btn btn-primary sh-btn-buy-skin ${isGoldSkin ? 'buy-gold' : 'buy-diamond'} ${canAfford ? '' : 'insufficient'}">
+                <span class="buy-icon">${coinIcon}</span>
+                <span class="buy-text">MUA TRANG PHỤC: ${skinPrice.toLocaleString()} ${coinUnit}</span>
               </button>
             `}
           </div>
@@ -457,10 +474,121 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     });
   }
 
+  renderSkinBanner(grid, save, diamonds, result) {
+    const skins = window.SkinRegistry?.getBannerSkins?.() || [];
+    const entries = skins.map(skin => ({
+      skin,
+      owned: !!save?.isSkinUnlocked(skin.charId, skin.id),
+      hero: window.CHARACTERS?.[skin.charId]?.name || skin.charId
+    }));
+    const remaining = entries.filter(entry => !entry.owned).length;
+    const price = window.SaveManager.SKIN_BANNER_COST;
+    const pity = window.SaveManager.SKIN_BANNER_PITY;
+    const earlyChance = window.SaveManager.SKIN_BANNER_EARLY_SKIN_CHANCE ?? 1;
+    const rolls = save?.data?.skinBannerRolls || 0;
+    const tickets = typeof save?.getBannerTickets === 'function' ? save.getBannerTickets() : (save?.data?.bannerTickets || 0);
+    const awarded = result?.skin;
+    const x10Price = price * 10;
+    const status = result?.isMulti
+      ? (`Quay x${result.count}: ` + [
+          result.skinsWon?.length ? `✨ ${result.skinsWon.map(s => s.bannerName || s.name).join(', ')}` : null,
+          result.totalGold > 0 ? `+${result.totalGold.toLocaleString()} Vàng` : null,
+          result.totalDiamonds > 0 ? `+${result.totalDiamonds.toLocaleString()} Kim Cương` : null,
+          result.refundedTickets > 0 ? `Hoàn ${result.refundedTickets} 🎫` : null,
+          result.refundedDiamonds > 0 ? `Hoàn ${result.refundedDiamonds} 💎` : null
+        ].filter(Boolean).join(' • '))
+      : (awarded ? `Đã nhận ${awarded.bannerName}${result.earlyDrop ? ' (Nổ hũ sớm 1%!)' : ''}.` :
+        result?.reward || (!remaining ? 'Đã sưu tập đủ bốn trang phục.' : (tickets < 1 && diamonds < price) ? `Còn thiếu ${price - diamonds} Kim Cương (hoặc 1 Vé Quay 🎫).` : ''));
+    const history = Array.isArray(save?.data?.skinBannerHistory) ? save.data.skinBannerHistory : [];
+    const historyHtml = history.length
+      ? history.slice(0, 50).map((h, i) => {
+          const t = h.time ? new Date(h.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+          const rCls = String(h.rarity || 'COMMON').toLowerCase();
+          return `<li class="sbh-row rarity-${rCls}"><span class="sbh-num">#${history.length - i}</span><span class="sbh-pity">Pity ${h.pityNum || '?'}/${pity}</span><strong class="sbh-reward">${h.reward}${h.earlyDrop ? ' (1%!)' : ''}</strong><span class="sbh-time">${t}</span></li>`;
+        }).join('')
+      : '<li class="sbh-empty">Chưa có lượt quay nào trong lịch sử.</li>';
+    grid.innerHTML = `
+      <section class="skin-banner-panel" aria-labelledby="skin-banner-title">
+        <div class="skin-banner-hero">
+          <header class="skin-banner-header">
+            <h3 id="skin-banner-title">Ma Quỷ Dân Gian Ký</h3>
+            <p>Tỉ lệ ${earlyChance}% rơi trực tiếp ở mỗi lượt; lượt thứ ${pity} chắc chắn nhận một skin chưa sở hữu, sau đó bộ đếm về 0. Quay x10 đảm bảo ≥1 ô Hiếm/Kim Cương.</p>
+            <div class="skin-banner-controls">
+              <span class="skin-banner-progress">${rolls}/${pity} lượt · ${entries.length - remaining}/${entries.length} skin · 🎫 <strong>${tickets}</strong> Vé Quay</span>
+              <button id="btn-roll-skin-banner" type="button" class="skin-banner-roll" ${remaining && (tickets >= 1 || diamonds >= price) ? '' : 'disabled'}>
+                Quay 1 lượt <span>${tickets >= 1 ? '1 🎫' : `${price} 💎`}</span>
+              </button>
+              <button id="btn-roll-skin-banner-x10" type="button" class="skin-banner-roll skin-banner-roll-x10" ${remaining && (tickets >= 10 || diamonds >= x10Price) ? '' : 'disabled'}>
+                Quay x10 <span>${tickets >= 10 ? '10 🎫' : `${x10Price} 💎`}</span>
+              </button>
+            </div>
+            <p class="skin-banner-result${awarded ? ' success' : ''}" role="status" tabindex="-1">${status}</p>
+          </header>
+          <img class="folklore-event-poster" src="assets/images/cards/event_ma_quy_dan_gian_ky.png" alt="Ma Quỷ Dân Gian Ký">
+        </div>
+        <div class="skin-banner-meta-details">
+          <details class="skin-banner-odds"><summary>Tỉ lệ lượt 1–${pity - 1} (Có ${earlyChance}% ra Skin)</summary>
+            <ul>${window.SaveManager.SKIN_BANNER_REWARDS.map(reward => `<li>${reward.label} · ${reward.chance}%</li>`).join('')}</ul>
+          </details>
+          <details id="skin-banner-history" class="skin-banner-history"><summary>📜 Lịch sử quay (${history.length}/50 lượt gần nhất)</summary>
+            <ul class="sbh-list">${historyHtml}</ul>
+          </details>
+        </div>
+        <div class="skin-banner-roster">
+          ${entries.map(({ skin, hero, owned }) => `
+            <article class="skin-banner-card${awarded?.shopKey === skin.shopKey ? ' just-awarded' : ''}">
+              <img src="${skin.image}" alt="" draggable="false">
+              <div class="skin-banner-card-caption">
+                <strong>${skin.bannerName}</strong>
+                <span>${hero}</span>
+                <small>${owned ? 'Đã sở hữu' : `Tỉ lệ ${earlyChance}% · Bảo hiểm ${pity}`}</small>
+              </div>
+            </article>`).join('')}
+        </div>
+      </section>`;
+    const button = grid.querySelector('#btn-roll-skin-banner');
+    if (button && save) button.addEventListener('click', async () => {
+      if (button.disabled || this._bannerRollActive) return;
+      button.disabled = true;
+      this._bannerRollActive = true;
+      this.click();
+      let outcome;
+      try {
+        outcome = save.rollSkinBanner();
+        this.updateCurrencyUI();
+        if (outcome.ok) await window.BannerRoll?.play(outcome);
+      } finally {
+        this._bannerRollActive = false;
+        this.renderShopItems('banner', outcome);
+        if (this.activeShopTab === 'banner' && !this.shopModal?.classList.contains('hidden')) {
+          grid.querySelector('.skin-banner-result:not(:empty), #btn-roll-skin-banner:enabled')?.focus({ preventScroll: true });
+        }
+      }
+    });
+    const btnX10 = grid.querySelector('#btn-roll-skin-banner-x10');
+    if (btnX10 && save && typeof save.rollSkinBannerMulti === 'function') btnX10.addEventListener('click', async () => {
+      if (btnX10.disabled || this._bannerRollActive) return;
+      btnX10.disabled = true;
+      this._bannerRollActive = true;
+      this.click();
+      let outcome;
+      try {
+        outcome = save.rollSkinBannerMulti(10);
+        this.updateCurrencyUI();
+        if (outcome.ok) await window.BannerRoll?.playMulti?.(outcome);
+      } finally {
+        this._bannerRollActive = false;
+        this.renderShopItems('banner', outcome);
+        if (this.activeShopTab === 'banner' && !this.shopModal?.classList.contains('hidden')) {
+          grid.querySelector('.skin-banner-result:not(:empty), #btn-roll-skin-banner-x10:enabled')?.focus({ preventScroll: true });
+        }
+      }
+    });
+  }
+
   purchaseShopSkin(skinKey, charId, skinId, currency, price) {
     if (!window.saveManager || typeof window.saveManager.buyShopSkin !== 'function') return false;
-    // Skin luôn auto giao dịch bằng Kim Cương (💎)
-    const enforcedCurrency = 'diamond';
+    const enforcedCurrency = currency === 'gold' ? 'gold' : 'diamond';
     const res = window.saveManager.buyShopSkin(skinKey, charId, skinId, enforcedCurrency, price);
     if (!res || !res.ok) {
       if (res && res.reason === 'already_unlocked') {
@@ -468,7 +596,10 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
         this.renderShopItems(skinKey);
         return true;
       }
-      if (res && res.reason === 'insufficient_diamonds') {
+      if (res && res.reason === 'insufficient_gold') {
+        const cur = window.saveManager.getGold();
+        this.showToast(`🪙 Chưa đủ Vàng! Cần ${price.toLocaleString()} 🪙 (Hiện có: ${cur.toLocaleString()} 🪙)`);
+      } else if (res && res.reason === 'insufficient_diamonds') {
         const cur = window.saveManager.getDiamonds();
         this.showToast(`💎 Chưa đủ Kim Cương! Cần ${price.toLocaleString()} 💎 (Hiện có: ${cur.toLocaleString()} 💎)`);
       } else {
@@ -486,7 +617,9 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     this.updateMenuPlayerBar();
     this.renderShopItems(skinKey);
     this.refreshCharSelect();
-    this.showToast('🎉 ĐÃ MUA & TRANG BỊ THÀNH CÔNG: ÔNG NĂM CHÈO (ĐÌNH BÍCH LÂM) 🌊!');
+    const skObj = window.SkinRegistry?.getSkin?.(charId, skinId);
+    const skTitle = (skObj && (skObj.name || skObj.shortName)) || skinId;
+    this.showToast(`🎉 ĐÃ MUA & TRANG BỊ THÀNH CÔNG: ${skTitle.toUpperCase()}!`);
     return true;
   }
 
@@ -593,7 +726,15 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     head.querySelector('.dossier-name').textContent = `${c.name} — ${c.title}`;
     head.querySelector('.dossier-role').textContent = c.role || '';
     const fac = (window.FACTIONS || {})[c.faction];
-    head.querySelector('.dossier-faction-line').textContent = fac ? `PHE: ${fac.name} — ${fac.arena}` : '';
+    const clanInfo = (window.ClanSystem && typeof window.ClanSystem.getCharacterClan === 'function')
+      ? window.ClanSystem.getCharacterClan(c.id)
+      : null;
+    if (clanInfo) {
+      head.querySelector('.dossier-faction-line').textContent = `${clanInfo.badge} • ${clanInfo.clanName} — ${clanInfo.rank}`;
+      head.querySelector('.dossier-faction-line').style.color = clanInfo.color;
+    } else {
+      head.querySelector('.dossier-faction-line').textContent = fac ? `PHE: ${fac.name} — ${fac.arena}` : '';
+    }
     head.querySelector('.dossier-status').textContent = c.playable
       ? (this.isUnlocked(c.id) ? 'TRẠNG THÁI: CHƠI ĐƯỢC (đã mở)' : 'TRẠNG THÁI: CHƠI ĐƯỢC — ' + this.lockText(c))
       : 'TRẠNG THÁI: ' + (c.unlock && c.unlock.text ? c.unlock.text : 'KHÔNG CHƠI ĐƯỢC');
@@ -610,6 +751,7 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       'TUYỆT KỸ': '🔥',
       'CƠ CHẾ CHƠI ĐƯỢC': '🛡️',
       'QUAN HỆ': '👥',
+      'DUYÊN GIA TỘC & CHI VIỆN': '🤝',
       'SỰ KIỆN CỐT TRUYỆN': '📖',
       'ĐIỀU KIỆN MỞ KHÓA': '🔓'
     };
@@ -644,6 +786,16 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
     if (c.ultimate) section('TUYỆT KỸ', `${c.ultimate.name} — ${c.ultimate.desc}`);
     if (c.combat && c.combat.mechanic) section('CƠ CHẾ CHƠI ĐƯỢC', c.combat.mechanic);
     if (c.relations && c.relations.length) section('QUAN HỆ', c.relations.map((r) => ({ name: r.who, desc: r.rel })));
+    if (window.ClanSystem && c.playable) {
+      const synList = window.ClanSystem.getRecommendedAllies(c.id, 6);
+      if (synList.length) {
+        const allyMap = { bichlam: 'Đình Bích Lâm', hoanganh: 'Phó Đặng Hoàng Anh', dunghai: 'Phó Dung Hải', dinhan: 'Triệu Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Ngô Giang Mạnh', danempho: 'Đàn Em Họ Phó' };
+        section('DUYÊN GIA TỘC & CHI VIỆN', synList.map((s) => ({
+          name: `${allyMap[s.allyId] || s.allyId} (${s.name})`,
+          desc: s.effects
+        })));
+      }
+    }
     if (c.events && c.events.length) section('SỰ KIỆN CỐT TRUYỆN', c.events);
     section('ĐIỀU KIỆN MỞ KHÓA', this.lockText(c));
   }
@@ -801,7 +953,6 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
         }
         if (skinId && skinId !== 'default' && skinId !== 'vovinam' && window.saveManager && typeof window.saveManager.isSkinUnlocked === 'function' && !window.saveManager.isSkinUnlocked(charId, skinId)) {
           this.click();
-          this.showToast('🛒 Vui lòng mua trang phục này tại Cửa Hàng Gia Tộc!');
           if (typeof this.showShop === 'function') {
             this.showShop(`skin_${charId}_${skinId}`);
           }
@@ -926,12 +1077,13 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
       const unlocked = typeof this.isUnlocked === 'function' ? this.isUnlocked(slot.id) : true;
       cardsBox.innerHTML = skins.map((sk) => {
         const isEq = sk.id === equippedId;
-        const isSkinOwned = !sk.shopSkin || (window.saveManager && typeof window.saveManager.isSkinUnlocked === 'function' && window.saveManager.isSkinUnlocked(slot.id, sk.id));
+        const isSkinOwned = !(sk.shopSkin || sk.bannerOrder || sk.raidSkin) || window.saveManager?.isSkinUnlocked?.(slot.id, sk.id);
         const fxChips = (sk.fx || []).map((t) => `<span class="kho-fx-tag">${t}</span>`).join('');
+        const kCoin = sk.shopCurrency === 'gold' ? '🪙 VÀNG' : '💎 KIM CƯƠNG';
         const btnText = !unlocked && slot.id !== 'nghi'
           ? '🔒 CHƯA MỞ KHÓA'
           : (!isSkinOwned
-            ? `💎 MUA TẠI SHOP (${Number(sk.shopPrice || 150).toLocaleString()} KIM CƯƠNG)`
+            ? (sk.bannerOrder ? 'XEM SỰ KIỆN' : (sk.raidSkin ? `🐉 ĐỔI Ở RAID (${sk.raidCost || 6} ${sk.raidMatIcon || '🎏'})` : `${sk.shopCurrency === 'gold' ? '🪙' : '💎'} MUA TẠI SHOP (${Number(sk.shopPrice || 150).toLocaleString()} ${kCoin})`))
             : (isEq ? 'ĐANG TRANG BỊ' : 'MẶC VÕ PHỤC NÀY'));
         const rarityCls = `rarity-${sk.rarity || sk.badgeClass || 'default'}`;
         return `

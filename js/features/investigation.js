@@ -13,13 +13,13 @@ const INVESTIGATION_DOCUMENTS = {
     timeFound: 'Đêm Hắc Lang — Màn 1 (Phòng mật cửa ngõ)',
     stageOrigin: 1,
     pickupX: 950,
-    shortDesc: 'Ảnh chụp 10 năm trước tại Lục Gia Chủy. Nhân vật ngồi cạnh Mộc Đăng bị cào rách mặt cố ý.',
+    shortDesc: 'Ảnh chụp 10 năm trước tại Lục Gia Chủy. Nhân vật ngồi cạnh Đàn Em Họ Phó bị cào rách mặt cố ý.',
     content: `[TÀI LIỆU HÌNH ẢNH: PH-ARCHIVE-091]
 Thời gian ghi nhận: 10 năm trước.
 Địa điểm: Đại sảnh Lục Gia Chủy, Thượng Hải.
 
 Bức ảnh chụp gia tộc họ Phó trong ngày ký hiệp ước liên minh công nghệ. 
-Phó Mộc Đăng đứng ở hàng thứ hai với cặp kính gọng kim loại và nụ cười kín đáo.
+Đàn Em Họ Phó đứng ở hàng thứ hai với cặp kính gọng kim loại và nụ cười kín đáo.
 Ngồi ở vị trí trung tâm — ghế của người thừa kế chính thức — là một thanh niên trẻ tuổi. Khuôn mặt người này đã bị một vật sắc nhọn rạch nát nhiều lần đến mức không thể nhận dạng.
 Góc phải bức ảnh có vết cắt kéo thẳng, một người đứng cạnh đã bị cắt rời hoàn toàn khỏi khung hình.
 
@@ -27,11 +27,11 @@ Phía sau bức ảnh có dòng chữ viết tay mờ nhạt bằng bút máy:
 "Người đã chết thì không cần danh phận. Kẻ sống tiếp mới là kẻ viết sử."`,
     decodedContent: `[KẾT QUẢ GIẢI MÃ KỸ THUẬT SỐ]
 Khôi phục quang học cho thấy bóng hình bị cắt khỏi góc phải mang huy hiệu hoa văn Sơn Cước của Thập Vạn Đại Sơn — chính là Phó Đặng Hoàng Anh thời trẻ.
-Vết rạch mặt trên người ngồi ghế trung tâm được thực hiện bằng dao phẫu thuật chuyên dụng, khớp với loại dụng cụ trong phòng thí nghiệm của Mộc Đăng.
+Vết rạch mặt trên người ngồi ghế trung tâm được thực hiện bằng dao phẫu thuật chuyên dụng, khớp với loại dụng cụ trong phòng thí nghiệm của Đàn Em Họ Phó.
 Người bị xoá mặt mang nhẫn ngọc huyết chữ "Nghiệp" — cựu gia chủ đời thứ 3: Phó Khắc Nghiệp!`,
     unresolvedQuestion: 'Vì sao một người thừa kế chính thức lại bị cào mặt và hoàn toàn biến mất khỏi gia phả chính thống?',
     connections: [
-      { target: 'mocdang', relation: 'Người sở hữu phòng lab có loại dao tạo ra vết rạch' },
+      { target: 'danempho', relation: 'Người sở hữu phòng lab có loại dao tạo ra vết rạch' },
       { target: 'hoanganh', relation: 'Bóng người bị cắt góc ảnh mang phù hiệu sơn cước' },
       { target: 'DOC_EXPULSION_ORDER', relation: 'Cùng niên đại với giai đoạn chuyển giao quyền lực bất thường' }
     ],
@@ -57,7 +57,7 @@ QUYẾT NGHỊ:
 3. Nghiêm cấm mọi thành viên trong gia tộc liên lạc hoặc viện trợ.
 
 Ký tên & đóng dấu:
-(Dấu mộc đỏ: TRƯỞNG TỘC PHÓ MỘC ĐĂNG)
+(Dấu mộc đỏ: ĐẶC PHÁI VIÊN ĐÀN EM HỌ PHÓ)
 Ngày ban hành: 14 tháng 08 năm 2017`,
     decodedContent: `[PHÂN TÍCH PHÁP Y VĂN BẢN]
 Dưới ánh sáng cực tím:
@@ -68,7 +68,7 @@ Dung Hải bị biến thành con dê tế thần để che giấu kẻ thực s
     unresolvedQuestion: 'Nếu lệnh khai trừ được lập sẵn trước khi kho dữ liệu bị cắp, ai là kẻ đã dàn dựng cái bẫy này?',
     connections: [
       { target: 'dunghai', relation: 'Nạn nhân bị vu cáo và tước quyền lợi' },
-      { target: 'mocdang', relation: 'Người ký và đóng dấu quyết định sửa ngày' },
+      { target: 'danempho', relation: 'Người ký và đóng dấu quyết định sửa ngày' },
       { target: 'DOC_LETTER_TORN', relation: 'Nội dung thư mật xác nhận có sự dàn xếp trước' }
     ],
     answersQuestion: 2 // Câu hỏi 2: Vì sao Dung Hải bị khai trừ?
@@ -90,13 +90,13 @@ Lưu đày hắn 7 năm là ân huệ lớn nhất tôi có thể dành cho hắ
 Gửi cho ông bản sao đầu tiên của mã truy cập. Hãy giữ lời hứa: người mang họ Ngô không được phép chạm vào hạch tâm..."
 (Phần chữ ký phía dưới bị xé rách cố tình)`,
     decodedContent: `[ĐỐI CHIẾU CHỮ VIẾT TAY & DẤU VẾT]
-Nét chữ hoa nghiêng 15 độ trùng khớp hoàn toàn với mẫu bút tích của Phó Mộc Đăng.
+Nét chữ hoa nghiêng 15 độ trùng khớp hoàn toàn với mẫu bút tích của Đàn Em Họ Phó.
 Người nhận bức thư: Dấu niêm phong sáp đỏ có hình chim ưng bóng đêm — biểu tượng của Hứa Vũ Đại!
-Hứa Vũ Đại và Mộc Đăng đã bắt tay từ 7 năm trước để hất cẳng Dung Hải và cô lập Hoàng Anh trên núi.`,
+Hứa Vũ Đại và Đàn Em Họ Phó đã bắt tay từ 7 năm trước để hất cẳng Dung Hải và cô lập Hoàng Anh trên núi.`,
     unresolvedQuestion: 'Hứa Vũ Đại đã nhận được mã truy cập hạch tâm, vậy tại sao Long Vương lại bắt cóc ông ta?',
     connections: [
       { target: 'huavudai', relation: 'Người nhận bức thư bị xé và giữ mã truy cập' },
-      { target: 'mocdang', relation: 'Người trực tiếp viết thư thỏa thuận ngầm' },
+      { target: 'danempho', relation: 'Người trực tiếp viết thư thỏa thuận ngầm' },
       { target: 'dunghai', relation: 'Mục tiêu bị loại bỏ khỏi thỏa thuận khai thác' }
     ],
     answersQuestion: 2
@@ -113,7 +113,7 @@ Hứa Vũ Đại và Mộc Đăng đã bắt tay từ 7 năm trước để hấ
     shortDesc: 'Lời khai mâu thuẫn sâu sắc giữa cận vệ họ Triệu và nhân chứng đêm xảy ra huyết án.',
     content: `[BIÊN BẢN LỜI KHAI NỘI BỘ — HỒ SƠ 88]
 Lời khai Nhân chứng A (Vệ sĩ Triệu gia):
-"Đêm đó trên Đoạn Nghĩa Đài, người rút vũ khí đầu tiên không phải người họ Ngô. Tôi thấy ánh đèn flash của thiết bị ghi âm từ phía Phó Mộc Đăng..."
+"Đêm đó trên Đoạn Nghĩa Đài, người rút vũ khí đầu tiên không phải người họ Ngô. Tôi thấy ánh đèn flash của thiết bị ghi âm từ phía Đàn Em Họ Phó..."
 
 Lời khai Nhân chứng B (Đình Bích Lâm ghi nhận):
 "Dung Hải đã chạy đến can ngăn, nhưng khi hắn đến thì mọi sự đã rồi. Người chết nằm dưới chân đài, còn hồ sơ khảo sát đã biến mất cùng người của Hứa Vũ Đại."
@@ -121,7 +121,7 @@ Lời khai Nhân chứng B (Đình Bích Lâm ghi nhận):
 Ghi chú bên lề: "Hai lời khai này bị xóa khỏi báo cáo chính thức nộp cho cảnh sát kinh tế."`,
     decodedContent: `[PHÂN TÍCH LIÊN KẾT MANH MỐI]
 Đoạn Nghĩa Đài Tô Châu 7 năm trước không phải là cuộc quyết chiến ngẫu nhiên, mà là một vụ bẫy có chủ đích.
-Mộc Đăng đã kích động mối thù giữa Ngô Giang Mạnh và các phe, nhân lúc hỗn loạn để Hứa Vũ Đại cướp tài liệu, sau đó đổ hết tội danh lên đầu Phó Dung Hải.`,
+Đàn Em Họ Phó đã kích động mối thù giữa Ngô Giang Mạnh và các phe, nhân lúc hỗn loạn để Hứa Vũ Đại cướp tài liệu, sau đó đổ hết tội danh lên đầu Phó Dung Hải.`,
     unresolvedQuestion: 'Ai là người thực sự đã chết dưới chân Đoạn Nghĩa Đài đêm hôm đó?',
     connections: [
       { target: 'bichlam', relation: 'Người thu thập và bảo quản bản sao biên bản' },
@@ -131,27 +131,27 @@ Mộc Đăng đã kích động mối thù giữa Ngô Giang Mạnh và các phe
     answersQuestion: 1
   },
 
-  DOC_AUDIO_MOCDANG: {
-    id: 'DOC_AUDIO_MOCDANG',
+  DOC_AUDIO_DANEMPHO: {
+    id: 'DOC_AUDIO_DANEMPHO',
     type: 'audio',
-    typeName: 'Ghi Âm Phó Mộc Đăng',
+    typeName: 'Ghi Âm Đàn Em Họ Phó',
     title: 'ĐOẠN GHI ÂM TẦNG SỐ RIÊNG',
     timeFound: 'Hành Lang Máy Chủ Lục Gia Chủy — Màn 11 (Bộ đàm giấu trong tủ điện)',
     stageOrigin: 11,
     pickupX: 1850,
-    shortDesc: 'Đoạn băng ban đầu là chỉ dẫn đường đi, phần sau ghi lại cuộc trò chuyện giấu kín của Mộc Đăng.',
+    shortDesc: 'Đoạn băng ban đầu là chỉ dẫn đường đi, phần sau ghi lại cuộc trò chuyện giấu kín của Đàn Em Họ Phó.',
     content: `[BĂNG GHI ÂM MẬT: BĂNG TẦN 142.8 MHz]
-(Giọng Mộc Đăng hướng dẫn Nghị đột nhập trạm sát thủ):
+(Giọng Đàn Em Họ Phó hướng dẫn Nghị đột nhập trạm sát thủ):
 "Nghị, trạm này có ba cửa ngầm. Hãy tiến vào cửa hướng Bắc. Dung Hải đang ở đó. Hắn rất nguy hiểm, đừng để hắn nói chuyện làm phân tâm..."
 
-(Nhiễu sóng... Khoảng lặng 12 giây... Đoạn ghi âm tự động ghi đè cuộc gọi riêng của Mộc Đăng):
+(Nhiễu sóng... Khoảng lặng 12 giây... Đoạn ghi âm tự động ghi đè cuộc gọi riêng của Đàn Em Họ Phó):
 "Alo? Hắn đã vào trong chưa? Tốt. Để Nghị và Dung Hải triệt hạ lẫn nhau. Dù ai sống sót, kẻ đó cũng sẽ mang vết thương nặng. Lúc đó đội thanh trừng của tôi sẽ vào thu hồi tài liệu gốc. Không để một trang nào lọt ra Thập Vạn Đại Sơn."`,
     decodedContent: `[GIẢI MÃ PHỔ ÂM THANH]
-Mộc Đăng không bao giờ muốn Nghị hay Dung Hải sống sót với toàn bộ sự thật.
-Chiến dịch "giải cứu" và "truy tìm phản trắc" chỉ là nước cờ Mộc Đăng mượn tay Vovinam của Nghị để tiêu diệt các nhân chứng cuối cùng của vụ án năm xưa.`,
-    unresolvedQuestion: 'Mộc Đăng hành động vì quyền lực cá nhân, hay có một áp lực khủng khiếp nào đang đe dọa gia tộc họ Phó?',
+Đàn Em Họ Phó không bao giờ muốn Nghị hay Dung Hải sống sót với toàn bộ sự thật.
+Chiến dịch "giải cứu" và "truy tìm phản trắc" chỉ là nước cờ Đàn Em Họ Phó mượn tay Vovinam của Nghị để tiêu diệt các nhân chứng cuối cùng của vụ án năm xưa.`,
+    unresolvedQuestion: 'Đàn Em Họ Phó hành động vì quyền lực cá nhân, hay có một áp lực khủng khiếp nào đang đe dọa gia tộc họ Phó?',
     connections: [
-      { target: 'mocdang', relation: 'Chủ nhân đoạn ghi âm thao túng thông tin' },
+      { target: 'danempho', relation: 'Chủ nhân đoạn ghi âm thao túng thông tin' },
       { target: 'dunghai', relation: 'Mục tiêu bị đưa vào bẫy triệt hạ song phương' },
       { target: 'nghi', relation: 'Công cụ bị lợi dụng trong kế hoạch mượn đao giết người' }
     ],
@@ -175,8 +175,8 @@ Ta giao quyền trấn thủ đỉnh núi và chìa khóa phong ấn cho Phó Đ
 Chỉ khi nào ba chi họ Phó hòa giải trong sự thật, cánh cửa này mới được mở."`,
     decodedContent: `[ĐỐI CHIẾU DI CHÚC & ẤN TÍN]
 Chữ ký của Phó Khắc Nghiệp — người anh cả bị xoá mặt trong ảnh cũ!
-Hoàng Anh không cố chấp giữ núi vì tiền. Anh đang thi hành di nguyện cuối cùng của người đã khuất để ngăn Mộc Đăng bán hạch tâm cho các tập đoàn quân sự xuyên lục địa.`,
-    unresolvedQuestion: 'Khi ba sự thật từ Mộc Đăng, Dung Hải và Hoàng Anh đối đầu, ai mới là người xứng đáng quyết định tương lai hạch tâm?',
+Hoàng Anh không cố chấp giữ núi vì tiền. Anh đang thi hành di nguyện cuối cùng của người đã khuất để ngăn Đàn Em Họ Phó bán hạch tâm cho các tập đoàn quân sự xuyên lục địa.`,
+    unresolvedQuestion: 'Khi ba sự thật từ Đàn Em Họ Phó, Dung Hải và Hoàng Anh đối đầu, ai mới là người xứng đáng quyết định tương lai hạch tâm?',
     connections: [
       { target: 'hoanganh', relation: 'Người nắm giữ chìa khóa phong ấn di chúc' },
       { target: 'DOC_PHOTO_FAMILY', relation: 'Người ký di chúc chính là người bị cào mặt trong ảnh' },
@@ -197,16 +197,41 @@ Hoàng Anh không cố chấp giữ núi vì tiền. Anh đang thi hành di nguy
     content: `[VẬT CHỨNG: BẢN THẢO THIẾT KẾ VI MẠCH XÍCH HUYẾT]
 Bản thảo có chữ ký xác nhận bản quyền của cố Tộc Trưởng Phó Khắc Nghiệp và Ngô Giang Mạnh (thời còn liên minh).
 Phía dưới có biên lai thanh toán: Triệu Vinh Tâm đã chuyển 50 triệu USD vào một tài khoản nặc danh tại Thụy Sĩ để mua thông tin định vị núi Thập Vạn Đại Sơn.
-Chủ tài khoản thụ hưởng mang mật danh: "KIẾN TRÚC SƯ THẦN SỐ" — mã định danh cá nhân của Phó Mộc Đăng!`,
+Chủ tài khoản thụ hưởng mang mật danh: "KIẾN TRÚC SƯ THẦN SỐ" — mã định danh cá nhân của Đàn Em Họ Phó!`,
     decodedContent: `[BẰNG CHỨNG TỐI HẬU]
-Mộc Đăng không phải bán hạch tâm vì tham tiền. 
+Đàn Em Họ Phó không phải bán hạch tâm vì tham tiền. 
 Số tiền 50 triệu USD được dùng để cứu tập đoàn họ Phó thoát khỏi đợt khủng hoảng thanh khoản 7 năm trước. 
-Mộc Đăng đã bán một phần bí mật của người anh đã khuất để đổi lấy sự sống còn cho cả gia tộc — một tội ác sinh ra từ sự tuyệt vọng và trách nhiệm tàn nhẫn!`,
+Đàn Em Họ Phó đã bán một phần bí mật của người đã khuất để đổi lấy sự sống còn cho cả gia tộc — một tội ác sinh ra từ sự tuyệt vọng và trách nhiệm tàn nhẫn!`,
     unresolvedQuestion: 'Sự thật đã phơi bày toàn bộ. Giờ đây Ngô Nhất Nghị sẽ phán xét hay hòa giải?',
     connections: [
       { target: 'vinhtam', relation: 'Kẻ chi tiền mua hạch tâm' },
-      { target: 'mocdang', relation: 'Người thực hiện giao dịch ngầm cứu gia tộc' },
+      { target: 'danempho', relation: 'Người thực hiện giao dịch ngầm cứu gia tộc' },
       { target: 'giangmanh', relation: 'Người từng đồng phát triển vi mạch trước khi bị phản bội' }
+    ],
+    answersQuestion: 3
+  },
+
+  DOC_CAO_THUY_CHI: {
+    id: 'DOC_CAO_THUY_CHI',
+    type: 'letter',
+    typeName: 'Huyết Thư & Di Vật',
+    title: 'HUYẾT THƯ & KHĂN TAY CAO THÚY CHI',
+    timeFound: 'Kho Mật Triệu Gia — Màn 21 (hoặc lưu trữ từ Thập Vạn Đại Sơn)',
+    stageOrigin: 21,
+    pickupX: 1120,
+    shortDesc: 'Chiếc hộp gỗ chứa bức huyết thư viết bằng máu và chiếc khăn tay thêu hoa của bà Cao Thúy Chi — thân mẫu Triệu Vinh Tâm.',
+    content: `[DI VẬT TRIỆU GIA — ĐOẠN TUYỆT THƯ CỦA BÀ CAO THÚY CHI]
+Ba mươi năm trước, không chịu nổi sự tàn bạo bất nhân của chồng và con trai Triệu Vinh Tâm, bà Cao Thúy Chi ôm tài liệu mật trốn chạy lên Thập Vạn Đại Sơn, được Phó Đặng Hoàng Anh cưu mang như mẹ ruột.
+Trước lúc nhắm mắt, bà viết bằng máu:
+"Nghịch tử Triệu Vinh Tâm lòng dạ lang sói, câu kết hắc đạo. Nay ta trao toàn bộ quyền kiểm soát mỏ tài nguyên chiến lược và huyết thư vạch trần tội ác cho Hoàng Anh. Ngày nào Triệu Vinh Tâm chưa quỳ sám hối trước bách tính thì vĩnh viễn không được bén mảng đến mộ phần ta!"`,
+    decodedContent: `[BÍ MẬT ĐOẠN KẾT TRIỆU GIA]
+Bên cạnh bức huyết thư còn có chiếc khăn tay thêu hoa năm xưa bà Thúy Chi từng dùng lau nước mắt cho Vinh Tâm và Đình An thời thơ ấu.
+Mang bản huyết thư đã giải mã này tiến vào Màn 21 (khi Vinh Tâm xuống dưới 35% sinh lực) sẽ khiến Triệu Vinh Tâm sụp đổ nhận ra sai lầm và Triệu Đình An hạ đao quy hàng.`,
+    unresolvedQuestion: 'Liệu trái tim băng giá của Triệu Vinh Tâm còn chút hối hận nào trước di vật cuối cùng của người mẹ đã khuất?',
+    connections: [
+      { target: 'vinhtam', relation: 'Thân mẫu từng cố cứu Vinh Tâm khỏi bóng tối quyền lực' },
+      { target: 'dinhan', relation: 'Nỗi đau khiến Nhị Gia Triệu gia hạ đao quy hàng' },
+      { target: 'hoanganh', relation: 'Người cưu mang và giữ trọn di nguyện của bà Thúy Chi' }
     ],
     answersQuestion: 3
   }
@@ -233,11 +258,11 @@ class InvestigationManager {
     if (!Array.isArray(d.evidenceDestroyed)) d.evidenceDestroyed = [];
     if (!Array.isArray(d.evidenceDecoded)) d.evidenceDecoded = [];
     if (!d.characterTrust || typeof d.characterTrust !== 'object') {
-      d.characterTrust = { mocdang: 50, dunghai: 30, hoanganh: 40, huavudai: 60, giangmanh: 20 };
+      d.characterTrust = { danempho: 50, dunghai: 30, hoanganh: 40, huavudai: 60, giangmanh: 20 };
     }
     if (!d.storyFlags || typeof d.storyFlags !== 'object') d.storyFlags = {};
     if (!d.allyAvailability || typeof d.allyAvailability !== 'object') {
-      d.allyAvailability = { hoanganh: false, dunghai: false, mocdang: false, bichlam: false };
+      d.allyAvailability = { hoanganh: false, dunghai: false, danempho: false, bichlam: false };
     }
     if (!Array.isArray(d.flashbackChoices)) d.flashbackChoices = [];
   }
@@ -303,7 +328,7 @@ class InvestigationManager {
     const t = sm.data.characterTrust;
     sm.data.allyAvailability.hoanganh = (t.hoanganh >= 65);
     sm.data.allyAvailability.dunghai = (t.dunghai >= 60);
-    sm.data.allyAvailability.mocdang = (t.mocdang >= 70);
+    sm.data.allyAvailability.danempho = (t.danempho >= 70);
     sm.data.allyAvailability.bichlam = sm.isMissionDone('truce_bichlam');
     sm.persist();
   }
@@ -360,13 +385,13 @@ class InvestigationManager {
       this.adjustTrust('nghi', 0, 'Giữ lại trong hồ sơ cá nhân');
     } else if (decision === 'handover' && targetChar) {
       sm.data.evidenceCustody[docId] = targetChar;
-      if (targetChar === 'mocdang') {
-        this.adjustTrust('mocdang', +25, 'Được bạn chia sẻ thông tin');
-        this.adjustTrust('dunghai', -20, 'Nghi ngờ bạn thông đồng với Mộc Đăng');
-        this.decodeEvidence(docId); // Mộc Đăng giải mã ngay
+      if (targetChar === 'danempho') {
+        this.adjustTrust('danempho', +25, 'Được bạn chia sẻ thông tin');
+        this.adjustTrust('dunghai', -20, 'Nghi ngờ bạn thông đồng với Đàn Em Họ Phó');
+        this.decodeEvidence(docId); // Đàn Em Họ Phó giải mã ngay
       } else if (targetChar === 'dunghai') {
         this.adjustTrust('dunghai', +30, 'Bạn lắng nghe góc nhìn bị chôn vùi');
-        this.adjustTrust('mocdang', -20, 'Phát hiện tài liệu rò rỉ cho kẻ lưu đày');
+        this.adjustTrust('danempho', -20, 'Phát hiện tài liệu rò rỉ cho kẻ lưu đày');
       } else if (targetChar === 'hoanganh') {
         this.adjustTrust('hoanganh', +25, 'Tôn trọng di nguyện bảo vệ sơn hà');
         this.adjustTrust('huavudai', -15, 'Mạng lưới mất lợi thế thông tin');
@@ -378,14 +403,14 @@ class InvestigationManager {
       sm.data.evidenceCustody[docId] = 'public';
       this.decodeEvidence(docId);
       this.adjustTrust('giangmanh', +35, 'Minh bạch hoá Đoạn Nghĩa Đài');
-      this.adjustTrust('mocdang', -35, 'Làm sụp đổ thế độc quyền kiểm soát');
+      this.adjustTrust('danempho', -35, 'Làm sụp đổ thế độc quyền kiểm soát');
       this.adjustTrust('hoanganh', +10, 'Sự thật không còn bị trói buộc');
     } else if (decision === 'destroy') {
       sm.data.evidenceCustody[docId] = 'destroyed';
       if (!sm.data.evidenceDestroyed.includes(docId)) {
         sm.data.evidenceDestroyed.push(docId);
       }
-      this.adjustTrust('mocdang', +15, 'Tiêu huỷ mầm mống bất ổn gia tộc');
+      this.adjustTrust('danempho', +15, 'Tiêu huỷ mầm mống bất ổn gia tộc');
       this.adjustTrust('dunghai', -40, 'Mất vĩnh viễn cơ hội minh oan');
       this.adjustTrust('giangmanh', -30, 'Coi bạn là kẻ đồng lõa che giấu');
     }
@@ -393,14 +418,26 @@ class InvestigationManager {
     sm.persist();
   }
 
+  // Kiểm tra điều kiện ẩn Tuyến Triệu Vinh Tâm: đã giải mã Huyết Thư Cao Thúy Chi (hoặc Di chúc Thập Vạn Đại Sơn)
+  hasDecodedBloodLetter(saveMgr = null) {
+    const sm = saveMgr || window.saveManager;
+    if (!sm || !sm.data) return false;
+    this.ensureState(sm);
+    const decoded = sm.data.evidenceDecoded || [];
+    const destroyed = sm.data.evidenceDestroyed || [];
+    const hasLetter = (decoded.includes('DOC_CAO_THUY_CHI') && !destroyed.includes('DOC_CAO_THUY_CHI')) ||
+                      (decoded.includes('DOC_RESOURCE_MAP') && !destroyed.includes('DOC_RESOURCE_MAP'));
+    return !!hasLetter;
+  }
+
   // Kiểm tra điều kiện mở ending bí mật: "Huyết Mạch Khôi Phục"
   canUnlockSecretEnding() {
     const sm = window.saveManager;
     if (!sm) return false;
     this.ensureState(sm);
-    const required = ['DOC_PHOTO_FAMILY', 'DOC_EXPULSION_ORDER', 'DOC_AUDIO_MOCDANG', 'DOC_RESOURCE_MAP', 'DOC_CIPHER_CORE'];
+    const required = ['DOC_PHOTO_FAMILY', 'DOC_EXPULSION_ORDER', 'DOC_AUDIO_DANEMPHO', 'DOC_RESOURCE_MAP', 'DOC_CIPHER_CORE'];
     const hasAll = required.every(id => sm.data.evidenceFound.includes(id) && sm.data.evidenceDecoded.includes(id));
-    const trustBalanced = sm.data.characterTrust.mocdang >= 40 && sm.data.characterTrust.dunghai >= 40 && sm.data.characterTrust.hoanganh >= 50;
+    const trustBalanced = sm.data.characterTrust.danempho >= 40 && sm.data.characterTrust.dunghai >= 40 && sm.data.characterTrust.hoanganh >= 50;
     return hasAll && trustBalanced && !sm.data.evidenceDestroyed.length;
   }
 }

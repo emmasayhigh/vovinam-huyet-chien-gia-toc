@@ -326,11 +326,11 @@ require('../js/ui/training/trainingModes.js');
 require('../js/ui/training/trainingManagerOverlay.js');
 require('../js/ui/training.js');
 
-test('Võ Đường có đầy đủ toàn bộ 10 võ sĩ (mở full kể cả nhân vật Cửa Hàng)', () => {
+test('Võ Đường có đầy đủ võ sĩ, kể cả Triệu Vinh Tâm và nhân vật Cửa Hàng', () => {
   const chars = global.TRAINING_CHARACTERS;
   assert(Array.isArray(chars), 'TRAINING_CHARACTERS phải là một mảng');
-  assert.strictEqual(chars.length, 10, 'Phải có đủ 10 nhân vật trong Võ Đường');
-  const expectedIds = ['nghi', 'dinhan', 'hoanganh', 'bichlam', 'dunghai', 'huavudai', 'giangmanh', 'vananh', 'tiendang', 'thienkhanh'];
+  const expectedIds = ['nghi', 'dinhan', 'hoanganh', 'bichlam', 'dunghai', 'huavudai', 'giangmanh', 'vananh', 'tiendang', 'thienkhanh', 'vinhtam', 'danhthuan', 'daotu'];
+  assert.strictEqual(chars.length, expectedIds.length, 'Phải có đúng số võ sĩ đã khai báo');
   const actualIds = chars.map(c => c.id);
   for (const id of expectedIds) {
     assert(actualIds.includes(id), `Thiếu võ sĩ ${id} trong Võ Đường`);

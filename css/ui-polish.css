@@ -1,0 +1,121 @@
+:is(.cs-lq-tab, .cs-subtab-btn, .shop-tab-btn, .online-subnav-tab, .roster-details-toggle, .roster-details-close):focus-visible {
+  outline: 2px solid #ffe1a3;
+  outline-offset: 2px;
+}
+
+#char-grid .cs-card .cs-card-name,
+#training-char-grid .t-card-banner .cs-card-name {
+  max-width: 100%;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.18;
+  font-size: 9px;
+}
+
+:is(#char-select-modal, #training-mode-modal) :is(.cs-hero-name, .cs-skin-stage-name, .cs-skill-name, .cs-lq-tab-label, .cs-filter-pill, .cs-skin-info strong) {
+  max-width: 100%;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+}
+
+:is(#char-select-modal, #training-mode-modal) .cs-filter-pill { min-width: 0; width: auto; color: #f3ddbc; }
+:is(#char-select-modal, #training-mode-modal) :is(.cs-skill-name, .cs-skill-desc) { font-size: 11px !important; }
+:is(#char-select-modal, #training-mode-modal) .cs-skill-desc { color: #e0dfdc; }
+:is(#char-select-modal, #training-mode-modal) .cs-skin-stage-banner {
+  width: min(90%, 310px);
+  max-width: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+:is(#char-select-modal, #training-mode-modal) .cs-skin-stage-name { overflow-wrap: break-word; }
+.roster-details-toggle, .roster-details-close { display: none; }
+
+#hud .mission-objective {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.28;
+  text-align: center;
+}
+#hud .objective-label { color: #ffe3a3; }
+#tutorial-hud-overlay { width: min(410px, 42%); min-width: 0; }
+#tutorial-hud-overlay .tutorial-card { max-height: 78%; overflow-y: auto; }
+#touch-first-hint:not([hidden]) {
+  position: absolute;
+  inset: auto 18% 12px;
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid #b9905b;
+  border-radius: 4px;
+  background: #15121aef;
+  color: #fff0d5;
+  font-size: 11px;
+  text-align: center;
+  pointer-events: none;
+}
+
+#online-modal .opfp-hero-meta :is(h4,p), #online-modal .online-current-loadout {
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.online-current-loadout { display: block; color: #ffe2af; margin-top: 3px; font-size: 11px; }
+#online-hud-ping[data-connection="unstable"] { color: #ffd393; }
+#online-hud-ping[data-connection="lost"] { color: #ffb1af; }
+.online-hud-result { color: #ffdfad; }
+.online-hud-result[hidden] { display: none; }
+
+@media (max-width: 700px) and (orientation: landscape) {
+  #char-select-modal .cs-main-body, #training-mode-modal .training-cs-main-body {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) !important;
+    gap: 6px !important;
+  }
+  :is(#char-select-modal, #training-mode-modal) .cs-center-col { min-width: 0; }
+  :is(#char-select-modal, #training-mode-modal) .cs-main-body > .cs-right-col { display: none; }
+  :is(#char-select-modal, #training-mode-modal) .roster-details-open > .cs-right-col {
+    position: absolute;
+    inset: auto 8px 0;
+    z-index: 40;
+    display: flex;
+    max-height: 92%;
+    padding: 7px;
+    border: 1px solid #b58e63;
+    border-radius: 7px 7px 0 0;
+    background: #16131b;
+    box-shadow: 0 -8px 24px #000b;
+  }
+  :is(#char-select-modal, #training-mode-modal) .roster-details-open > .cs-right-col .cs-dossier-card { overflow-y: auto; overscroll-behavior: contain; }
+  :is(#char-select-modal, #training-mode-modal) :is(.roster-details-toggle, .roster-details-close) {
+    display: block;
+    padding: 4px 6px;
+    border: 1px solid #a47e53;
+    border-radius: 4px;
+    background: #2c2027;
+    color: #ffe6bc;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .roster-details-close { align-self: flex-end; margin-bottom: 4px; }
+  #char-select-modal .cs-bottom-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 3px; }
+  #char-select-modal .roster-details-toggle { grid-column: 1 / -1; justify-self: center; }
+  #hud .mission-objective {
+    left: 38% !important;
+    right: 23% !important;
+    font-size: 10px !important;
+  }
+  #hud .mission-objective :is(.objective-label, .objective-content) { font-size: inherit !important; }
+  #hud .skill-badge :is(.skill-key, .skill-name, .skill-cd-val) { font-size: 9px !important; }
+  #tutorial-hud-overlay { top: 32px; right: 7px; bottom: auto; width: 42%; max-height: 49vh; overflow-y: auto; }
+  #tutorial-hud-overlay .tutorial-card { max-height: none; padding: 7px 10px; }
+  #online-match-bar { left: 50%; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; gap: 3px 7px; font-size: 10px; }
+  #online-match-bar.with-arena-hud { top: 58px; }
+  #online-match-bar.with-arena-hud :is(#online-hud-mode, #online-hud-room, #online-hud-score) { display: none; }
+}

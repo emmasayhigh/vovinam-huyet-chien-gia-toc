@@ -65,7 +65,7 @@ class FlashbackMission {
           speaker: 'PHÓ DUNG HẢI (7 NĂM TRƯỚC)',
           role: 'CỰU THÀNH VIÊN GIA TỘC',
           avatar: 'dunghai',
-          text: 'Mưa to quá... Lệnh khai trừ đã được dán lên đại sảnh. Mộc Đăng muốn tống khứ mình đi ngay trong đêm nay.'
+          text: 'Mưa to quá... Lệnh khai trừ đã được dán lên đại sảnh. Đàn Em Họ Phó muốn tống khứ mình đi ngay trong đêm nay.'
         },
         {
           speaker: 'PHÓ DUNG HẢI (7 NĂM TRƯỚC)',
@@ -139,7 +139,7 @@ class FlashbackMission {
           speaker: 'PHÓ DUNG HẢI',
           role: 'ĐANG ĐIỀU TRA',
           avatar: 'dunghai',
-          text: 'Mộc Đăng đã lên kế hoạch trục xuất mình từ trước khi vụ lộ dữ liệu xảy ra! Hắn dựng bẫy để biến mình thành kẻ phản bội!'
+          text: 'Đàn Em Họ Phó đã lên kế hoạch trục xuất mình từ trước khi vụ lộ dữ liệu xảy ra! Hắn dựng bẫy để biến mình thành kẻ phản bội!'
         }
       ], () => {
         if (window.investigationManager) {
@@ -150,9 +150,9 @@ class FlashbackMission {
     } else if (p.id === 'screen') {
       window.game.playInlineDialogue([
         {
-          speaker: 'GIỌNG NÓI PHÍA SAU BÌNH PHONG (MỘC ĐĂNG)',
+          speaker: 'GIỌNG NÓI PHÍA SAU BÌNH PHONG (ĐÀN EM HỌ PHÓ)',
           role: 'MẬT ĐÀM',
-          avatar: 'mocdang',
+          avatar: 'danempho',
           text: '...ông Hứa, mọi việc đã theo đúng thỏa thuận. Dung Hải sẽ nhận hết tội danh đánh cắp tài liệu. Sáng mai cảnh sát kinh tế sẽ ập vào văn phòng của hắn.'
         },
         {
@@ -162,9 +162,9 @@ class FlashbackMission {
           text: 'Rất dứt khoát. Nhưng còn Hoàng Anh trên Thập Vạn Đại Sơn thì sao? Thằng đó không dễ bị bịt miệng đâu.'
         },
         {
-          speaker: 'PHÓ MỘC ĐĂNG',
+          speaker: 'ĐÀN EM HỌ PHÓ',
           role: 'MẬT ĐÀM',
-          avatar: 'mocdang',
+          avatar: 'danempho',
           text: 'Hoàng Anh chỉ biết cầm cuốc giữ đất. Tôi sẽ gửi cho hắn tin rằng Dung Hải đã ám hại anh Khắc Nghiệp. Hắn sẽ căm ghét Dung Hải đến tận xương tủy.'
         },
         {
@@ -186,8 +186,8 @@ class FlashbackMission {
           label: 'QUYẾT ĐỊNH ĐÊM KHAI TRỪ',
           question: 'Chuông báo động vang lên ngoài hành lang! Tiếng bước chân bảo an đang ập tới. Dung Hải chỉ kịp làm một việc:',
           options: [
-            { id: 'take_core_draft', text: 'CỨU LẤY BẢN SAO HẠCH TÂM VI MẠCH', desc: 'Mang theo bằng chứng gốc về thành quả của anh Khắc Nghiệp để không bị Mộc Đăng tiêu hủy.' },
-            { id: 'burn_logs', text: 'PHÓNG HỎA ĐỐT MÁY CHỦ GIÁM SÁT', desc: 'Xóa dấu vết trốn chạy của bản thân và ngăn Mộc Đăng theo dõi đường đi của mình.' },
+            { id: 'take_core_draft', text: 'CỨU LẤY BẢN SAO HẠCH TÂM VI MẠCH', desc: 'Mang theo bằng chứng gốc về thành quả của anh Khắc Nghiệp để không bị Đàn Em Họ Phó tiêu hủy.' },
+            { id: 'burn_logs', text: 'PHÓNG HỎA ĐỐT MÁY CHỦ GIÁM SÁT', desc: 'Xóa dấu vết trốn chạy của bản thân và ngăn Đàn Em Họ Phó theo dõi đường đi của mình.' },
             { id: 'leave_curse', text: 'ĐỂ LẠI BỨC HUYẾT THƯ CẢNH BÁO HOÀNG ANH', desc: 'Bỏ lại lời cảnh báo gửi lên đỉnh núi, chấp nhận bản thân lưu vong trong nghèo khó.' }
           ]
         }, (chosenId) => {
@@ -222,7 +222,7 @@ class FlashbackMission {
       window.investigationManager.collectEvidence('DOC_CIPHER_CORE');
       sm.unlockAchievement('flashback_core');
     } else if (choiceId === 'burn_logs') {
-      window.investigationManager.adjustTrust('mocdang', -20, 'Phá hủy hệ thống máy chủ của Mộc Đăng');
+      window.investigationManager.adjustTrust('danempho', -20, 'Phá hủy hệ thống máy chủ của Đàn Em Họ Phó');
       window.investigationManager.adjustTrust('dunghai', +10, 'Bảo toàn mạng sống');
     } else if (choiceId === 'leave_curse') {
       window.investigationManager.adjustTrust('hoanganh', +25, 'Hoàng Anh nhận được lời cảnh báo sớm');

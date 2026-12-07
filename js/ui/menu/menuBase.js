@@ -291,13 +291,17 @@ class MenuManagerBase {
       this._shopReturnTarget = null;
       if (typeof this.showShop === 'function') this.showShop();
     });
+    on('btn-hall-skin-banner', () => {
+      this._shopReturnTarget = null;
+      if (typeof this.showShop === 'function') this.showShop('banner');
+    });
     on('top-gold-pill', () => {
       this._shopReturnTarget = null;
       if (typeof this.showShop === 'function') this.showShop('vananh');
     });
     on('top-diamond-pill', () => {
       this._shopReturnTarget = null;
-      if (typeof this.showShop === 'function') this.showShop('tiendang');
+      if (typeof this.showShop === 'function') this.showShop('banner');
     });
     on('btn-shop-close', () => this.closeShop());
     on('btn-shop-close-x', () => this.closeShop());
@@ -691,6 +695,7 @@ class MenuManagerBase {
     if (returnTarget === 'char-select' && this.charModal) {
       this.refreshCharSelect();
       this.charModal.classList.remove('hidden');
+      window.uiCore?.notifyOverlayChange?.();
     }
   }
 
@@ -727,6 +732,7 @@ class MenuManagerBase {
 
     if (!force && dossierReturn === 'char-select' && this.charModal) {
       this.charModal.classList.remove('hidden');
+      window.uiCore?.notifyOverlayChange?.();
       return;
     }
     if (!force && dossierReturn === 'shop' && typeof this.showShop === 'function') {

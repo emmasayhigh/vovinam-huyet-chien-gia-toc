@@ -194,12 +194,17 @@
                 return srvParam.trim().replace(/\/+$/, '').replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/ws$/i, '');
               }
             }
+            const curOrigin = (window.location && window.location.origin) ? window.location.origin.replace(/\/+$/, '') : '';
+            let host = window.location.hostname || '';
+            if (!host && curOrigin) {
+              try { host = new URL(curOrigin).hostname; } catch (_) {}
+            }
+            const isLocalHost = /^(localhost|127\.0\.0\.1)$/i.test(host);
             if (typeof localStorage !== 'undefined') {
               const savedSrv = localStorage.getItem('vovinam_online_server_url');
               const normSaved = savedSrv ? savedSrv.trim().replace(/\/+$/, '').replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/ws$/i, '') : '';
-              const curOrigin = (window.location && window.location.origin) ? window.location.origin.replace(/\/+$/, '') : '';
-              const isStaticSelf = Boolean(normSaved && curOrigin && normSaved === curOrigin && !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || ''));
-              if (normSaved && !isStaticSelf) {
+              const isStaticSelf = Boolean(normSaved && curOrigin && normSaved === curOrigin && !isLocalHost);
+              if (normSaved && !isStaticSelf && (!isLocalHost || normSaved === curOrigin)) {
                 return normSaved;
               }
             }
@@ -220,6 +225,7 @@
         if (typeof localStorage === 'undefined') return;
         this.token = localStorage.getItem(TOKEN_KEY) || null;
         const rawUser = localStorage.getItem(USER_CACHE_KEY);
+        if (rawUser) this.user = JSON.parse(rawUser);
         if (rawUser) {
           this.user = JSON.parse(rawUser);
           if (this.user && this.user.updatedAt) {
@@ -254,6 +260,39 @@
 
     isLoggedIn() {
       return !!(this.token && this.user);
+    }
+
+    async getFriends() {
+      return this._api('/api/auth/friends');
+    }
+
+    async updateFriend(username, action) {
+      return this._api('/api/auth/friends', 'POST', { username, action });
+    }
+
+    async redeemGiftCode(code) {
+      if (!this.isLoggedIn() || String(this.token || '').startsWith('local_')) {
+        return { ok: false, error: 'Đăng nhập tài khoản máy chủ để nhận quà.' };
+      }
+      if (this._giftRedemptionPending) return { ok: false, error: 'Đang xử lý Gift Code.' };
+      const token = this.token;
+      this._giftRedemptionPending = true;
+      clearTimeout(this._syncTimer);
+      this._syncTimer = null;
+      try {
+        const synced = await this.syncToCloud(true, { giftRedemption: true });
+        if (token !== this.token) return { ok: false, error: 'Tài khoản đã thay đổi.' };
+        if (!synced?.ok) return { ok: false, error: synced?.error || 'Chưa đồng bộ được tiến trình.' };
+        const result = await this._api('/api/auth/gift-code', 'POST', { code, baseUpdatedAt: this._lastCloudUpdatedAt });
+        if (!result.ok) return result;
+        if (token === this.token) {
+          this._saveSession(token, result.user);
+          this._reconcileSaveFromAuth(result.save, result.user.username, { cloudUpdatedAt: result.serverUpdatedAt });
+        }
+        return result;
+      } finally {
+        this._giftRedemptionPending = false;
+      }
     }
 
     async _api(path, method = 'GET', body = null) {
@@ -308,12 +347,13 @@
       const wasCleanReset = !!sm.didCleanReset;
       const preReconcileScore = this._scoreSave(sm.data);
       const cloudScore = this._scoreSave(cloudSave);
-      const explicitLocalReset = !!(sm.data && sm.data.resetAt && !wasCleanReset && Number(sm.data.resetAt) > cloudUpdatedAt);
+      const incomingGift = Number(cloudSave?.giftUpdatedAt || 0) > Number(sm.data?.giftUpdatedAt || 0);
+      const explicitLocalReset = !incomingGift && !!(sm.data && sm.data.resetAt && !wasCleanReset && Number(sm.data.resetAt) > cloudUpdatedAt);
       let adoptedFromRemote = false;
       if (!explicitLocalReset) {
         const bestSave = this._pickRicherSave(cloudSave, sm.data, backupSave);
         const shouldAdoptCleanCloud = !!(wasCleanReset && cloudSave && cloudScore >= preReconcileScore);
-        const chosen = shouldAdoptCleanCloud ? cloudSave : bestSave;
+        const chosen = shouldAdoptCleanCloud || incomingGift ? cloudSave : bestSave;
         if (chosen && chosen !== sm.data) {
           sm.data = sm.sanitize(chosen);
           sm.didCleanReset = false;
@@ -327,15 +367,19 @@
       }
 
       if (adoptedFromRemote && root.menuManager) {
+        if (typeof root.menuManager.updateCurrencyUI === 'function') root.menuManager.updateCurrencyUI();
         if (typeof root.menuManager.updateMenuPlayerBar === 'function') root.menuManager.updateMenuPlayerBar();
         if (typeof root.menuManager.refreshCharSelect === 'function') root.menuManager.refreshCharSelect();
         if (typeof root.menuManager.updateSettingsSummary === 'function') root.menuManager.updateSettingsSummary();
+      }
+      if (adoptedFromRemote && root.raidManager && typeof root.raidManager.render === 'function') {
+        root.raidManager.render();
       }
 
       const localAhead = !wasCleanReset && (cloudSave ? Math.max(preReconcileScore, this._scoreSave(backupSave)) > cloudScore : preReconcileScore >= 0);
       return {
         adoptedFromRemote,
-        syncUpNeeded: explicitLocalReset || localAhead,
+        syncUpNeeded: explicitLocalReset || (!incomingGift && localAhead),
         forceSync: explicitLocalReset
       };
     }
@@ -371,6 +415,18 @@
           return true;
         }
         if (res && res.status === 401) {
+          const cachedUser = this.normalizeUsername(this.user && this.user.username);
+          const backup = cachedUser ? this._loadLocalAccounts()[cachedUser] : null;
+          if (backup && backup.password && String(backup.password).length >= 3) {
+            let recLogin = await this.login(cachedUser, backup.password, { silentError: true });
+            if ((!recLogin || !recLogin.ok) && recLogin && recLogin.userNotFound) {
+              recLogin = await this.register(cachedUser, backup.password, backup.displayName || cachedUser, {
+                silentError: true,
+                restoredSave: backup.save
+              });
+            }
+            if (recLogin && recLogin.ok) return true;
+          }
           this._saveSession(null, null);
         }
         return false;
@@ -429,10 +485,6 @@
       const localAccounts = this._loadLocalAccounts();
       const backupSave = (opts && opts.restoredSave) || (localAccounts[cleanUser] && localAccounts[cleanUser].save) || null;
       const initialSave = this._pickRicherSave(backupSave, (sm && sm.data) ? sm.data : null);
-      if (sm && initialSave && initialSave !== sm.data) {
-        sm.data = sm.sanitize(initialSave);
-        sm.persist(true);
-      }
       let res;
       if (this._isLocalModePreferred()) {
         res = this._localAuthRegister(cleanUser, password, displayName, initialSave);
@@ -453,8 +505,13 @@
         }
         return res;
       }
+      const registeredSave = res.save || initialSave;
+      if (sm && registeredSave && registeredSave !== sm.data) {
+        sm.data = sm.sanitize(registeredSave);
+        sm.persist(true);
+      }
       this._saveSession(res.token, res.user);
-      this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, initialSave, res.user, password);
+      this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, registeredSave, res.user, password);
       const onName = this._el('online-player-name');
       if (onName && res.user.displayName) onName.value = res.user.displayName;
       if (root.menuManager && typeof root.menuManager.updateMenuPlayerBar === 'function') {
@@ -512,7 +569,7 @@
     }
 
     scheduleCloudSync() {
-      if (!this.isLoggedIn() || !this._sessionHydrated) return;
+      if (!this.isLoggedIn() || !this._sessionHydrated || this._giftRedemptionPending) return;
       if (this._syncTimer) clearTimeout(this._syncTimer);
       this._syncTimer = setTimeout(() => {
         this._syncTimer = null;
@@ -522,6 +579,7 @@
 
     async syncToCloud(silent = false, opts = {}) {
       if (!this.isLoggedIn()) return { ok: false, error: 'Chưa đăng nhập!' };
+      if (this._giftRedemptionPending && !opts.giftRedemption) return { ok: false, error: 'Đang xử lý Gift Code.' };
       const sm = root.saveManager;
       if (!sm || !sm.data) return { ok: false };
       if (String(this.token || '').startsWith('local_')) {
@@ -546,7 +604,11 @@
       if (baseTs > 0) payload.baseUpdatedAt = baseTs;
       if (opts && opts.force) payload.force = true;
 
+      const token = this.token;
       const res = await this._api('/api/auth/save', 'POST', payload);
+      if (token !== this.token || (res.serverUpdatedAt && res.serverUpdatedAt < this._lastCloudUpdatedAt)) {
+        return { ok: false, error: 'Phiên lưu đã thay đổi. Hãy thử lại.' };
+      }
       if (res && res.status === 409 && res.conflict) {
         const srvTs = Number(res.serverUpdatedAt || (res.user && res.user.updatedAt) || 0);
         if (srvTs) this._lastCloudUpdatedAt = srvTs;
@@ -554,7 +616,7 @@
         const srvScore = this._scoreSave(res.save);
         const locScore = this._scoreSave(sm.data);
         const isExplicitReset = !!(opts && opts.force) || !!(sm.data && sm.data.resetAt && Number(sm.data.resetAt) > srvTs);
-        if (!isExplicitReset && srvScore >= locScore && res.save) {
+        if (res.save && (res.giftConflict || (!isExplicitReset && srvScore >= locScore))) {
           sm.data = sm.sanitize(res.save);
           sm.didCleanReset = false;
           sm.persist(true);
@@ -602,9 +664,10 @@
         return;
       }
       if (!this._apiBase()) return;
-      const res = await this._api('/api/auth/pvp-win', 'POST', { won: !!won });
-      if (res && res.ok && res.user) {
-        this._saveSession(this.token, res.user);
+      const token = this.token;
+      const res = await this._api('/api/auth/pvp-win', 'POST');
+      if (res && res.ok && res.user && this.token === token) {
+        this._saveSession(token, res.user);
       }
     }
 
@@ -621,12 +684,20 @@
         box.innerHTML = '<div class="opfp-chat-sys">Chưa có võ sĩ nào đăng ký — Hãy là người đầu tiên!</div>';
         return;
       }
-      box.innerHTML = res.leaderboard.map((row, idx) => `
-        <div class="online-room-item">
-          <span><strong>#${idx + 1} ${row.displayName || row.username}</strong> (@${row.username})</span>
-          <span style="color:#facc15;font-weight:800;">🏆 ${row.pvpWins || 0} Thắng PvP • M${row.currentStage || 1}</span>
-        </div>
-      `).join('');
+      box.replaceChildren(...res.leaderboard.map((row, idx) => {
+        const item = document.createElement('div');
+        item.className = 'online-room-item';
+        const name = document.createElement('span');
+        const rank = document.createElement('strong');
+        rank.textContent = `#${idx + 1} ${row.displayName || row.username}`;
+        name.append(rank, ` (@${row.username})`);
+        const stats = document.createElement('span');
+        stats.style.color = '#facc15';
+        stats.style.fontWeight = '800';
+        stats.textContent = `🏆 ${row.pvpWins || 0} Thắng PvP • M${row.currentStage || 1}`;
+        item.append(name, stats);
+        return item;
+      }));
     }
 
     openModal() {
@@ -756,7 +827,10 @@
           if (prefix === 'gate') this.dismissLoginGate();
           else this.loadLeaderboard();
         } else {
-          setFb((res && res.error) || 'Thao tác thất bại — vui lòng kiểm tra lại thông tin tài khoản!', true);
+          const msg = (res && !res.userNotFound && res.status === 401)
+            ? 'Sai mật khẩu hoặc tên tài khoản đã có trên Cloud. Kiểm tra mật khẩu, dùng tên mới (tab Đăng ký), hoặc chọn S2: Nội Bộ!'
+            : ((res && res.error) || 'Thao tác thất bại — vui lòng kiểm tra lại thông tin tài khoản!');
+          setFb(msg, true);
         }
       };
 
@@ -821,6 +895,7 @@
         }
         this.dismissLoginGate();
       });
+      this._bindFriendsUI();
       onClick('btn-gate-switch', () => {
         this.logout();
         this.showLoginGate();
@@ -858,6 +933,169 @@
             if (dot && dot.classList) { dot.classList.remove('offline'); dot.classList.add('online'); }
           }
         });
+      }
+    }
+
+    _setFriendStatus(msg) {
+      const el = this._el('friend-status-text');
+      if (el) el.textContent = msg || '';
+    }
+
+    _renderFriendLinks(links = []) {
+      const box = this._el('friend-links');
+      if (!box || typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+      const incoming = links.filter(l => l.state === 'incoming');
+      const outgoing = links.filter(l => l.state === 'outgoing');
+      const friends = links.filter(l => l.state === 'friend');
+
+      const groups = [
+        { title: 'Lời mời kết bạn đến', items: incoming, actions: [{ act: 'accept', label: 'Chấp nhận', cls: 'btn btn-primary' }, { act: 'decline', label: 'Từ chối', cls: 'btn btn-secondary' }] },
+        { title: 'Đang chờ xác nhận', items: outgoing, actions: [{ act: 'cancel', label: 'Thu hồi', cls: 'btn btn-secondary' }] },
+        { title: 'Đồng môn của bạn', items: friends, actions: [{ act: 'remove', label: 'Hủy kết bạn', cls: 'btn btn-secondary' }] }
+      ];
+
+      const nodes = [];
+      for (const group of groups) {
+        if (!group.items.length) continue;
+        const wrap = document.createElement('div');
+        const heading = document.createElement('h3');
+        heading.textContent = `${group.title} (${group.items.length})`;
+        wrap.append(heading);
+        for (const item of group.items) {
+          const row = document.createElement('div');
+          row.className = 'friend-link-row';
+          const info = document.createElement('span');
+          const strong = document.createElement('strong');
+          strong.textContent = item.displayName || item.username;
+          info.append(strong, ` (@${item.username})`);
+          row.append(info);
+          const onlinePeers = (window.onlineManager && Array.isArray(window.onlineManager.onlinePlayers))
+            ? window.onlineManager.onlinePlayers
+            : [];
+          const onlineMatch = group.title === 'Đồng môn của bạn'
+            ? onlinePeers.find((p) => p && p.accountUsername === item.username && p.roomCode && p.canSpectate)
+            : null;
+          if (onlineMatch) {
+            const specBtn = document.createElement('button');
+            specBtn.type = 'button';
+            specBtn.className = 'btn btn-primary';
+            specBtn.textContent = `👁 Xem Trận (#${onlineMatch.roomCode})`;
+            specBtn.addEventListener('click', () => {
+              this.closeFriendsModal();
+              window.onlineManager?.spectateRoom?.(onlineMatch.roomCode, { viaFriend: true });
+            });
+            row.append(specBtn);
+          }
+          for (const btnCfg of group.actions) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = btnCfg.cls;
+            btn.textContent = btnCfg.label;
+            btn.addEventListener('click', () => this._handleFriendAction(item.username, btnCfg.act));
+            row.append(btn);
+          }
+          wrap.append(row);
+        }
+        nodes.push(wrap);
+      }
+
+      if (!nodes.length) {
+        const empty = document.createElement('p');
+        empty.className = 'friend-status-text';
+        empty.textContent = 'Chưa có đồng môn hoặc lời mời nào. Nhập tên tài khoản phía trên để kết nối!';
+        box.replaceChildren(empty);
+      } else {
+        box.replaceChildren(...nodes);
+      }
+    }
+
+    async _handleFriendAction(username, action) {
+      this._setFriendStatus('⏳ Đang cập nhật danh sách Đồng môn...');
+      const res = await this.updateFriend(username, action);
+      if (res && res.ok) {
+        this._renderFriendLinks(res.links || []);
+        this._setFriendStatus('');
+        const labels = {
+          send: 'Đã gửi lời mời Đồng môn!',
+          accept: 'Đã chấp nhận Đồng môn mới!',
+          decline: 'Đã từ chối lời mời.',
+          cancel: 'Đã thu hồi lời mời.',
+          remove: 'Đã hủy kết bạn Đồng môn.'
+        };
+        this._toast(labels[action] || 'Đã cập nhật Đồng môn.');
+      } else {
+        this._setFriendStatus((res && res.error) || 'Không thể thực hiện thao tác Đồng môn.');
+      }
+    }
+
+    async loadFriendsUI() {
+      const box = this._el('friend-links');
+      const form = this._el('friend-request-form');
+      const submitBtn = form && form.querySelector ? form.querySelector('button[type="submit"]') : null;
+      const isServer = !!(this.isLoggedIn() && !String(this.token || '').startsWith('local_'));
+      if (submitBtn) submitBtn.disabled = !isServer;
+      if (!isServer) {
+        this._setFriendStatus('Đăng nhập tài khoản máy chủ (S1 Online) để gửi lời mời và xem danh sách Đồng môn.');
+        if (box) box.replaceChildren();
+        return;
+      }
+      this._setFriendStatus('⏳ Đang tải danh sách Đồng môn...');
+      const res = await this.getFriends();
+      if (res && res.ok) {
+        this._renderFriendLinks(res.links || []);
+        this._setFriendStatus('');
+      } else {
+        this._setFriendStatus((res && res.error) || 'Chưa tải được danh sách Đồng môn.');
+      }
+    }
+
+    _bindFriendsUI() {
+      const form = this._el('friend-request-form');
+      if (form && !form.__vovFriendBound && typeof form.addEventListener === 'function') {
+        form.__vovFriendBound = true;
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const input = this._el('friend-username');
+          const target = this.normalizeUsername(input ? input.value : '');
+          if (!target || !/^[a-z0-9_.-]{2,24}$/.test(target)) {
+            this._setFriendStatus('Nhập tên tài khoản hợp lệ (2–24 ký tự).');
+            return;
+          }
+          if (!this.isLoggedIn() || String(this.token || '').startsWith('local_')) {
+            this._setFriendStatus('Đăng nhập tài khoản máy chủ (S1 Online) để gửi lời mời kết bạn.');
+            return;
+          }
+          await this._handleFriendAction(target, 'send');
+          if (input) input.value = '';
+        });
+      }
+      const refreshBtn = this._el('btn-friends-refresh');
+      if (refreshBtn && !refreshBtn.__vovFriendBound && typeof refreshBtn.addEventListener === 'function') {
+        refreshBtn.__vovFriendBound = true;
+        refreshBtn.addEventListener('click', () => this.loadFriendsUI());
+      }
+    }
+
+    openFriendsModal() {
+      this._bindFriendsUI();
+      const modal = this._el('friends-modal');
+      if (modal) {
+        if (root.uiCore && typeof root.uiCore.showModal === 'function') {
+          root.uiCore.showModal(modal);
+        } else if (modal.classList) {
+          modal.classList.remove('hidden');
+        }
+      }
+      this.loadFriendsUI();
+    }
+
+    closeFriendsModal() {
+      const modal = this._el('friends-modal');
+      if (!modal) return;
+      if (root.uiCore && typeof root.uiCore.hideModal === 'function') {
+        root.uiCore.hideModal(modal);
+      } else if (modal.classList) {
+        modal.classList.add('hidden');
       }
     }
   }

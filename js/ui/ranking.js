@@ -419,7 +419,10 @@ class RankingManager {
     if (nextBtn) {
       if (!nextBtn.dataset) nextBtn.dataset = {};
       if (!nextBtn.dataset.defaultLabel) nextBtn.dataset.defaultLabel = nextBtn.textContent || 'MÀN TIẾP THEO';
-      nextBtn.textContent = (Number(res.stageId) === 20) ? 'XEM KẾT THÚC ➔' : nextBtn.dataset.defaultLabel;
+      const stage = window.STORY_META?.stages[res.stageId];
+      if (Number(res.stageId) === 20) nextBtn.textContent = 'XEM KẾT THÚC ➔';
+      else if (stage?.type === 'main' && !stage.next) nextBtn.textContent = 'VỀ MENU';
+      else nextBtn.textContent = nextBtn.dataset.defaultLabel;
     }
 
     modal.classList.remove('hidden');

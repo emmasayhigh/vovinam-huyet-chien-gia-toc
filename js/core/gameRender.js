@@ -111,6 +111,32 @@ class GameRender extends window.GameStory {
       this.ctx.translate(this.width / 2, this.height / 2);
       this.ctx.scale(z, z);
       this.ctx.translate(-bx, -by);
+    } else if ((this.pvpVictoryZoom || 0) > 0.01 && this.pvpVictoryTarget && Number.isFinite(this.pvpVictoryTarget.x) && Number.isFinite(this.pvpVictoryTarget.y)) {
+      const w = this.pvpVictoryTarget;
+      const easeZ = 1 - Math.pow(1 - this.pvpVictoryZoom, 3);
+      let targetX = w.x;
+      let zoomAmp = 0.56;
+      const loser = this._pvpVictoryLoser;
+      if (w.state === 'victory_quydaxoa' && loser && Number.isFinite(loser.x) && Math.abs(loser.x - w.x) < 420) {
+        const execElapsed = w.animTime || 0;
+        const midBlend = Math.max(0, Math.min(1, 1 - Math.max(0, execElapsed - 1.95) / 0.65));
+        if (midBlend > 0.01) {
+          targetX = w.x + (loser.x - w.x) * 0.42 * midBlend;
+          zoomAmp = 0.56 - 0.14 * midBlend;
+        }
+      }
+      const z = 1 + zoomAmp * easeZ;
+      let focusOffsetY = 78;
+      if (w.state === 'victory_sieutrom') {
+        const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.25)));
+        const liftTrack = vp < 0.24 ? 0 : Math.min(1, (vp - 0.24) / 0.16);
+        focusOffsetY = 78 + 155 * liftTrack;
+      }
+      const wx = Math.max(this.width * 0.16, Math.min(this.width * 0.84, targetX - this.camera.x));
+      const wy = Math.max(this.height * 0.16, Math.min(this.height * 0.76, (w.y + (w.z || 0)) - focusOffsetY));
+      this.ctx.translate(this.width / 2, this.height / 2);
+      this.ctx.scale(z, z);
+      this.ctx.translate(-wx, -wy);
     } else if ((this.camPunchTimer || 0) > 0) {
       // Camera Punch Zoom khi tung đòn Chí mạng / Phản đòn / Kẹp cổ Vovinam
       const p = this.camPunchTimer / (this.camPunchMaxTimer || 0.18);
@@ -126,6 +152,9 @@ class GameRender extends window.GameStory {
     // 1. Vẽ Bối cảnh Parallax theo màn chơi
     if (window.stageManager) {
       window.stageManager.renderBackground(this.ctx, this.camera, this.width, this.height);
+    }
+    if (window.effectManager && typeof window.effectManager.renderPhantomMoonCityBackdrop === 'function' && !inMenu) {
+      window.effectManager.renderPhantomMoonCityBackdrop(this.ctx, this.width, this.height);
     }
 
     // 1b. Vẽ Vũ khí rơi trên nền đất
@@ -163,12 +192,20 @@ class GameRender extends window.GameStory {
       ctx.restore();
     }
 
+    if (!inMenu && this.player) {
+      window.CharacterRegistry?.renderCharacterGroundEffects?.(this.player, this.ctx, this.camera);
+      const peer = window.onlineManager?.isActive && window.onlineManager.remotePlayer;
+      if (peer?._remoteVinhTamVisuals?.length) window.CharacterRegistry?.renderCharacterGroundEffects?.(peer, this.ctx, this.camera);
+    }
+
     // 2. Sắp xếp chiều sâu (2.5D Depth Sorting theo tọa độ Y)
     const rawList = inMenu ? [this.titleHero] : [this.player, ...this.enemies];
     if (!inMenu && window.allyManager) {
       if (window.allyManager.activeAlly) rawList.push(window.allyManager.activeAlly);
       if (window.allyManager.retreatingAlly) rawList.push(window.allyManager.retreatingAlly);
     }
+    const replacement = !inMenu && this.player?.getCombatReplacement?.();
+    if (replacement) rawList.push(replacement);
     const renderList = rawList.filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.y));
     renderList.sort((a, b) => a.y - b.y);
 
@@ -207,6 +244,12 @@ class GameRender extends window.GameStory {
 
     // 5b. Vẽ vật bay (đá/gạch môi trường)
     this.renderProjectiles();
+    if (!inMenu && this.player && window.CharacterRegistry) {
+      window.CharacterRegistry.renderCharacterEffects(this.player, this.ctx, this.camera);
+      const peer = window.onlineManager?.isActive && window.onlineManager.remotePlayer;
+      if (peer?._remoteVinhTamVisuals?.length) window.CharacterRegistry.renderCharacterEffects(peer, this.ctx, this.camera);
+      if (replacement) replacement.draw(this.ctx, this.camera);
+    }
 
     // 5c. Vẽ Vật Chứng Khám Phá trên mặt sân khấu
     this.renderStageEvidence(this.ctx, this.camera);

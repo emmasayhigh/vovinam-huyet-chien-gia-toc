@@ -94,8 +94,8 @@ class GameFlow extends window.GameCamera {
     };
 
     // CAO TRÀO ĐẶC BIỆT HỒI IV (TRIỆU VINH TÂM): Sau khi hạ Triệu Vinh Tâm, kích hoạt BA NGƯỜI, BA SỰ THẬT
-    const metaCur = window.STORY_META && window.STORY_META.stages ? window.STORY_META.stages[currentStageNum] : null;
-    const isVinhTamStage = currentStageNum === 17 || (currentStageNum === 10 && stageData && stageData.bossType === 'vinhtam') || (metaCur && metaCur.boss === 'vinhtam');
+    const isVinhTamStage = currentStageNum === 17 || stageData.bossType === 'vinhtam' ||
+      stageData.waves?.some(wave => wave.bossType === 'vinhtam');
     const hasConfrontationModal = typeof document !== 'undefined' && typeof document.getElementById === 'function' && !!document.getElementById('confrontation-modal');
     if (!isCoopOnline && isVinhTamStage && window.clanConfrontation && hasConfrontationModal) {
       window.clanConfrontation.startConfrontation(() => {
@@ -128,7 +128,7 @@ class GameFlow extends window.GameCamera {
     const meta = window.STORY_META && window.STORY_META.stages ? window.STORY_META.stages[stageNum] : null;
 
     // Mở khóa nhân vật theo meta hoặc stageData hoặc Màn cuối Ngô Giang Mạnh
-    const charToUnlock = (meta && meta.unlockChar) || (stageData && stageData.unlockChar) || ((stageNum === 20 || stageNum === 11 || (meta && meta.boss === 'giangmanh')) ? 'giangmanh' : null);
+    const charToUnlock = (meta && meta.unlockChar) || (stageData && stageData.unlockChar) || ((stageNum === 20 || (meta && meta.boss === 'giangmanh')) ? 'giangmanh' : null);
     if (charToUnlock) {
       const name = (window.CHARACTERS && window.CHARACTERS[charToUnlock]) ? window.CHARACTERS[charToUnlock].name : (charToUnlock === 'giangmanh' ? 'Ngô Giang Mạnh' : charToUnlock);
       if (sm.unlockCharacter(charToUnlock)) {
@@ -147,6 +147,9 @@ class GameFlow extends window.GameCamera {
     if (stageNum === 4 && sm.unlockAchievement('act1_clear')) this.toast('THÀNH TÍCH: ĐÊM HẮC LANG');
     if (meta && meta.boss) {
       sm.defeatBoss(meta.boss);
+      if (window.bountyManager && typeof window.bountyManager.recordProgress === 'function') {
+        window.bountyManager.recordProgress('boss_clear', 1);
+      }
       if (meta.boss === 'hoanganh' && sm.unlockAchievement('beat_hoanganh')) this.toast('THÀNH TÍCH: TRẬN CHIẾN TRÊN NÚI');
       if (meta.boss === 'vinhtam' && sm.unlockAchievement('beat_vinhtam')) this.toast('THÀNH TÍCH: ĐẠI ĐIỆN ĐÃ RỤNG');
       if (meta.boss === 'giangmanh') {
@@ -251,6 +254,10 @@ class GameFlow extends window.GameCamera {
   }
 
   triggerGameOver() {
+    if (this.isWorldBoss && window.worldBossManager && typeof window.worldBossManager.finishAttempt === 'function') {
+      window.worldBossManager.finishAttempt('defeat');
+      return;
+    }
     // Bỏ qua nếu người chơi đã chơi lại, về menu, đã thắng hoặc Boss chiến dịch vừa gục
     if (!this.player || !this.player.isDead) return;
     if (
@@ -262,7 +269,7 @@ class GameFlow extends window.GameCamera {
       this.state === 'GRAND_VICTORY' ||
       this.stageCompletedPending ||
       this.endingShown ||
-      (!this.isBossRush && this.currentBoss && this.currentBoss.isDead)
+      (!(this.isBossRush || this.isRaid) && this.currentBoss && this.currentBoss.isDead)
     ) {
       return;
     }
@@ -270,7 +277,7 @@ class GameFlow extends window.GameCamera {
     if (this.state === 'PAUSED') { this.scheduleGameOver(300); return; }
     this.state = 'GAME_OVER';
     const om = window.onlineManager;
-    if (om && om.isActive && om.mode === 'coop') {
+    if (om && om.isActive && (om.mode === 'coop' || om.mode === 'raid')) {
       const shouldNotifyPeer = !om._roundOver;
       om._roundOver = true;
       if (typeof om._resetRematchButton === 'function' && !om._rematchRequested) {

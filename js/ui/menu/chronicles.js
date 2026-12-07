@@ -87,7 +87,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         <div class="stat-pill">VẬT CHỨNG: <strong>${foundCount}/${totalDocs}</strong></div>
         <div class="stat-pill">GIẢI MÃ: <strong>${decodedCount}/${totalDocs}</strong></div>
         <div class="stat-pill trust-pill">TÍN NHIỆM: 
-          <span>Mộc Đăng ${trust.mocdang}%</span> · 
+          <span>Đàn Em Họ Phó ${trust.danempho}%</span> · 
           <span>Dung Hải ${trust.dunghai}%</span> · 
           <span>Hoàng Anh ${trust.hoanganh}%</span>
         </div>
@@ -139,7 +139,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
       }
 
       const custodyNames = {
-        nghi: 'Hồ sơ Nghị', mocdang: 'Mộc Đăng giữ', dunghai: 'Dung Hải giữ',
+        nghi: 'Hồ sơ Nghị', danempho: 'Đàn Em Họ Phó giữ', dunghai: 'Dung Hải giữ',
         hoanganh: 'Hoàng Anh giữ', huavudai: 'Hứa Vũ Đại giữ', public: 'Công khai', destroyed: 'Đã hủy'
       };
 
@@ -201,7 +201,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
 
     const custodyLabels = {
       nghi: 'Đang lưu trữ trong Hồ sơ cá nhân của Ngô Nhất Nghị',
-      mocdang: 'Đã bàn giao cho Phó Mộc Đăng (Kiểm soát công nghệ)',
+      danempho: 'Đã bàn giao cho Đàn Em Họ Phó (Kiểm soát công nghệ)',
       dunghai: 'Đã trao cho Phó Dung Hải (Minh oan kẻ lưu đày)',
       hoanganh: 'Đã gửi cho Phó Đặng Hoàng Anh (Trấn thủ sơn hà)',
       huavudai: 'Đã giao cho Hứa Vũ Đại (Mạng lưới ngầm)',
@@ -318,7 +318,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
     const nodes = [
       { id: 'core', label: 'HUYẾT ÁN HỌ PHÓ', type: 'core', x: width / 2, y: height / 2 - 20, r: 42, color: '#ff2a4b' },
       // Nhân vật chính
-      { id: 'mocdang', label: 'Phó Mộc Đăng', type: 'char', x: 200, y: 120, r: 32, color: '#00d2ff' },
+      { id: 'danempho', label: 'Đàn Em Họ Phó', type: 'char', x: 200, y: 120, r: 32, color: '#00d2ff' },
       { id: 'dunghai', label: 'Phó Dung Hải', type: 'char', x: 200, y: 380, r: 32, color: '#a3e635' },
       { id: 'hoanganh', label: 'Hoàng Anh', type: 'char', x: 820, y: 120, r: 32, color: '#ffd700' },
       { id: 'huavudai', label: 'Hứa Vũ Đại', type: 'char', x: 820, y: 380, r: 32, color: '#c1121f' },
@@ -326,22 +326,22 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
       { id: 'DOC_PHOTO_FAMILY', label: 'Ảnh Cũ Cào Mặt', type: 'doc', x: 380, y: 100, r: 24, color: '#f59e0b' },
       { id: 'DOC_EXPULSION_ORDER', label: 'Lệnh Khai Trừ', type: 'doc', x: 340, y: 260, r: 24, color: '#ef4444' },
       { id: 'DOC_LETTER_TORN', label: 'Thư Mật Rách', type: 'doc', x: 480, y: 410, r: 24, color: '#ec4899' },
-      { id: 'DOC_AUDIO_MOCDANG', label: 'Băng Ghi Âm', type: 'doc', x: 640, y: 90, r: 24, color: '#06b6d4' },
+      { id: 'DOC_AUDIO_DANEMPHO', label: 'Băng Ghi Âm', type: 'doc', x: 640, y: 90, r: 24, color: '#06b6d4' },
       { id: 'DOC_RESOURCE_MAP', label: 'Mạch Đất Hiếm', type: 'doc', x: 670, y: 260, r: 24, color: '#84cc16' },
       { id: 'DOC_CIPHER_CORE', label: 'Hạch Tâm Lượng Tử', type: 'doc', x: 520, y: 460, r: 24, color: '#a855f7' }
     ];
 
     // Vẽ các đường liên kết (dây nối điều tra)
     const links = [
-      { from: 'core', to: 'mocdang', style: 'gold' },
+      { from: 'core', to: 'danempho', style: 'gold' },
       { from: 'core', to: 'dunghai', style: 'gold' },
       { from: 'core', to: 'hoanganh', style: 'gold' },
-      { from: 'mocdang', to: 'DOC_EXPULSION_ORDER', style: 'cyan' },
+      { from: 'danempho', to: 'DOC_EXPULSION_ORDER', style: 'cyan' },
       { from: 'dunghai', to: 'DOC_EXPULSION_ORDER', style: 'red_dash' },
-      { from: 'mocdang', to: 'huavudai', style: 'red_dash' },
+      { from: 'danempho', to: 'huavudai', style: 'red_dash' },
       { from: 'huavudai', to: 'DOC_LETTER_TORN', style: 'pink' },
       { from: 'hoanganh', to: 'DOC_RESOURCE_MAP', style: 'gold' },
-      { from: 'mocdang', to: 'DOC_AUDIO_MOCDANG', style: 'cyan' },
+      { from: 'danempho', to: 'DOC_AUDIO_DANEMPHO', style: 'cyan' },
       { from: 'core', to: 'DOC_PHOTO_FAMILY', style: 'gold' },
       { from: 'core', to: 'DOC_CIPHER_CORE', style: 'purple' }
     ];
@@ -428,7 +428,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
     const q2Docs = ['DOC_EXPULSION_ORDER', 'DOC_LETTER_TORN'];
     const q2Solved = q2Docs.some(id => inv.isDecoded(id));
 
-    const q3Docs = ['DOC_AUDIO_MOCDANG', 'DOC_RESOURCE_MAP', 'DOC_CIPHER_CORE'];
+    const q3Docs = ['DOC_AUDIO_DANEMPHO', 'DOC_RESOURCE_MAP', 'DOC_CIPHER_CORE'];
     const q3Solved = q3Docs.some(id => inv.isDecoded(id));
 
     container.innerHTML = `
@@ -445,7 +445,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         </div>
         <div class="q-card-body">
           ${q1Solved ? `
-            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Người bị xoá mặt trong ảnh cũ và gạch tên khỏi toàn bộ tài liệu chính thức là cố Tộc Trưởng đời thứ ba: <strong>Phó Khắc Nghiệp</strong> — anh cả của Mộc Đăng, người bảo hộ đầu tiên của Thập Vạn Đại Sơn. Sự biến mất của ông không phải tai nạn mà là một vụ mưu sát có tính toán nhằm tranh đoạt vi mạch lượng tử.</p>
+            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Người bị xoá mặt trong ảnh cũ và gạch tên khỏi toàn bộ tài liệu chính thức là cố Tộc Trưởng đời thứ ba: <strong>Phó Khắc Nghiệp</strong> — người anh cả của dòng họ, người bảo hộ đầu tiên của Thập Vạn Đại Sơn. Sự biến mất của ông không phải tai nạn mà là một vụ mưu sát có tính toán nhằm tranh đoạt vi mạch lượng tử.</p>
           ` : `
             <p class="q-locked-hint">Hãy thu thập và giải mã <em>Bức Ảnh Tổ Đình Bị Rạch Mặt</em> (Màn 1) hoặc <em>Biên Bản Hỏi Cung</em> (Màn 6) để tìm ra danh tính thực sự của người bị xóa tên.</p>
           `}
@@ -460,7 +460,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         </div>
         <div class="q-card-body">
           ${q2Solved ? `
-            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Lệnh khai trừ Phó Dung Hải hoàn toàn là một <strong>bản án ngụy tạo được lập sẵn từ trước</strong>. Dung Hải bị biến thành con dê tế thần để che đậy vụ thỏa thuận ngầm giữa Mộc Đăng và Hứa Vũ Đại. Bảy năm lưu đày ở Hắc Long Giang là cái giá Dung Hải phải trả cho việc từ chối tham gia che giấu hạch tâm.</p>
+            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Lệnh khai trừ Phó Dung Hải hoàn toàn là một <strong>bản án ngụy tạo được lập sẵn từ trước</strong>. Dung Hải bị biến thành con dê tế thần để che đậy vụ thỏa thuận ngầm giữa Đàn Em Họ Phó và Hứa Vũ Đại. Bảy năm lưu đày ở Hắc Long Giang là cái giá Dung Hải phải trả cho việc từ chối tham gia che giấu hạch tâm.</p>
           ` : `
             <p class="q-locked-hint">Hãy thu thập và phân tích pháp y <em>Văn Bản Khai Trừ Phó Dung Hải</em> (Màn 3) hoặc <em>Bức Thư Mật Tô Châu</em> (Màn 4) để phơi bày ngày tháng bị sửa đổi.</p>
           `}
@@ -475,9 +475,9 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         </div>
         <div class="q-card-body">
           ${q3Solved ? `
-            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Người tạo ra hệ thống phân loại hồ sơ này chính là <strong>Phó Mộc Đăng</strong>. Động cơ của Mộc Đăng không phải thuần túy là lòng tham cá nhân, mà là một nỗ lực tuyệt vọng nhằm ngăn chặn gia tộc bị hủy diệt bởi các thế lực Triệu — Ngô, đồng thời tự dằn vặt vì số tiền 50 triệu USD ông đã bí mật bán thông tin để cứu nguy tài chính cho họ Phó 7 năm trước.</p>
+            <p class="q-answer"><strong>SỰ THẬT TÌM THẤY:</strong> Người tạo ra hệ thống phân loại hồ sơ này chính là <strong>Đàn Em Họ Phó</strong>. Động cơ của Đàn Em Họ Phó không phải thuần túy là lòng tham cá nhân, mà là một nỗ lực tuyệt vọng nhằm ngăn chặn gia tộc bị hủy diệt bởi các thế lực Triệu — Ngô, đồng thời tự dằn vặt vì số tiền 50 triệu USD ông đã bí mật bán thông tin để cứu nguy tài chính cho họ Phó 7 năm trước.</p>
           ` : `
-            <p class="q-locked-hint">Hãy tìm kiếm <em>Băng Ghi Âm Tần Số Riêng</em> (Màn 7), <em>Bản Đồ Thập Vạn Đại Sơn</em> (Màn 8) hoặc <em>Hạch Tâm Lượng Tử</em> (Màn 10) để giải mã toàn bộ bức tranh động cơ của Mộc Đăng.</p>
+            <p class="q-locked-hint">Hãy tìm kiếm <em>Băng Ghi Âm Tần Số Riêng</em> (Màn 7), <em>Bản Đồ Thập Vạn Đại Sơn</em> (Màn 8) hoặc <em>Hạch Tâm Lượng Tử</em> (Màn 10) để giải mã toàn bộ bức tranh động cơ của Đàn Em Họ Phó.</p>
           `}
         </div>
       </div>
@@ -534,7 +534,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
                     <h5>HẬU VẬN NHÂN VẬT:</h5>
                     <div class="fate-row"><strong>Phó Dung Hải:</strong> ${e.epilogues.dunghai}</div>
                     <div class="fate-row"><strong>Phó Đặng Hoàng Anh:</strong> ${e.epilogues.hoanganh}</div>
-                    <div class="fate-row"><strong>Phó Mộc Đăng:</strong> ${e.epilogues.mocdang}</div>
+                    <div class="fate-row"><strong>Đàn Em Họ Phó:</strong> ${e.epilogues.danempho}</div>
                     <div class="fate-row"><strong>Gia Tộc Họ Phó:</strong> ${e.epilogues.pho_clan}</div>
                   </div>
                 ` : ''}
@@ -584,14 +584,14 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
           <div class="c-btn-desc">Bảo toàn khả năng sử dụng và đối chất trong tương lai. Không làm lộ thông tin cho bất kỳ ai.</div>
         </button>
 
-        <button class="custody-btn" data-act="handover" data-target="mocdang">
-          <div class="c-btn-title">2. GIAO CHO PHÓ MỘC ĐĂNG</div>
-          <div class="c-btn-desc">Mộc Đăng sẽ giải mã ngay bằng máy chủ AI và cung cấp intel, nhưng anh ta sẽ kiểm soát thông tin.</div>
+        <button class="custody-btn" data-act="handover" data-target="danempho">
+          <div class="c-btn-title">2. GIAO CHO ĐÀN EM HỌ PHÓ</div>
+          <div class="c-btn-desc">Đàn Em Họ Phó sẽ giải mã ngay bằng máy chủ AI và cung cấp intel, nhưng anh ta sẽ kiểm soát thông tin.</div>
         </button>
 
         <button class="custody-btn" data-act="handover" data-target="dunghai">
           <div class="c-btn-title">3. GIAO CHO PHÓ DUNG HẢI</div>
-          <div class="c-btn-desc">Giúp Dung Hải có bằng chứng minh oan và hỗ trợ chiến đấu, nhưng làm Mộc Đăng cảnh giác.</div>
+          <div class="c-btn-desc">Giúp Dung Hải có bằng chứng minh oan và hỗ trợ chiến đấu, nhưng làm Đàn Em Họ Phó cảnh giác.</div>
         </button>
 
         <button class="custody-btn" data-act="handover" data-target="hoanganh">

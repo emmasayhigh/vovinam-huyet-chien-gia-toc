@@ -13,15 +13,19 @@
   <!-- CSS Modules (phân tách sạch sẽ theo từng tính năng) -->
   <link rel="stylesheet" href="css/base.css?v=5.50">
   <link rel="stylesheet" href="css/hud.css?v=5.50">
-  <link rel="stylesheet" href="css/menu.css?v=5.50">
+  <link rel="stylesheet" href="css/menu.css?v=5.55">
+  <link rel="stylesheet" href="css/banner-roll.css?v=2">
   <link rel="stylesheet" href="css/char-select.css?v=5.50">
-  <link rel="stylesheet" href="css/modals-chronicles.css?v=6.18">
+  <link rel="stylesheet" href="css/modals-chronicles.css?v=6.19">
   <link rel="stylesheet" href="css/ally-select.css?v=5.50">
   <link rel="stylesheet" href="css/campaign-hub.css?v=5.50">
   <link rel="stylesheet" href="css/features.css?v=5.50">
+  <link rel="stylesheet" href="css/raid.css?v=1">
   <link rel="stylesheet" href="css/training.css?v=5.50">
   <link rel="stylesheet" href="css/ui-overhaul.css?v=5.92">
-  <link rel="stylesheet" href="css/mobile.css?v=6.25">
+  <link rel="stylesheet" href="css/mobile.css?v=6.26">
+  <link rel="stylesheet" href="css/ui-polish.css?v=2">
+  <link rel="stylesheet" href="css/world-bounty.css?v=1">
 </head>
 <body>
   <!-- Container trò chơi -->
@@ -197,6 +201,7 @@
               </div>
               <div class="opfp-hp-track"><div id="opfp-p1-hp" class="opfp-hp-fill" style="width:100%"></div><span id="opfp-p1-hp-txt" class="opfp-hp-txt">1000/1000</span></div>
               <div class="opfp-en-track"><div id="opfp-p1-en" class="opfp-en-fill" style="width:0%"></div></div>
+              <div id="opfp-p1-poise-track" class="opfp-poise-track"><div id="opfp-p1-poise" class="opfp-poise-fill" style="width:100%"></div><span id="opfp-p1-poise-txt" class="opfp-poise-txt">ĐỊNH LỰC</span></div>
             </div>
           </div>
 
@@ -214,6 +219,7 @@
               </div>
               <div class="opfp-hp-track opfp-hp-rtl"><div id="opfp-p2-hp" class="opfp-hp-fill opfp-hp-p2" style="width:100%"></div><span id="opfp-p2-hp-txt" class="opfp-hp-txt">1000/1000</span></div>
               <div class="opfp-en-track opfp-hp-rtl"><div id="opfp-p2-en" class="opfp-en-fill" style="width:0%"></div></div>
+              <div id="opfp-p2-poise-track" class="opfp-poise-track opfp-hp-rtl"><div id="opfp-p2-poise" class="opfp-poise-fill" style="width:100%"></div><span id="opfp-p2-poise-txt" class="opfp-poise-txt">ĐỊNH LỰC</span></div>
             </div>
             <img id="opfp-p2-avatar" class="opfp-hud-avatar" src="assets/images/characters/char_bichlam.png" alt="P2">
           </div>
@@ -288,6 +294,7 @@
           <span id="online-hud-room" class="online-hud-room">PHÒNG: ----</span>
           <span id="online-hud-score" class="online-hud-score">0 - 0</span>
           <span id="online-hud-ping" class="online-hud-ping">-- ms</span>
+          <span id="online-hud-result" class="online-hud-result" role="status" hidden></span>
           <button id="btn-online-rematch" class="btn btn-sm btn-primary hidden" type="button">🔄 ĐẤU LẠI</button>
           <button id="btn-online-leave-match" class="btn btn-sm btn-secondary" type="button">RỜI TRẬN</button>
         </div>
@@ -323,7 +330,11 @@
             <div class="vov-gate-hero-side">
               <div class="vov-gate-server-pill" id="gate-server-status">
                 <span class="vov-server-dot online"></span>
-                <span id="gate-server-label">MÁY CHỦ VIỆT VÕ ĐẠO • TRỰC TUYẾN</span>
+                <span id="gate-server-label">MÁY CHỦ S1: ĐOẠN NGHĨA ĐÀI — ONLINE</span>
+                <select id="gate-server-select" class="vov-gate-server-select" aria-label="Chọn máy chủ đăng nhập">
+                  <option value="cloud">S1: Cloud Online</option>
+                  <option value="local">S2: Nội Bộ (Offline)</option>
+                </select>
               </div>
               <div class="vov-gate-brand">
                 <span class="vov-gate-kicker">VIỆT VÕ ĐẠO • HUYẾT CHIẾN GIA TỘC</span>
@@ -365,7 +376,7 @@
                 </label>
                 <label id="gate-displayname-row" class="online-field hidden">
                   <span>Tên Võ Sĩ Hiển Thị</span>
-                  <input id="gate-displayname" class="online-input vov-gate-input" type="text" maxlength="24" placeholder="Tên hiển thị trên Lôi Đài &amp; BXH">
+                  <input id="gate-displayname" class="online-input vov-gate-input" type="text" maxlength="24" placeholder="Tên hiển thị trên Võ Đài &amp; BXH">
                 </label>
                 <label class="online-field">
                   <span>Mật Khẩu</span>
@@ -412,7 +423,7 @@
             </div>
             <div class="top-clan-text">
               <div class="top-clan-title">HỌ PHÓ</div>
-              <div class="top-clan-sub">BẤT DIỆT</div>
+              <div class="top-clan-sub">ĐẠI SẢNH</div>
             </div>
             <div class="top-clan-quote">
               “Vovinam - Việt Võ Đạo, Tinh hoa dân tộc, sức mạnh Việt Nam.”
@@ -435,34 +446,22 @@
               <span class="top-pill-icon">☁️</span>
               <span class="top-pill-label">Tài Khoản</span>
             </button>
-            <button id="btn-top-online" class="top-pill-btn online-pill-highlight" title="Đấu Online 1v1 PvP &amp; 2P Co-op Đánh Boss" aria-label="Đấu Online">
-              <span class="top-pill-icon">🌐</span>
-              <span class="top-pill-label">Online</span>
-            </button>
-            <button id="btn-top-shop" class="top-pill-btn shop-pill-highlight" title="Cửa Hàng Gia Tộc — Chiêu Mộ Phó Văn Anh & Phó Tiến Đăng" aria-label="Cửa Hàng">
-              <span class="top-pill-icon">🛒</span>
-              <span class="top-pill-label">Cửa Hàng</span>
-            </button>
             <button id="btn-top-notif" class="top-pill-btn" title="Thông Báo & Cập Nhật Mới" aria-label="Thông Báo">
               <span class="top-pill-icon">🔔</span>
               <span class="top-pill-label">Thông Báo</span>
               <span class="notif-badge-dot"></span>
             </button>
-            <button id="btn-top-profile" class="top-pill-btn" title="Hồ Sơ Người Chơi & Chiến Tích Gia Tộc" aria-label="Hồ Sơ Gia Tộc">
+            <button id="btn-top-profile" class="top-pill-btn" title="Hồ sơ người chơi và thành tích" aria-label="Hồ sơ người chơi">
               <span class="top-pill-icon">👤</span>
-              <span class="top-pill-label">Gia Tộc</span>
-            </button>
-            <button id="btn-top-dossier" class="top-pill-btn" title="Hồ Sơ Nhân Vật & Tiểu Sử 13 Cao Thủ" aria-label="Hồ Sơ Nhân Vật">
-              <span class="top-pill-icon">📖</span>
-              <span class="top-pill-label">Nhân Vật</span>
+              <span class="top-pill-label">Hồ sơ</span>
             </button>
             <button id="btn-top-settings" class="top-pill-btn" title="Cài Đặt Hệ Thống" aria-label="Cài Đặt">
               <span class="top-pill-icon">⚙️</span>
               <span class="top-pill-label">Cài Đặt</span>
             </button>
-            <button id="btn-top-exit" class="top-pill-btn btn-danger-pill" title="Thoát Game" aria-label="Thoát">
+            <button id="btn-top-exit" class="top-pill-btn btn-danger-pill" title="Thoát Game hoặc Đăng Xuất Đổi Tài Khoản" aria-label="Thoát hoặc Đăng xuất">
               <span class="top-pill-icon">🚪</span>
-              <span class="top-pill-label">Thoát</span>
+              <span class="top-pill-label">Thoát / Đăng xuất</span>
             </button>
 
             <!-- Tiện ích Phụ (Âm thanh, Toàn màn hình, Phím ảo) -->
@@ -491,7 +490,7 @@
             </h1>
             <div class="title-filigree-divider">
               <span class="filigree-line left"></span>
-              <span class="filigree-text">❖ NĂM HỒI • BẢY MÀN • BỐN KẾT THÚC ❖</span>
+              <span class="filigree-text">VIỆT VÕ ĐẠO</span>
               <span class="filigree-line right"></span>
             </div>
           </div>
@@ -503,7 +502,7 @@
               <span class="btn-brush-icon emblem-crossed-swords">⚔️</span>
               <div class="btn-brush-text-wrap">
                 <span class="btn-brush-main">CHIẾN DỊCH</span>
-                <span class="btn-brush-sub">Khám phá cốt truyện 7 Hồi</span>
+                <span class="btn-brush-sub">6 hồi · 21 màn</span>
               </div>
               <span class="btn-corner-bracket top-left"></span>
               <span class="btn-corner-bracket bottom-right"></span>
@@ -519,11 +518,20 @@
             </button>
 
             <!-- 2b. ĐẤU ONLINE (1v1 PvP VÕ ĐÀI & 2P CO-OP BOSS) -->
-            <button id="btn-online-mode" class="nav-brush-btn online-nav-btn" title="Kết nối Server đấu 1v1 PvP Võ Đài hoặc 2P Co-op Đánh Boss">
+            <button id="btn-online-mode" class="nav-brush-btn online-nav-btn" title="Kết nối Server đấu 1v1 PvP Võ Đài, Giải Đấu 4P, Xem Trận & 2P Co-op Boss">
               <span class="btn-brush-icon">🌐</span>
               <div class="btn-brush-text-wrap">
                 <span class="btn-brush-main">ĐẤU ONLINE</span>
-                <span class="btn-brush-sub">1v1 Võ Đài • 2P Co-op Boss</span>
+                <span class="btn-brush-sub" id="online-title-subtitle">Cần đăng nhập để đấu Online</span>
+              </div>
+            </button>
+
+            <!-- 2c. BOSS WORLD TOÀN SERVER (1 TUẦN / CON, MỐC 10% NHẬN THƯỞNG) -->
+            <button id="btn-nav-world-boss" class="nav-brush-btn world-boss-nav-btn" type="button" title="Boss World Toàn Server hàng tuần — Đóng góp sát thương nhận thưởng mỗi 10% máu!">
+              <span class="btn-brush-icon">🌋</span>
+              <div class="btn-brush-text-wrap">
+                <span class="btn-brush-main">BOSS WORLD</span>
+                <span class="btn-brush-sub">Toàn server · Thưởng mốc 10%</span>
               </div>
             </button>
 
@@ -532,7 +540,7 @@
               <span class="btn-brush-icon">👥</span>
               <div class="btn-brush-text-wrap">
                 <span class="btn-brush-main">VÕ SĨ</span>
-                <span class="btn-brush-sub">Hồ sơ 9 nhân vật &amp; Viện trợ</span>
+                <span class="btn-brush-sub">Trang phục và trợ chiến</span>
               </div>
             </button>
 
@@ -542,6 +550,14 @@
               <div class="btn-brush-text-wrap">
                 <span class="btn-brush-main">KHO ĐỒ</span>
                 <span class="btn-brush-sub">Trang bị • Bí kíp võ thuật</span>
+              </div>
+            </button>
+
+            <button id="btn-nav-friends" class="nav-brush-btn" type="button" aria-haspopup="dialog" aria-controls="friends-modal">
+              <span class="btn-brush-icon" aria-hidden="true">🤝</span>
+              <div class="btn-brush-text-wrap">
+                <span class="btn-brush-main">ĐỒNG MÔN</span>
+                <span class="btn-brush-sub">Bạn bè và lời mời</span>
               </div>
             </button>
 
@@ -555,7 +571,7 @@
             </button>
 
             <!-- Nút ẩn để bảo toàn tương thích ngược cho các script cũ -->
-            <button id="btn-nav-solo" style="display:none;" aria-hidden="true"></button>
+            <button id="btn-nav-solo" style="display:none;" aria-hidden="true" title="Chế độ một người" aria-label="Chế độ một người"></button>
           </nav>
 
           <!-- Banner Mini Sự Kiện Bên Dưới Menu -->
@@ -567,6 +583,43 @@
               <span class="mini-event-date">12/10 - 26/10</span>
             </div>
           </div>
+        </div>
+
+        <!-- KHỐI GÓC DƯỚI PHẢI: SỰ KIỆN TRANG PHỤC & THANH TIỆN ÍCH NHANH -->
+        <div class="hall-right-dock">
+          <button id="btn-hall-skin-banner" class="hall-skin-banner" type="button">
+            <span class="hall-skin-art folklore-hall-art" aria-hidden="true">
+              <img src="assets/images/cards/event_ma_quy_dan_gian_ky.png" alt="">
+            </span>
+            <span class="hall-skin-caption">
+              <span><strong>Ma Quỷ Dân Gian Ký</strong><small>Sự kiện trang phục</small></span>
+              <span class="hall-skin-cost">60 💎 <span aria-hidden="true">›</span></span>
+            </span>
+          </button>
+
+          <nav class="hall-bottom-dock" aria-label="Tiện ích đại sảnh">
+            <button id="btn-top-gift-code" class="top-pill-btn hall-dock-btn" type="button" title="Gift Code" aria-label="Gift Code" aria-haspopup="dialog" aria-controls="gift-code-dialog">
+              <span class="top-pill-icon" aria-hidden="true">🎁</span>
+              <span class="top-pill-label">Gift Code</span>
+            </button>
+            <button id="btn-top-bounties" class="top-pill-btn hall-dock-btn" type="button" title="Bảng Nhiệm Vụ Ngày &amp; Tuần — Nhận Vàng, Kim Cương &amp; Vé Quay Banner" aria-label="Nhiệm Vụ Ngày Tuần">
+              <span class="top-pill-icon" aria-hidden="true">📜</span>
+              <span class="top-pill-label">Nhiệm Vụ</span>
+              <span id="top-bounty-dot" class="notif-badge-dot" style="display:none;"></span>
+            </button>
+            <button id="btn-top-shop" class="top-pill-btn shop-pill-highlight hall-dock-btn" title="Cửa Hàng Gia Tộc — Chiêu Mộ Phó Văn Anh & Phó Tiến Đăng" aria-label="Cửa Hàng">
+              <span class="top-pill-icon">🛒</span>
+              <span class="top-pill-label">Cửa Hàng</span>
+            </button>
+            <button id="btn-top-dossier" class="top-pill-btn hall-dock-btn" title="Hồ sơ võ sĩ và tiểu sử" aria-label="Hồ sơ võ sĩ">
+              <span class="top-pill-icon">📖</span>
+              <span class="top-pill-label">Tiểu sử</span>
+            </button>
+            <button id="btn-quick-ranking" class="top-pill-btn hall-dock-btn" type="button" title="Bảng Xếp Hạng Võ Đạo &amp; Thành Tích" aria-label="Bảng Xếp Hạng">
+              <span class="top-pill-icon" aria-hidden="true">🏆</span>
+              <span class="top-pill-label">Xếp Hạng</span>
+            </button>
+          </nav>
         </div>
 
         <!-- THANH HỒ SƠ NGƯỜI CHƠI GÓC DƯỚI TRÁI -->
@@ -670,11 +723,7 @@
             <span class="quick-bar-icon">📜</span>
             <span class="quick-bar-label">NHIỆM VỤ</span>
           </button>
-          <button id="btn-quick-ranking" class="quick-bar-btn" title="Bảng Xếp Hạng Võ Đạo">
-            <span class="quick-bar-icon">🏆</span>
-            <span class="quick-bar-label">BẢNG XẾP HẠNG</span>
-          </button>
-          <button id="btn-quick-friends" class="quick-bar-btn" title="Đồng Môn Vovinam">
+          <button id="btn-quick-friends" class="quick-bar-btn" type="button" title="Đồng Môn Vovinam" aria-haspopup="dialog" aria-controls="friends-modal">
             <span class="quick-bar-icon">👥</span>
             <span class="quick-bar-label">BẠN BÈ</span>
           </button>
@@ -682,7 +731,7 @@
         <!-- Dấu Ấn Võ Đạo Góc Dưới Phải (Cinematic Martial Watermark) -->
         <div class="menu-cinematic-watermark">
           <div class="watermark-quote">“Bàn tay thép đặt lên trái tim từ ái • Việt Võ Đạo Bất Khuất”</div>
-          <div class="watermark-sub">VOVINAM: HUYẾT CHIẾN GIA TỘC • v5.8.0</div>
+          <div class="watermark-sub">VOVINAM: HUYẾT CHIẾN GIA TỘC<span id="game-build-version"></span></div>
         </div>
       </div>
 
@@ -696,7 +745,7 @@
                 <span class="notif-tag-badge">BẢN CẬP NHẬT v5.22</span>
                 <h3>ĐẠI TU GIAO DIỆN ĐIỆN ẢNH & ĐỒNG MINH CHI VIỆN</h3>
                 <p>• Ra mắt giao diện Main Menu AAA đỉnh cao phong cách Võ Đường Vovinam dưới trăng rằm.</p>
-                <p>• Nâng cấp toàn diện 6 Đồng Minh Viện Trợ: Triệu Đình An (Lá Chắn 250 HP), Đình Bích Lâm (Hồi máu +50 HP & xóa choáng), Hứa Vũ Đại (Bom khói mù 3s & +35% sát thương), Hoàng Anh (Siêu giáp vô địch), Dung Hải (Phá giáp & Xuất huyết), Mộc Đăng (Drone EMP).</p>
+                <p>• Nâng cấp toàn diện 6 Đồng Minh Viện Trợ: Triệu Đình An (Lá Chắn 250 HP), Đình Bích Lâm (Hồi máu +50 HP & xóa choáng), Hứa Vũ Đại (Bom khói mù 3s & +35% sát thương), Hoàng Anh (Siêu giáp vô địch), Dung Hải (Phá giáp & Xuất huyết), Đàn Em Họ Phó (Drone EMP).</p>
                 <p>• Cân bằng cơ chế Boss &amp; Nhân vật: Tối ưu nhịp độ đứng dậy tự nhiên, tinh chỉnh bộ đệm chống chuỗi ngã liên hoàn (1.0s) tạo cảm giác chân thực!</p>
               </div>
             </div>
@@ -775,67 +824,6 @@
             </div>
             <div class="modal-actions">
               <button id="btn-quests-close" class="btn btn-secondary">ĐÓNG</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- MODAL: ĐỒNG MÔN VOVINAM (BẠN BÈ) -->
-        <div id="friends-modal" class="modal-overlay hidden">
-          <div class="modal-card wide-card friends-modal-card">
-            <button class="modal-close-icon" id="btn-friends-close-x" aria-label="Đóng">&times;</button>
-            <h2 class="modal-title">👥 ĐỒNG MÔN VOVINAM & DANH SÁCH VIỆN TRỢ</h2>
-            <div class="friends-grid-layout">
-              <div class="friend-card online">
-                <span class="friend-avatar">🦅</span>
-                <div class="friend-details">
-                  <div class="friend-name">Đình Bích Lâm</div>
-                  <div class="friend-role">Mãnh Tướng Bến Cảng</div>
-                  <div class="friend-status">● Đang trực chiến • Sẵn sàng hỗ trợ (Hồi +50 HP)</div>
-                </div>
-              </div>
-              <div class="friend-card online">
-                <span class="friend-avatar">🛡️</span>
-                <div class="friend-details">
-                  <div class="friend-name">Triệu Đình An</div>
-                  <div class="friend-role">Cận Vệ Thiết Bích</div>
-                  <div class="friend-status">● Đang trực chiến • Khiên Kim Cương 250 HP</div>
-                </div>
-              </div>
-              <div class="friend-card online">
-                <span class="friend-avatar">💼</span>
-                <div class="friend-details">
-                  <div class="friend-name">Hứa Vũ Đại</div>
-                  <div class="friend-role">Ông Trùm Mạng Lưới</div>
-                  <div class="friend-status">● Đang trực chiến • Buff +35% Sát Thương</div>
-                </div>
-              </div>
-              <div class="friend-card online">
-                <span class="friend-avatar">⛰️</span>
-                <div class="friend-details">
-                  <div class="friend-name">Phó Đặng Hoàng Anh</div>
-                  <div class="friend-role">Thần Cước Trấn Sơn</div>
-                  <div class="friend-status">● Đang trực chiến • Siêu Giáp Vô Địch</div>
-                </div>
-              </div>
-              <div class="friend-card online">
-                <span class="friend-avatar">⚔️</span>
-                <div class="friend-details">
-                  <div class="friend-name">Phó Dung Hải</div>
-                  <div class="friend-role">Song Đao Sát Thủ</div>
-                  <div class="friend-status">● Đang trực chiến • Phá Phòng Thủ & Xuất Huyết</div>
-                </div>
-              </div>
-              <div class="friend-card online">
-                <span class="friend-avatar">💻</span>
-                <div class="friend-details">
-                  <div class="friend-name">Phó Mộc Đăng</div>
-                  <div class="friend-role">Kiến Trúc Sư Hack EMP</div>
-                  <div class="friend-status">● Đang trực chiến • EMP Stun & Làm Chậm 35%</div>
-                </div>
-              </div>
-            </div>
-            <div class="modal-actions">
-              <button id="btn-friends-close" class="btn btn-secondary">ĐÓNG</button>
             </div>
           </div>
         </div>
@@ -1001,7 +989,7 @@
 
                   <!-- Dải thông tin màn hiện tại nằm gọn trên chân poster -->
                   <div class="campaign-opt-stage vov-poster-stage-pill">
-                    <span class="stage-tag-badge">ĐANG CHƠI • 5 HỒI 20 MÀN</span>
+                    <span class="stage-tag-badge">ĐANG CHƠI • 6 HỒI 21 MÀN</span>
                     <span id="campaign-cur-stage-name" class="stage-name-highlight">MÀN 1: CON HẺM MƯA ĐỎ</span>
                   </div>
                   <p id="campaign-cur-stage-desc" class="campaign-opt-desc vov-poster-hidden-desc">Tiếp tục cuộc đột nhập căn cứ ngầm đô thị lúc nửa đêm để truy tìm dấu vết Hứa Vũ Đại.</p>
@@ -1121,20 +1109,22 @@
             <p class="exit-desc">Tiến trình và kỷ lục của bạn đã được SaveManager tự động ghi nhớ an toàn. Bạn có muốn thoát về màn hình khởi động không?</p>
             <div class="modal-actions">
               <button id="btn-exit-cancel" class="btn btn-secondary">Ở LẠI CHIẾN ĐẤU</button>
+              <button id="btn-exit-logout" class="btn btn-secondary" type="button">🔄 ĐĂNG XUẤT / ĐỔI TÀI KHOẢN</button>
               <button id="btn-exit-confirm" class="btn btn-danger">XÁC NHẬN THOÁT</button>
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Các Nút Dự Phòng Cho Hệ Thống Cũ (Giữ Tương Thích Tuyệt Đối) -->
-        <div style="display: none;" aria-hidden="true">
-          <button id="btn-start-game"></button>
-          <button id="btn-continue-game"></button>
-          <button id="btn-chapter-map"></button>
-          <button id="btn-boss-rush"></button>
-          <button id="btn-chronicles"></button>
-          <button id="btn-deduction"></button>
-        </div>
+      <!-- Các Nút Dự Phòng Cho Hệ Thống Cũ (Đặt ngoài Title Screen để giữ Đại Sảnh sạch sẽ, vẫn bảo toàn ID tương thích) -->
+      <div id="legacy-compat-buttons" class="hidden" hidden aria-hidden="true">
+        <button id="btn-start-game" title="Bắt đầu chiến dịch" aria-label="Bắt đầu chiến dịch"></button>
+        <button id="btn-continue-game" title="Tiếp tục chiến dịch" aria-label="Tiếp tục chiến dịch"></button>
+        <button id="btn-chapter-map" title="Chọn chương" aria-label="Chọn chương"></button>
+        <button id="btn-boss-rush" title="Liên đấu trùm" aria-label="Liên đấu trùm"></button>
+        <button id="btn-chronicles" title="Biên niên sử" aria-label="Biên niên sử"></button>
+        <button id="btn-deduction" title="Bảng suy luận" aria-label="Bảng suy luận"></button>
+        <button id="btn-top-online" title="Đấu Online 1v1 PvP &amp; 2P Co-op Đánh Boss" aria-label="Đấu Online"></button>
       </div>
 
       <!-- MÀN HÌNH CHỌN MÀN CHƠI -->
@@ -1420,8 +1410,13 @@
               <div id="cs-roster-filters" class="cs-roster-filters">
                 <button type="button" class="cs-filter-pill active" data-filter="all">Tất Cả</button>
                 <button type="button" class="cs-filter-pill" data-filter="owned">Đã Mở</button>
-                <button type="button" class="cs-filter-pill" data-filter="phogia">Họ Phó</button>
-                <button type="button" class="cs-filter-pill" data-filter="shop">🛒 Cửa Hàng</button>
+                <button type="button" class="cs-filter-pill" data-filter="pho">⬡ Họ Phó</button>
+                <button type="button" class="cs-filter-pill" data-filter="trieu">♛ Họ Triệu</button>
+                <button type="button" class="cs-filter-pill" data-filter="ngo">◆ Họ Ngô</button>
+                <button type="button" class="cs-filter-pill" data-filter="dinh">✧ Họ Đình</button>
+                <button type="button" class="cs-filter-pill" data-filter="hua">◈ Hắc Đạo</button>
+                <button type="button" class="cs-filter-pill" data-filter="vovinam">★ Vovinam</button>
+                <button type="button" class="cs-filter-pill" data-filter="shop">🛒 Shop</button>
                 <span id="cs-roster-count" class="cs-roster-count">0 / 0</span>
               </div>
               <!-- Tab 1: Danh sách Tướng -->
@@ -1461,6 +1456,7 @@
               </div>
               <!-- Bottom Carousel & Select Button -->
               <div class="cs-bottom-actions">
+                <button class="roster-details-toggle" type="button" data-roster-details aria-expanded="false">Chỉ số và kỹ năng</button>
                 <button id="btn-char-prev" class="cs-arrow-btn" aria-label="Nhân vật trước">‹</button>
                 <button id="btn-char-start" class="cs-confirm-brush-btn">
                   <span class="cs-brush-wing left"></span>
@@ -1473,6 +1469,7 @@
 
             <!-- Right Column: Lore, Stats & Special Skills -->
             <aside class="cs-right-col">
+              <button class="roster-details-close" type="button" data-roster-details-close>Đóng chỉ số và kỹ năng</button>
               <div class="cs-dossier-card">
                 <div class="cs-name-wrap">
                   <div class="cs-name-header-row">
@@ -1481,6 +1478,10 @@
                   </div>
                   <div id="char-detail-title" class="cs-hero-subname">SÁT THẦN VIỆT VÕ ĐẠO</div>
                   <div id="char-detail-tagline" class="cs-hero-tagline">Khí phách — Chính nghĩa — Bất khuất</div>
+                  <div class="cs-clan-meta-row">
+                    <span id="char-detail-clan-badge" class="cs-clan-badge">★ VOVINAM</span>
+                    <span id="char-detail-synergy-hint" class="cs-synergy-hint">🤝 Duyên: Đình Bích Lâm • Đàn Em Họ Phó</span>
+                  </div>
                 </div>
 
                 <p id="char-detail-bio" class="cs-hero-bio">
@@ -1611,14 +1612,15 @@
                 <!-- Large Full-Body Character Artwork -->
                 <img id="ally-showcase-img" class="cs-hero-img ally-showcase-img" src="assets/images/characters/char_bichlam.png" alt="Đồng minh viện trợ">
                 
-                <!-- Đội hình kết hợp: Võ Sĩ Chính + Trợ Chiến -->
+                <!-- Đội hình kết hợp: Võ Sĩ Chính + Trợ Chiến + Duyên Gia Tộc -->
                 <div id="ally-combo-preview-badge" class="ally-combo-preview-badge">
-                  <span class="combo-tag">⚡ ĐỘI HÌNH KẾT HỢP</span>
+                  <span id="ally-combo-tag" class="combo-tag">⚡ ĐỘI HÌNH KẾT HỢP</span>
                   <div class="combo-pair-row">
                     <span id="ally-combo-hero-label">Ngô Nhất Nghị</span>
                     <span class="combo-plus">🤝</span>
                     <span id="ally-combo-support-label">Tự Động</span>
                   </div>
+                  <div id="ally-combo-synergy-line" class="ally-combo-synergy-line">⭐ Tự chọn đồng minh theo hồi truyện</div>
                 </div>
 
                 <!-- Special Card for Auto / None -->
@@ -1646,6 +1648,7 @@
               <div class="cs-dossier-card ally-dossier-card">
                 <div class="cs-name-wrap">
                   <div class="ally-dossier-tags">
+                    <span id="ally-dossier-clan-badge" class="cs-clan-badge">✧ HỌ ĐÌNH</span>
                     <span id="ally-dossier-role-badge" class="cs-ally-role-badge">HỒI MÁU &amp; CÀN QUÉT</span>
                     <span id="ally-dossier-status-badge" class="ally-status-badge unlocked">ĐÃ KẾT GIAO</span>
                   </div>
@@ -1724,7 +1727,7 @@
           <button class="modal-close-icon" id="btn-map-close-x" aria-label="Đóng">&times;</button>
           <div class="pvz-map-topbar">
             <div>
-              <span class="shop-header-badge">❖ BẢN ĐỒ CHIẾN DỊCH ĐẠI LỤC • 5 HỒI — 20 MÀN ❖</span>
+              <span class="shop-header-badge">❖ BẢN ĐỒ CHIẾN DỊCH ĐẠI LỤC • 6 HỒI — 21 MÀN ❖</span>
               <h2 class="modal-title pvz-map-main-title">HÀNH TRÌNH HUYẾT CHIẾN GIA TỘC</h2>
             </div>
             <button id="btn-map-close" class="btn btn-secondary">QUAY LẠI</button>
@@ -1816,7 +1819,7 @@
             <div class="shop-title-wrap">
               <span class="shop-header-badge">❖ NGÂN KHỐ LỤC GIA CHỦY • TỨ TRỤ HOÀNG KIM ❖</span>
               <h2 class="modal-title shop-modal-title">CỬA HÀNG GIA TỘC HỌ PHÓ</h2>
-              <p class="shop-modal-subtitle">Phân khu rõ ràng: <strong>Chiêu Mộ Võ Sĩ</strong> bằng <strong>Vàng 🪙</strong> &amp; <strong>Mua Trang Phục</strong> bằng <strong>Kim Cương 💎</strong></p>
+              <p class="shop-modal-subtitle">Chiêu mộ bằng Vàng. Mua hoặc quay trang phục bằng Kim Cương.</p>
             </div>
             <div class="shop-wallet-box">
               <div class="shop-wallet-pill gold">
@@ -1836,16 +1839,19 @@
             </div>
           </div>
 
-          <div class="shop-tabs-bar" id="shop-tabs-bar" role="tablist">
-            <button type="button" id="btn-shop-tab-heroes" class="shop-tab-btn active" data-shop-tab="heroes">
-              🥋 CHIÊU MỘ VÕ SĨ (VÀNG 🪙)
+          <div class="shop-tabs-bar" id="shop-tabs-bar" role="tablist" aria-label="Khu cửa hàng">
+            <button type="button" id="btn-shop-tab-heroes" class="shop-tab-btn active" data-shop-tab="heroes" role="tab" aria-selected="true" aria-controls="shop-items-grid">
+              Chiêu mộ võ sĩ
             </button>
-            <button type="button" id="btn-shop-tab-skins" class="shop-tab-btn" data-shop-tab="skins">
-              👘 CỬA HÀNG TRANG PHỤC (KIM CƯƠNG 💎)
+            <button type="button" id="btn-shop-tab-skins" class="shop-tab-btn" data-shop-tab="skins" role="tab" aria-selected="false" aria-controls="shop-items-grid">
+              Mua trang phục
+            </button>
+            <button type="button" id="btn-shop-tab-banner" class="shop-tab-btn" data-shop-tab="banner" role="tab" aria-selected="false" aria-controls="shop-items-grid">
+              Sự kiện
             </button>
           </div>
 
-          <div id="shop-items-grid" class="shop-items-grid">
+          <div id="shop-items-grid" class="shop-items-grid" role="tabpanel" aria-labelledby="btn-shop-tab-heroes">
             <!-- Rendered dynamically by MenuManagerCollections.renderShopItems() -->
           </div>
 
@@ -2172,8 +2178,7 @@
 
           <div class="online-modal-header aov-lobby-header">
             <div class="aov-top-left-emblem">
-              <span class="shop-header-badge aov-live-badge">⚔️ VOVINAM ARENA • ĐẤU ĐÀI TRỰC TUYẾN</span>
-              <h2 class="modal-title aov-modal-title">LÔI ĐÀI ĐẤU ONLINE</h2>
+              <h2 class="modal-title aov-modal-title">Võ Đài Online</h2>
             </div>
             <div class="online-conn-bar aov-conn-bar">
               <span id="online-ping-badge" class="online-ping-badge">Ping: -- ms</span>
@@ -2198,16 +2203,16 @@
             <!-- CỘT TRÁI: HỒ SƠ NGƯỜI CHƠI, CHỌN CHẾ ĐỘ & LOADOUT XUẤT TRẬN -->
             <div class="online-panel aov-season-panel">
               <div class="aov-season-header">
-                <div class="aov-season-num">⚔️</div>
+                <div class="aov-season-num" aria-hidden="true">⚔</div>
                 <div class="aov-season-sub">
-                  <strong>HỒ SƠ ĐẤU TRỰC TUYẾN</strong>
-                  <span id="online-profile-account-badge">Đấu Thường Tự Do • Không Tính Hạng</span>
+                  <strong>VÕ SĨ XUẤT TRẬN</strong>
+                  <span id="online-profile-account-badge">Đấu giao hữu</span>
                 </div>
               </div>
 
               <div class="aov-season-stats">
-                <div class="aov-stat-row"><span>Thắng Giao Hữu</span><strong id="aov-win-streak">0</strong></div>
-                <div class="aov-stat-row"><span>Thể Thức</span><strong class="gold">Giao Hữu 2P</strong></div>
+                <div class="aov-stat-row"><span>Hiệp thắng PvP</span><strong id="aov-win-streak">0</strong></div>
+                <div class="aov-stat-row"><span>Thể thức</span><strong class="gold" id="online-mode-label">Võ Đài 1v1</strong></div>
                 <div class="aov-stat-row"><span>Trạng Thái</span><strong id="online-profile-net-label" style="color:#7dd3fc;">Đang chờ</strong></div>
               </div>
 
@@ -2216,9 +2221,10 @@
                   <img id="online-hero-preview-img" src="assets/images/characters/char_hero_nghi.png" alt="Võ Sĩ">
                 </div>
                 <div class="opfp-hero-meta">
-                  <span id="online-hero-preview-tag" class="opfp-hero-badge">VOVINAM TOÀN DIỆN</span>
+                  <span id="online-hero-preview-tag" class="opfp-hero-badge" title="Phong cách thi đấu của võ sĩ đang chọn">VOVINAM TOÀN DIỆN</span>
                   <h4 id="online-hero-preview-name">NGÔ NHẤT NGHỊ</h4>
                   <p id="online-hero-preview-desc">Cân bằng công thủ • Né hoàn hảo &amp; Phản kích</p>
+                  <output id="online-current-loadout" class="online-current-loadout"></output>
                 </div>
               </div>
 
@@ -2239,16 +2245,19 @@
                 <label class="online-field">
                   <span>Võ Sĩ Xuất Trận</span>
                   <select id="online-char-select" class="online-input">
-                    <option value="nghi">Ngô Nhất Nghị — Vovinam Toàn Diện</option>
-                    <option value="bichlam">Đình Bích Lâm — Quyền Cước Thủy Triều</option>
-                    <option value="dinhan">Triệu Đình An — Hổ Khiên Thiết Bích</option>
-                    <option value="hoanganh">Phó Đặng Hoàng Anh — Lôi Cước Trấn Sơn</option>
-                    <option value="dunghai">Phó Dung Hải — Song Đao Sát Thủ</option>
-                    <option value="vananh">Phó Văn Anh — Hậu Phương Thép</option>
-                    <option value="tiendang">Phó Tiến Đăng — Tàn Ảnh Liên Hoàn</option>
-                    <option value="thienkhanh">Châu Ngọc Thiên Khánh — Kiếm Xu Thiêu Hồn</option>
-                    <option value="huavudai">Hứa Vũ Đại — Ông Trùm Ám Khí</option>
-                    <option value="giangmanh">Ngô Giang Mạnh — Băng Phong Lão Gia</option>
+                    <option value="nghi">Ngô Nhất Nghị</option>
+                    <option value="bichlam">Đình Bích Lâm</option>
+                    <option value="dinhan">Triệu Đình An</option>
+                    <option value="hoanganh">Phó Đặng Hoàng Anh</option>
+                    <option value="dunghai">Phó Dung Hải</option>
+                    <option value="vananh">Phó Văn Anh</option>
+                    <option value="tiendang">Phó Tiến Đăng</option>
+                    <option value="vinhtam">Triệu Vinh Tâm</option>
+                    <option value="thienkhanh">Châu Ngọc Thiên Khánh</option>
+                    <option value="huavudai">Hứa Vũ Đại</option>
+                    <option value="giangmanh">Ngô Giang Mạnh</option>
+                    <option value="danhthuan">Đình Danh Thuần (Raid)</option>
+                    <option value="daotu">Ngô Đào Tử (Raid)</option>
                   </select>
                 </label>
                 <label class="online-field">
@@ -2261,7 +2270,7 @@
                     <option value="dinhan">Triệu Đình An (Khiên Bích)</option>
                     <option value="huavudai">Hứa Vũ Đại (Chiến Thuật)</option>
                     <option value="giangmanh">Ngô Giang Mạnh (Băng Phản)</option>
-                    <option value="mocdang">Phó Mộc Đăng (EMP)</option>
+                    <option value="danempho">Đàn Em Họ Phó (EMP)</option>
                     <option value="none">Độc Hành (Không Trợ Lực)</option>
                   </select>
                 </label>
@@ -2271,14 +2280,19 @@
                 <span>Chế Độ Thi Đấu (Chọn Đấu Trường)</span>
                 <div class="online-mode-switch">
                   <button id="online-mode-pvp" class="online-mode-btn online-mode-card mode-card-pvp active" type="button">
-                    <span class="omc-badge">2P • BO3</span>
-                    <span class="omc-title">⚔️ 1v1 Võ Đài Đối Kháng</span>
+                    <span class="omc-badge" title="Mỗi hiệp phân thắng bằng hạ đo ván hoặc hết giờ.">1v1 · Theo hiệp</span>
+                    <span class="omc-title">Đối kháng 1v1</span>
                     <span class="omc-meta">Quyết đấu kỹ năng thời gian thực</span>
                   </button>
                   <button id="online-mode-coop" class="online-mode-btn online-mode-card mode-card-coop" type="button">
-                    <span class="omc-badge">2P • 20 MÀN</span>
-                    <span class="omc-title">🤝 2P Co-op Chiến Dịch</span>
+                    <span class="omc-badge" title="Hai võ sĩ cùng vượt các màn Chiến Dịch đã mở khóa.">2P · 21 màn</span>
+                    <span class="omc-title">Vượt ải 2P</span>
                     <span class="omc-meta">Hợp lực công phá &amp; hạ Boss</span>
+                  </button>
+                  <button id="online-mode-tournament" class="online-mode-btn online-mode-card mode-card-tourn" type="button">
+                    <span class="omc-badge" title="4 võ sĩ chia 2 cặp Bán Kết và Chung Kết loại trực tiếp.">4P · Cúp Lôi Đài</span>
+                    <span class="omc-title">Giải Đấu 4P</span>
+                    <span class="omc-meta">Bán kết &amp; Chung kết · Có khán giả</span>
                   </button>
                 </div>
               </div>
@@ -2291,7 +2305,8 @@
                   <option value="9">Màn 9 — BOSS: Đình Bích Lâm</option>
                   <option value="13">Màn 13 — BOSS: Phó Dung Hải</option>
                   <option value="17">Màn 17 — BOSS: Triệu Vinh Tâm</option>
-                  <option value="20">Màn 20 — FINAL BOSS: Ngô Giang Mạnh</option>
+                  <option value="20">Màn 20 — Ngô Giang Mạnh</option>
+                  <option value="21">Màn 21 — Vinh Tâm đại báo thù</option>
                 </select>
               </label>
             </div>
@@ -2332,7 +2347,7 @@
                   <div id="online-rooms-list" class="online-rooms-list aov-rooms-list online-rooms-list-tall">
                     <div class="online-empty-arena">
                       <span class="empty-arena-ico">⚔️</span>
-                      <strong>CHƯA CÓ LÔI ĐÀI ĐANG CHỜ</strong>
+                      <strong>CHƯA CÓ PHÒNG VÕ ĐÀI</strong>
                       <span>Nhấn ➕ Tạo Phòng để mở đài mới hoặc ⚡ Tìm Nhanh để ghép cặp tự động!</span>
                     </div>
                   </div>
@@ -2376,7 +2391,7 @@
                       </label>
                       <label class="online-field">
                         <span>Giới Hạn Võ Sĩ</span>
-                        <input class="online-input" type="text" value="2 / 2 Võ Sĩ" readonly>
+                        <input id="online-create-max-players" class="online-input" type="text" value="2 / 2 Võ Sĩ" readonly>
                       </label>
                     </div>
                     <label id="online-create-password-row" class="online-field hidden">
@@ -2398,11 +2413,12 @@
                   </div>
                 </div>
 
-                <!-- 3 Nút Tác Chiến Cuối Sảnh -->
+                <!-- Nút Tác Chiến Cuối Sảnh -->
                 <div class="aov-bottom-ctas">
                   <button id="btn-online-quick-match" class="btn aov-cta-btn" type="button">⚡ Tìm Nhanh</button>
                   <button id="btn-online-coop-quick" class="btn aov-cta-btn" type="button">🤝 2P Co-op</button>
-                  <button id="btn-online-create-room" class="btn aov-cta-btn primary" type="button">➕ Tạo Phòng</button>
+                  <button id="btn-online-raid-mode" class="btn aov-cta-btn online-raid-cta-btn" type="button" title="Vào Khu Vực RAID đánh Boss vượt ải săn vật phẩm mở khóa Võ Sĩ">🐉 RAID MODE</button>
+                  <button id="btn-online-world-boss" class="btn aov-cta-btn" type="button" title="Đánh Boss World toàn Server nhận thưởng mỗi mốc 10% máu">🌋 Boss World</button>
                 </div>
               </div>
             </div>
@@ -2441,6 +2457,8 @@
               <div class="opfp-room-vs-emblem vov-wr-vs">VS</div>
               <div id="online-slot-p2" class="online-slot-card opfp-slot-card opfp-slot-p2 vov-wr-fighter-card empty">P2: Đang chờ đối thủ...</div>
             </div>
+
+            <div id="online-tournament-panel" class="tournament-bracket-panel hidden"></div>
 
             <!-- Thanh Đổi Nhanh Võ Sĩ / Trang Phục / Trợ Chiến ngay trong Phòng Chờ -->
             <div id="online-inroom-loadout" class="online-inroom-loadout">
@@ -2552,11 +2570,177 @@
         </div>
       </div>
 
+      <!-- MODAL: ĐỒNG MÔN VOVINAM (BẠN BÈ) -->
+      <div id="friends-modal" class="modal-overlay hidden">
+        <div class="modal-card wide-card friends-modal-card" role="dialog" aria-modal="true" aria-labelledby="friends-modal-title">
+          <button class="modal-close-icon" id="btn-friends-close-x" aria-label="Đóng">&times;</button>
+          <h2 id="friends-modal-title" class="modal-title">Đồng môn</h2>
+          <form id="friend-request-form" class="friend-request-form">
+            <label for="friend-username">Tên tài khoản</label>
+            <div>
+              <input id="friend-username" class="online-input" name="username" type="text" minlength="2" maxlength="24" autocomplete="off" required>
+              <button class="btn btn-primary" type="submit">Gửi lời mời</button>
+            </div>
+          </form>
+          <p id="friend-status-text" role="status" class="friend-status-text"></p>
+          <div id="friend-links" class="friend-links"></div>
+          <details class="friend-ally-details">
+            <summary>Viện trợ do game điều khiển</summary>
+            <div class="friends-grid-layout">
+            <div class="friend-card online">
+              <span class="friend-avatar">🦅</span>
+              <div class="friend-details">
+                <div class="friend-name">Đình Bích Lâm</div>
+                <div class="friend-role">Mãnh Tướng Bến Cảng</div>
+                <div class="friend-status">● Đang trực chiến • Sẵn sàng hỗ trợ (Hồi +50 HP)</div>
+              </div>
+            </div>
+            <div class="friend-card online">
+              <span class="friend-avatar">🛡️</span>
+              <div class="friend-details">
+                <div class="friend-name">Triệu Đình An</div>
+                <div class="friend-role">Cận Vệ Thiết Bích</div>
+                <div class="friend-status">● Đang trực chiến • Khiên Kim Cương 250 HP</div>
+              </div>
+            </div>
+            <div class="friend-card online">
+              <span class="friend-avatar">💼</span>
+              <div class="friend-details">
+                <div class="friend-name">Hứa Vũ Đại</div>
+                <div class="friend-role">Ông Trùm Mạng Lưới</div>
+                <div class="friend-status">● Đang trực chiến • Buff +35% Sát Thương</div>
+              </div>
+            </div>
+            <div class="friend-card online">
+              <span class="friend-avatar">⛰️</span>
+              <div class="friend-details">
+                <div class="friend-name">Phó Đặng Hoàng Anh</div>
+                <div class="friend-role">Thần Cước Trấn Sơn</div>
+                <div class="friend-status">● Đang trực chiến • Siêu Giáp Vô Địch</div>
+              </div>
+            </div>
+            <div class="friend-card online">
+              <span class="friend-avatar">⚔️</span>
+              <div class="friend-details">
+                <div class="friend-name">Phó Dung Hải</div>
+                <div class="friend-role">Song Đao Sát Thủ</div>
+                <div class="friend-status">● Đang trực chiến • Phá Phòng Thủ & Xuất Huyết</div>
+              </div>
+            </div>
+            <div class="friend-card online">
+              <span class="friend-avatar">💻</span>
+              <div class="friend-details">
+                <div class="friend-name">Đàn Em Họ Phó</div>
+                <div class="friend-role">Kiến Trúc Sư Hack EMP</div>
+                <div class="friend-status">● Đang trực chiến • EMP Stun & Làm Chậm 35%</div>
+              </div>
+            </div>
+          </div>
+            </details>
+          <div class="modal-actions">
+            <button id="btn-friends-refresh" class="btn btn-secondary" type="button">Tải lại</button>
+            <button id="btn-friends-close" class="btn btn-secondary">ĐÓNG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: QUYỂN SÁCH VÕ THUẬT — KẾT QUẢ PVP 1V1 -->
+      <div id="pvp-result-book-modal" class="modal-overlay pvp-book-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pvp-book-winner-name">
+        <div class="pvp-tome-stage">
+          <div id="pvp-tome-book" class="pvp-tome-book">
+            <div class="pvp-tome-cover-flap" aria-hidden="true">
+              <div class="pvp-tome-cover-border">
+                <span class="pvp-tome-cover-tag">VOVINAM • VÕ ĐÀI CHIẾN BÁO</span>
+                <div class="pvp-tome-cover-emblem">📜</div>
+                <div class="pvp-tome-cover-title">VÕ CÔNG BÍ KÍP</div>
+                <div class="pvp-tome-cover-sub">BIÊN NIÊN TRẬN ĐẤU</div>
+              </div>
+            </div>
+            <div class="pvp-tome-page pvp-tome-page-left">
+              <div class="pvp-book-page-head">
+                <span id="pvp-book-round-badge" class="pvp-book-round-badge">VÕ ĐÀI 1V1</span>
+                <span id="pvp-book-outcome-seal" class="pvp-book-seal is-win">THẮNG TRẬN</span>
+              </div>
+              <div class="pvp-book-winner-showcase">
+                <div class="pvp-book-portrait-frame">
+                  <img id="pvp-book-winner-img" src="assets/images/characters/char_hero_nghi.png" alt="Người thắng">
+                </div>
+                <div class="pvp-book-winner-meta">
+                  <span id="pvp-book-winner-kicker" class="pvp-book-winner-kicker">👑 NGƯỜI CHIẾN THẮNG</span>
+                  <h2 id="pvp-book-winner-name" class="pvp-book-winner-name">NGÔ NHẤT NGHỊ</h2>
+                  <div id="pvp-book-winner-char" class="pvp-book-winner-char">Võ Sĩ • Trang phục</div>
+                </div>
+              </div>
+              <div class="pvp-book-reason-box">
+                <div class="pvp-book-reason-label">⚖️ LÝ DO CHIẾN THẮNG</div>
+                <div id="pvp-book-reason-title" class="pvp-book-reason-title">HẠ ĐO VÁN (K.O)</div>
+                <p id="pvp-book-reason-desc" class="pvp-book-reason-desc">Đánh gục đối thủ trên võ đài — toàn thắng hiệp đấu!</p>
+              </div>
+            </div>
+            <div class="pvp-tome-spine" aria-hidden="true"></div>
+            <div class="pvp-tome-page pvp-tome-page-right">
+              <div class="pvp-book-page-head">
+                <span class="pvp-book-round-badge">TỶ SỐ &amp; CHIẾN TÍCH</span>
+                <span id="pvp-book-duration" class="pvp-book-duration">⏱ 00:00</span>
+              </div>
+              <div class="pvp-book-scoreboard">
+                <div class="pvp-book-score-side">
+                  <span class="pvp-score-slot">1P</span>
+                  <strong id="pvp-book-score-p1">0</strong>
+                </div>
+                <span class="pvp-score-vs">:</span>
+                <div class="pvp-book-score-side">
+                  <strong id="pvp-book-score-p2">0</strong>
+                  <span class="pvp-score-slot">2P</span>
+                </div>
+              </div>
+              <div class="pvp-book-fighters">
+                <div id="pvp-book-p1-card" class="pvp-book-fighter-row">
+                  <div class="pvp-bf-head">
+                    <span id="pvp-book-p1-name">1P Võ Sĩ</span>
+                    <span id="pvp-book-p1-hp-pct">100% HP</span>
+                  </div>
+                  <div class="pvp-bf-sub" id="pvp-book-p1-hero">Ngô Nhất Nghị</div>
+                  <div class="pvp-bf-bar"><div id="pvp-book-p1-bar" class="pvp-bf-bar-fill" style="width:100%"></div></div>
+                </div>
+                <div id="pvp-book-p2-card" class="pvp-book-fighter-row">
+                  <div class="pvp-bf-head">
+                    <span id="pvp-book-p2-name">2P Võ Sĩ</span>
+                    <span id="pvp-book-p2-hp-pct">0% HP</span>
+                  </div>
+                  <div class="pvp-bf-sub" id="pvp-book-p2-hero">Đình Bích Lâm</div>
+                  <div class="pvp-bf-bar"><div id="pvp-book-p2-bar" class="pvp-bf-bar-fill" style="width:0%"></div></div>
+                </div>
+              </div>
+              <p id="pvp-book-rematch-status" class="pvp-book-rematch-status"></p>
+              <div class="pvp-book-actions">
+                <button id="btn-pvp-book-rematch" type="button" class="btn btn-primary pvp-book-btn-rematch">🔄 ĐẤU LẠI</button>
+                <button id="btn-pvp-book-exit" type="button" class="btn btn-secondary pvp-book-btn-exit">🚪 THOÁT RA</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <dialog id="gift-code-dialog" aria-labelledby="gift-code-title">
+        <form id="gift-code-form">
+          <h2 id="gift-code-title">Gift Code</h2>
+          <label for="gift-code-input">Mã quà tặng</label>
+          <input id="gift-code-input" class="online-input" type="text" minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus>
+          <p id="gift-code-status" role="status"></p>
+          <div class="gift-code-actions">
+            <button id="gift-code-close" type="button" class="btn btn-secondary">Đóng</button>
+            <button id="gift-code-redeem" type="submit" class="btn btn-primary">Nhận quà</button>
+          </div>
+        </form>
+      </dialog>
+
       <!-- THÔNG BÁO THÀNH TÍCH / MỞ KHÓA -->
       <div id="toast-stack" class="toast-stack"></div>
 
       <!-- ĐIỀU KHIỂN CẢM ỨNG (TOUCH CONTROLS DÀNH CHO MOBILE / TABLET) -->
       <div id="touch-controls" class="touch-controls hidden">
+        <p id="touch-first-hint" hidden>Di chuyển bên trái. Ra đòn và phòng thủ bên phải.</p>
         <div class="touch-dpad">
           <button class="touch-btn touch-up" data-key="KeyW" aria-label="Đi lên trên">▲</button>
           <div class="touch-dpad-middle">
@@ -2608,6 +2792,18 @@
         </div>
       </div>
 
+      <!-- THANH KHÁN GIẢ XEM TRẬN & CỔ VŨ TRỰC TIẾP -->
+      <div id="online-spectator-bar" class="spectator-cheer-bar hidden">
+        <span class="spectator-badge" id="spectator-room-label">👁 KHÁN GIẢ</span>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="❤️" data-cheer-label="Tim!">❤️ Tim</button>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="🔥" data-cheer-label="Quá cháy!">🔥 Cháy!</button>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="👏" data-cheer-label="Đánh hay!">👏 Hay!</button>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="⚡" data-cheer-label="Cố lên!">⚡ Cố lên!</button>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="😂" data-cheer-label="Haha!">😂 Haha</button>
+        <button type="button" class="spectator-cheer-btn" data-cheer-emote="🏆" data-cheer-label="Vô địch!">🏆 Cúp!</button>
+        <button type="button" id="btn-spectator-leave" class="btn btn-sm btn-secondary">◀ Rời khán đài</button>
+      </div>
+
       <!-- CẢNH BÁO XOAY MÀN HÌNH (DÀNH CHO THIẾT BỊ DI ĐỘNG XOAY DỌC) -->
       <div id="orientation-warning" class="orientation-warning">
         <div class="orientation-box">
@@ -2623,7 +2819,7 @@
   <script src="js/core/audio.js?v=6.05"></script>
   <script src="js/core/effects.js?v=6.22"></script>
   <!-- H? TH?NG ??NG K? & NH?N V?T ??C L?P (ngo?i h?nh, animation, ch? s?, n?i t?i, tuy?t k?, ??ng minh) -->
-  <script src="js/entities/characters/characterRegistry.js?v=5.97"></script>
+  <script src="js/entities/characters/characterRegistry.js?v=5.99"></script>
   <script src="js/entities/characters/nghi.js?v=6.14"></script>
   <script src="js/entities/characters/bichlam.js?v=6.14"></script>
   <script src="js/entities/characters/huavudai.js?v=6.14"></script>
@@ -2631,15 +2827,17 @@
   <script src="js/entities/characters/hoanganh.js?v=6.14"></script>
   <script src="js/entities/characters/dunghai.js?v=6.14"></script>
   <script src="js/entities/characters/giangmanh.js?v=6.14"></script>
-  <script src="js/entities/characters/mocdang.js?v=5.49"></script>
+  <script src="js/entities/characters/danempho.js?v=5.49"></script>
   <script src="js/entities/characters/haclang.js?v=5.49"></script>
   <script src="js/entities/characters/thietquyen.js?v=5.49"></script>
   <script src="js/entities/characters/huyetanh.js?v=5.49"></script>
   <script src="js/entities/characters/longvuong.js?v=5.49"></script>
-  <script src="js/entities/characters/vinhtam.js?v=5.49"></script>
+  <script src="js/entities/characters/vinhtam.js?v=5.55"></script>
   <script src="js/entities/characters/vananh.js?v=6.14"></script>
   <script src="js/entities/characters/tiendang.js?v=6.17"></script>
   <script src="js/entities/characters/thienkhanh.js?v=6.23"></script>
+  <script src="js/entities/characters/danhthuan.js?v=1"></script>
+  <script src="js/entities/characters/daotu.js?v=1"></script>
   <script src="js/entities/animation/animationData.js?v=5.49"></script>
   <script src="js/entities/animation/animationBase.js?v=5.97"></script>
   <script src="js/entities/animation/animationPose.js?v=5.49"></script>
@@ -2649,17 +2847,19 @@
   <script src="js/entities/animation/animationBody.js?v=6.20"></script>
   <script src="js/entities/animation.js?v=5.49"></script>
   <script src="js/core/input.js?v=5.49"></script>
-  <script src="js/combat/combat.js?v=6.08"></script>
-  <script src="js/core/save.js?v=6.20"></script>
-  <script src="js/core/account.js?v=6.11"></script>
-  <script src="js/data/skins.js?v=6.20"></script>
+  <script src="js/combat/combat.js?v=6.09"></script>
+  <script src="js/data/saveRules.js?v=1"></script>
+  <script src="js/core/save.js?v=6.26"></script>
+  <script src="js/core/account.js?v=6.15"></script>
+  <script src="js/data/skins.js?v=6.21"></script>
+  <script src="js/data/clans.js?v=1"></script>
   <script src="js/entities/roster.js?v=5.49"></script>
   <script src="js/features/investigation.js?v=5.49"></script>
   <script src="js/features/flashback.js?v=5.49"></script>
   <script src="js/features/confrontation.js?v=5.49"></script>
-  <script src="js/world/story.js?v=5.49"></script>
+  <script src="js/world/story.js?v=5.50"></script>
   <script src="js/entities/player/playerBase.js?v=6.19"></script>
-  <script src="js/entities/player/playerDamage.js?v=6.08"></script>
+  <script src="js/entities/player/playerDamage.js?v=6.09"></script>
   <script src="js/entities/player/playerUltimate.js?v=5.49"></script>
   <script src="js/entities/player/playerInput.js?v=5.82"></script>
   <script src="js/entities/player.js?v=5.49"></script>
@@ -2667,47 +2867,54 @@
   <script src="js/entities/enemy/enemyVariants.js?v=5.49"></script>
   <script src="js/entities/enemy/enemyBosses.js?v=5.49"></script>
   <script src="js/entities/enemy.js?v=5.49"></script>
-  <script src="js/entities/bosses2.js?v=5.49"></script>
+  <script src="js/entities/bosses2.js?v=5.50"></script>
   <script src="js/combat/weapons.js?v=5.49"></script>
   <script src="js/combat/props.js?v=5.49"></script>
-  <script src="js/data/stages.js?v=5.83"></script>
+  <script src="js/data/stages.js?v=5.84"></script>
   <script src="js/world/stageManager.js?v=5.49"></script>
   <script src="js/world/stageRenderer.js?v=5.49"></script>
   <script src="js/world/stages.js?v=5.49"></script>
   <script src="js/world/scenery.js?v=5.91"></script>
-  <script src="js/ui/ranking.js?v=6.01"></script>
-  <script src="js/data/training.js?v=5.49"></script>
-  <script src="js/ui/training/trainingDummy.js?v=5.49"></script>
-  <script src="js/ui/training/trainingManagerBase.js?v=6.19"></script>
+  <script src="js/ui/ranking.js?v=6.02"></script>
+  <script src="js/data/training.js?v=5.50"></script>
+  <script src="js/ui/training/trainingDummy.js?v=5.51"></script>
+  <script src="js/ui/training/trainingManagerBase.js?v=6.20"></script>
   <script src="js/ui/training/trainingModes.js?v=6.19"></script>
-  <script src="js/ui/training/trainingManagerOverlay.js?v=6.14"></script>
+  <script src="js/ui/training/trainingManagerOverlay.js?v=6.18"></script>
   <script src="js/ui/training.js?v=5.49"></script>
   <script src="js/features/deduction.js?v=5.49"></script>
   <script src="js/features/bossRush.js?v=6.05"></script>
+  <script src="js/features/raid.js?v=1"></script>
+  <script src="js/features/bounties.js?v=1"></script>
+  <script src="js/features/worldBoss.js?v=1"></script>
   <script src="js/entities/allySystem.js?v=5.49"></script>
   <script src="js/ui/tutorial/tutorialDummy.js?v=5.49"></script>
-  <script src="js/ui/tutorial/tutorialManagerBase.js?v=5.92"></script>
+  <script src="js/ui/tutorial/tutorialManagerBase.js?v=5.93"></script>
   <script src="js/ui/tutorial/tutorialManagerOverlay.js?v=5.49"></script>
   <script src="js/ui/tutorial.js?v=5.49"></script>
-  <script src="js/ui/uiCore.js?v=5.81"></script>
+  <script src="js/ui/uiCore.js?v=5.82"></script>
   <script src="js/ui/ui.js?v=5.97"></script>
   <script src="js/ui/menu/charSlots.js?v=5.49"></script>
-  <script src="js/ui/menu/menuBase.js?v=6.02"></script>
-  <script src="js/ui/menu/charselect/charSelectCore.js?v=6.14"></script>
-  <script src="js/ui/menu/charselect/charSelectDemo.js?v=5.97"></script>
-  <script src="js/ui/menu/charselect/charSelectDeployment.js?v=5.97"></script>
+  <script src="js/ui/menu/menuBase.js?v=6.04"></script>
+  <script src="js/ui/menu/charselect/charSelectCore.js?v=6.17"></script>
+  <script src="js/ui/menu/charselect/charSelectDemo.js?v=6.00"></script>
+  <script src="js/ui/menu/charselect/charSelectDeployment.js?v=5.98"></script>
   <script src="js/ui/menu/charSelect.js?v=5.49"></script>
-  <script src="js/ui/menu/collections.js?v=5.97"></script>
+  <script src="js/ui/menu/bannerRollScenes.js?v=1"></script>
+  <script src="js/ui/menu/bannerRoll.js?v=1"></script>
+  <script src="js/ui/menu/collections.js?v=6.02"></script>
   <script src="js/ui/menu/settings.js?v=5.49"></script>
   <script src="js/ui/menu/chronicles.js?v=5.49"></script>
   <script src="js/ui/menu.js?v=5.49"></script>
   <script src="js/core/gameBase.js?v=6.13"></script>
   <script src="js/core/gameWave.js?v=6.05"></script>
   <script src="js/core/gameCamera.js?v=5.94"></script>
-  <script src="js/core/gameFlow.js?v=6.02"></script>
+  <script src="js/core/gameFlow.js?v=6.04"></script>
   <script src="js/core/gameStory.js?v=6.01"></script>
-  <script src="js/core/gameRender.js?v=6.01"></script>
-  <script src="js/core/game.js?v=6.20"></script>
-  <script src="js/core/main.js?v=6.25"></script>
+  <script src="js/core/gameRender.js?v=6.03"></script>
+  <script src="js/core/game.js?v=6.24"></script>
+  <script src="js/ui/menu/giftCode.js?v=2"></script>
+  <script src="js/ui/uiPolish.js?v=2"></script>
+  <script src="js/core/main.js?v=6.30"></script>
 </body>
 </html>

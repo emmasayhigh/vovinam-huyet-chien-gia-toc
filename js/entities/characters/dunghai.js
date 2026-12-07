@@ -53,9 +53,9 @@
       styleType: 'boss_dunghai',
       portrait: 'boss_dunghai',
       playable: true,
-      role: 'Kẻ bị khai trừ khỏi họ Phó, nhân vật phản trắc trung tâm của Hồi II & IV.',
-      motive: 'Động cơ thật sự phức tạp hơn vẻ ngoài: hắn bị cắt khỏi gia tộc, và hắn biết ai đã sửa hồ sơ.',
-      bio: 'Dung Hải đánh không theo nhịp cố định. Hắn đánh lừa, tạo khoảng cách rồi áp sát, dùng môi trường để tạo lợi thế. Trong trận đấu hắn dừng lại để nói — và mỗi câu nói đều khiến người chơi nghi ngờ thông tin mình nhận.',
+      role: 'Kẻ bị khai trừ khỏi họ Phó sau 7 năm lưu đày vùng tuyết Hắc Long Giang — liên minh cùng thợ câu Ngô Đào Tử và Thiên Khánh mưu hại Đàn Em Họ Phó.',
+      motive: 'Ôm hận 7 năm lưu đày mất hết danh phận và biết ai đã cố tình ngụy tạo ngày ký lệnh khai trừ; trong nỗi oán hận, hắn câu kết với Ngô Đào Tử dựng bẫy bờ Tây Hồ.',
+      bio: 'Trong những năm bị lưu đày ở Hắc Long Giang, Dung Hải kết thân với Ngô Đào Tử — cao thủ Thái Cực Điếu Pháp từng bắt nạt Đàn Em Họ Phó thuở nhỏ — và nhận sự tiếp tay của Châu Ngọc Thiên Khánh. Hắn dẫn đường cho quân Triệu Vinh Tâm lên Thập Vạn Đại Sơn trước khi bị Hoàng Anh quật ngã, rồi phối hợp kế hoạch phục kích Đàn Em Họ Phó bên hồ Hàng Châu trước khi bị bóc trần và áp giải về gia tộc chuộc tội.',
       fightingStyle: 'Nhịp bất quy tắc, đánh lừa, thình lình áp sát, dùng môi trường, hội thoại tâm lý giữa trận.',
       strengths: 'Không có rhythm cố định nên khó đọc, có pha cancel, cấu rỉa từ xa bằng đồ vật môi trường.',
       weaknesses: 'Bị lộ quá khứ khi nói nhiều — giai đoạn cuối để lộ động cơ thật sự, cũng là lúc hắn dễ tổn thương nhất.',
@@ -69,11 +69,15 @@
       ultimate: null,
       stats: { power: 3, speed: 4, defense: 2, technique: 5, range: 4 },
       relations: [
-        { who: 'Phó Mộc Đăng', rel: 'Người đã ký quyết định khai trừ hắn' },
-        { who: 'Hứa Vũ Đại', rel: 'Từng làm việc cho mạng lưới ngầm' },
-        { who: 'Ngô Nhất Nghị', rel: 'Kẻ có thể tha thứ hoặc giết hắn' }
+        { who: 'Đàn Em Họ Phó', rel: 'Người ký lệnh khai trừ lưu đày 7 năm ở Hắc Long Giang' },
+        { who: 'Ngô Đào Tử', rel: 'Bạn thân thời lưu đày — cùng lập kế hoạch Thái Cực Điếu Pháp bẫy Đàn Em Họ Phó bên Tây Hồ' },
+        { who: 'Châu Ngọc Thiên Khánh', rel: 'Kẻ cung cấp tin giả và công ty bình phong tiếp tay cho âm mưu Tây Hồ' },
+        { who: 'Phó Đặng Hoàng Anh', rel: 'Người gạt phăng cán cuốc đánh gãy vai Dung Hải khi hắn toan đánh lén trên núi' }
       ],
-      events: ['Hồi II: Lần đầu đối đầu — hắn bỏ chạy và để lại manh mối', 'Hồi IV: Sự thật về động cơ được hé lộ qua gameplay'],
+      events: [
+        'Hồi II & V: Dẫn đường cho Vinh Tâm tấn công Thập Vạn Đại Sơn và bị Hoàng Anh bắt sống',
+        'Hồi VI–VIII: Hợp lực cùng Ngô Đào Tử & Thiên Khánh lập bẫy Tây Hồ trước khi âm mưu sụp đổ hoàn toàn'
+      ],
       unlock: { type: 'stage', stage: 7, text: 'Hoàn thành Màn 7 (Trạm Sát Thủ Ngầm)' }
     },
 
@@ -90,7 +94,7 @@
       color: '#84cc16',
       image: 'assets/images/characters/char_dunghai.png',
       vovinamImage: 'assets/images/characters/char_dunghai_vovinam.png',
-      bio: 'Kẻ từng bị khai trừ khỏi gia tộc, mang theo bí mật động trời về hồ sơ bị đánh cắp. Lối đánh bất quy tắc kết hợp thủ thuật tâm lý khiến đối thủ bối rối.',
+      bio: 'Cựu thành viên họ Phó ôm mối hận 7 năm lưu đày vùng tuyết Hắc Long Giang. Trong tuyệt vọng, anh kết thân cùng Ngô Đào Tử và Châu Ngọc Thiên Khánh lập bẫy Tây Hồ, sử dụng song đoản đao và thân pháp hủy chiêu xuất quỷ nhập thần.',
       stats: { power: 75, speed: 90, defense: 60, technique: 95 },
       skills: [
         { key: 'J / K', icon: '🗡️', name: 'Song Đao Liên Hoàn', desc: 'Chém chớp nhoáng gây hiệu ứng xuất huyết DoT.' },

@@ -130,6 +130,9 @@ class TrainingManagerBase {
       if (typeof game.player.setCharacter === 'function') game.player.setCharacter(targetChar);
       if (typeof game.player.reset === 'function') game.player.reset(360, 580);
       else { game.player.x = 360; game.player.y = 580; }
+      if (typeof game.player.applyClanSynergy === 'function') {
+        game.player.applyClanSynergy(window.allyManager ? window.allyManager.selectedAllyId : chosenAlly, { isPvp: false });
+      }
       game.player.facing = 1;
       game.player.hp = game.player.maxHp || 1000;
       game.player.energy = 100;
@@ -215,6 +218,10 @@ class TrainingManagerBase {
       p._activeNguTinhUltFx = null;
       if (p.hitTargets && typeof p.hitTargets.clear === 'function') p.hitTargets.clear();
       p.hp = p.maxHp || 100;
+      if (p.charId === 'vinhtam') {
+        p.applySelectedPassives();
+        p.invincibleTimer = 0;
+      }
       if (this.noCooldown) p.energy = p.maxEnergy || 100;
       if (window.uiManager) {
         window.uiManager.updatePlayerHp(p.hp, p.maxHp || 100);

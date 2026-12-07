@@ -59,7 +59,9 @@
     'passive_nhatKiem', 'passive_hanBang', 'passive_batBai', 'passive_bangThan',
     'passive_nhanNgocHuyet', 'passive_hachTamXichHuyet', '_xichHuyetArmorTriggered', 'passive_longBoChanThien', 'passive_baKhiTocTruong',
     'passive_hanNguyetSongTuyet', 'passive_bangTinhHoMenh', 'passive_nguyetAnhBoPhap', 'passive_tuyetSatDoanNghia',
-    'passive_hoSoSaoKe', 'passive_laChanThanhKhoan', 'passive_tanAnhTheThan', 'passive_bayNguocTayHo', '_quantumShieldTimer', '_lastMaMove'
+    'passive_hoSoSaoKe', 'passive_laChanThanhKhoan', 'passive_tanAnhTheThan', 'passive_bayNguocTayHo', '_quantumShieldTimer', '_lastMaMove',
+    'passive_oCanThep', 'passive_luoiDien88', 'passive_traLongTinh', 'passive_tamKhienDaiDuong',
+    'passive_muonLucThaiCuc', 'passive_quangMoiVanCan', 'passive_khiHuyetHoiTuc', 'passive_luoiNuocAmDuong'
   ];
 
   class CharacterRegistrySystem {
@@ -271,6 +273,10 @@
         if (baseStyle.cane) defaults.cane = true;
         if (baseStyle.quantumGauntlets) defaults.quantumGauntlets = true;
         if (baseStyle.cigar) defaults.cigar = true;
+        if (charId === 'danhthuan') {
+          if (baseStyle.glasses) defaults.glasses = true;
+          if (baseStyle.gloves) defaults.gloves = baseStyle.gloves;
+        }
       }
       if (def && def.appearance && def.appearance.vovinamSkin) {
         return Object.assign(defaults, def.appearance.vovinamSkin);
@@ -341,6 +347,14 @@
       player._fiendSummonCd = 0;
       player._fiendSummonFlashTimer = 0;
       player._hapTinhHealCd = 0;
+      player._danhThuanNets = [];
+      player._danhThuanShieldCd = 0;
+      player._teaCalmCd = 0;
+      player._danhThuanNetCd = 0;
+      player._daoTuStacks = 0;
+      player._daoTuShieldCd = 0;
+      player._daoTuHealCd = 0;
+      player._daoTuHookCd = 0;
 
       // Phục hồi chỉ số gốc trước khi áp dụng nội tại (chống lỗi nhân chồng chỉ số khi gọi lại applySelectedPassives)
       if (typeof player._baseSpeed === 'number') player.speed = player._baseSpeed;
@@ -391,6 +405,22 @@
       return false;
     }
 
+    tryCharacterAttack(player, input) {
+      return this.resolveDefinitionForPlayer(player)?.actions?.onInput(player, input) || false;
+    }
+
+    updateCharacterAction(player, enemies) {
+      return this.resolveDefinitionForPlayer(player)?.actions?.onAction(player, enemies) || false;
+    }
+
+    renderCharacterEffects(player, ctx, camera) {
+      this.resolveDefinitionForPlayer(player)?.actions?.render(player, ctx, camera);
+    }
+
+    renderCharacterGroundEffects(player, ctx, camera) {
+      this.resolveDefinitionForPlayer(player)?.actions?.renderGround?.(player, ctx, camera);
+    }
+
     onDodge(player, dodgeCtx) {
       const def = this.resolveDefinitionForPlayer(player);
       if (def && def.passives && typeof def.passives.onDodge === 'function') {
@@ -432,6 +462,10 @@
         if (used) {
           if (!(player.stanceSkillCooldown > 0)) {
             player.stanceSkillCooldown = 6.0;
+          }
+          const isPvpFight = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+          if (!isPvpFight && typeof player.synergyCooldownMul === 'number' && player.synergyCooldownMul > 0 && player.synergyCooldownMul < 1) {
+            player.stanceSkillCooldown = +(player.stanceSkillCooldown * player.synergyCooldownMul).toFixed(2);
           }
           if ((player.stamina || 0) <= prevStamina) {
             player.stamina = Math.max(0, (player.stamina || 0) - 12);
@@ -511,7 +545,11 @@
       const skinId = player ? this.getEquippedSkin(player) : ((window.saveManager && typeof window.saveManager.getEquippedSkin === 'function') ? window.saveManager.getEquippedSkin(targetId) : 'default');
       if (def && def.ultimateRuntime) {
         if (def.ultimateRuntime.skinCinematics && def.ultimateRuntime.skinCinematics[skinId]) {
-          return def.ultimateRuntime.skinCinematics[skinId];
+          const cin = def.ultimateRuntime.skinCinematics[skinId];
+          if (player && player._namCheoUltForm === 1 && cin.altTsunami) {
+            return cin.altTsunami;
+          }
+          return cin;
         }
         if (def.ultimateRuntime.cinematic) {
           return def.ultimateRuntime.cinematic;
@@ -714,6 +752,7 @@
       const hasAura = !!(player && player.auraArmor && (player.auraArmorTimer || 0) > 0);
 
       const BADGE_META = {
+        vinhtam:   { wu: 'BẪY CỌC TIỀN', hand: 'PHẢN TAY', leg: 'PHẢN CHÂN', dodge: 'LÙI NÉ ĐÒN' },
         nghi:      { wu: 'TỤ KHÍ',    hand: 'GẠT QUYỀN', leg: 'GẠT TRỤ',   dodge: 'NÉ BỘ' },
         bichlam:   { wu: 'CUỒNG PHONG', hand: 'HUYẾT TRẢO', leg: 'SONG CƯỚC', dodge: 'PHI THÂN' },
         huavudai:  { wu: 'KIM TIỀN',  hand: 'TRẤN GẬY',  leg: 'QUÉT GẬY',  dodge: 'THOÁI BỘ' },
@@ -723,7 +762,9 @@
         giangmanh: { wu: 'KIẾM QUYẾT', hand: 'PHONG SƯƠNG', leg: 'TOÁI BĂNG', dodge: 'BĂNG BỘ' },
         vananh:    { wu: 'HABANA',    hand: 'GÍ SÚNG',   leg: 'BẺ KHỚP',   dodge: 'KHÓI LƯỚT' },
         tiendang:  { wu: 'QUÉT M&A',  hand: 'BẪY NGƯỢC', leg: 'CẮT TẦN SỐ', dodge: 'TÀN ẢNH' },
-        thienkhanh:{ wu: 'TRIỆU HỒI', hand: 'HỎA CHÚ',   leg: 'QUỶ TRẢO',   dodge: 'HỎA ĐỘN' }
+        thienkhanh:{ wu: 'TRIỆU HỒI', hand: 'HỎA CHÚ',   leg: 'QUỶ TRẢO',   dodge: 'HỎA ĐỘN' },
+        danhthuan: { wu: 'THỦY CÁC',  hand: 'THUẬN THỦY', leg: 'VŨ MÔN',   dodge: 'NGỰ THỦY' },
+        daotu:     { wu: 'QUĂNG MỒI', hand: 'XẢ CẦN',    leg: 'ĐẠP SÓNG',   dodge: 'THỦY BỘ' }
       };
       const meta = BADGE_META[charId] || BADGE_META.nghi;
 
@@ -867,6 +908,20 @@
           isBuffActive: shieldOn || critReady,
           accentColor: '#22d3ee'
         };
+      } else if (charId === 'vinhtam') {
+        const throws = player?._vinhTam?.throws || 0;
+        const bodyguard = player?.getCombatReplacement?.();
+        const reduced = hpRatio < 0.25;
+        const progress = throws === 3 ? 'VALI KHỔNG LỒ SẴN SÀNG' : `VALI ${throws}/3`;
+        out = {
+          icon: '💼',
+          name: 'THIẾU GIA BẠC TỈ',
+          pipsMax: 3,
+          pipsFilled: throws,
+          statusText: bodyguard ? `ĐÀN EM ${Math.ceil(bodyguard.hp)}/500 HP` : `${progress}${reduced ? ' • −25% ST NHẬN' : ''}`,
+          isBuffActive: !!bodyguard || reduced || throws === 3,
+          accentColor: '#d8a74c'
+        };
       } else if (charId === 'thienkhanh') {
         const fiends = (player && Array.isArray(player._summonedFiends)) ? player._summonedFiends.filter(f => f && f.life > 0).length : 0;
         const seq = Math.max(0, Math.min(3, (player && player._thienKhanhHitSeq) || 0));
@@ -884,6 +939,34 @@
             : `TÀ CHÚ ${stepLabel} • +10% ST NHẬN`,
           isBuffActive: fiends > 0 || justSummoned || hasAura,
           accentColor: '#ef4444'
+        };
+      } else if (charId === 'danhthuan') {
+        const nets = (player && Array.isArray(player._danhThuanNets)) ? player._danhThuanNets.filter(n => n && n.life > 0).length : 0;
+        const shieldCd = Math.ceil((player && player._danhThuanShieldCd) || 0);
+        out = {
+          icon: '🎏',
+          name: 'THIÊN TRÌ THỦY CÁC',
+          pipsMax: 2,
+          pipsFilled: nets,
+          statusText: nets > 0
+            ? `🌊 ${nets}/2 HỒ CÁ KOI${hasAura ? ' • 🐉 HỘ LONG' : ''}`
+            : (hasAura ? `🐉 VŨ MÔN HỘ LONG (${player.auraArmorTimer.toFixed(1)}s)` : (shieldCd > 0 ? `🐉 HỘ LONG CD ${shieldCd}s` : '🎏 NƯỚC CHẢY TIỀN VỀ')),
+          isBuffActive: nets > 0 || hasAura,
+          accentColor: '#10b981'
+        };
+      } else if (charId === 'daotu') {
+        const stacks = Math.max(0, Math.min(3, (player && player._daoTuStacks) || 0));
+        const hookCd = Math.ceil((player && player._daoTuHookCd) || 0);
+        out = {
+          icon: '🎣',
+          name: 'THÁI CỰC ĐIẾU PHÁP',
+          pipsMax: 3,
+          pipsFilled: stacks,
+          statusText: hasAura
+            ? `🌊 KHIÊN NƯỚC (${player.auraArmorTimer.toFixed(1)}s) • KHÍ ${stacks}/3`
+            : (hookCd > 0 ? `🪝 MỒI CD ${hookCd}s • KHÍ ${stacks}/3` : `🪝 QUĂNG MỒI SẴN SÀNG • KHÍ ${stacks}/3`),
+          isBuffActive: stacks > 0 || hasAura,
+          accentColor: '#14b8a6'
         };
       }
 

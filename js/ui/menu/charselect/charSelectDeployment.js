@@ -12,7 +12,7 @@ const ALLIES_LIST = [
   { id: 'dinhan', name: 'Đình An', fullName: 'Triệu Đình An (Cận Vệ Thiết Bích)', icon: '🛡', role: 'Khiên Kim Cương & Taunt', roleColor: '#d97706', image: 'assets/images/characters/char_dinhan.png' },
   { id: 'huavudai', name: 'Hứa Vũ Đại', fullName: 'Hứa Vũ Đại (Ông Trùm Mạng Lưới)', icon: '⚜', role: 'Chiến Thuật & Bom Khói', roleColor: '#a855f7', image: 'assets/images/characters/char_huavudai.png' },
   { id: 'giangmanh', name: 'Giang Mạnh', fullName: 'Ngô Giang Mạnh (Chủ Gia Tộc Họ Ngô)', icon: '❄', role: 'Phản Đòn & Băng Tê Liệt', roleColor: '#38bdf8', image: 'assets/images/characters/char_giangmanh.png' },
-  { id: 'mocdang', name: 'Mộc Đăng', fullName: 'Phó Mộc Đăng (Kiến Trúc Sư Hack EMP)', icon: '⚡', isSpecial: true, role: 'Khống Chế & Tê Liệt', roleColor: '#00d2ff', image: 'assets/images/characters/char_mocdang.png' },
+  { id: 'danempho', name: 'Đàn Em Họ Phó', fullName: 'Đàn Em Họ Phó (Kiến Trúc Sư Hack EMP)', icon: '⚡', isSpecial: true, role: 'Khống Chế & Tê Liệt', roleColor: '#00d2ff', image: 'assets/images/characters/char_danempho.png' },
   { id: 'none', name: 'Độc Hành', fullName: 'Chiến Đấu Độc Hành (Không Trợ Lực)', icon: '✵', isSpecial: true, role: 'Thử Thách Bản Lĩnh', roleColor: '#c084fc' }
 ];
 
@@ -62,6 +62,12 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         this._shopReturnTarget = 'char-select';
         if (this.charModal) this.charModal.classList.add('hidden');
         this.showShop(slot.id);
+        return;
+      }
+      if (slot.raidExclusive && window.raidManager && typeof window.raidManager.openModal === 'function') {
+        this.click();
+        if (this.charModal) this.charModal.classList.add('hidden');
+        window.raidManager.openModal({ focusCharId: slot.id, returnToCharSelect: true });
         return;
       }
       const orig = (window.CHARACTERS || {})[slot.id];
@@ -149,27 +155,32 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
     this._allyEventsInited = true;
 
     const btnBack = document.getElementById('btn-ally-back');
-    if (btnBack) {
+    if (btnBack && !btnBack.__vovClickBound) {
+      btnBack.__vovClickBound = true;
       btnBack.addEventListener('click', () => this.backToCharSelect());
     }
 
     const btnCloseX = document.getElementById('btn-ally-close-x');
-    if (btnCloseX) {
+    if (btnCloseX && !btnCloseX.__vovClickBound) {
+      btnCloseX.__vovClickBound = true;
       btnCloseX.addEventListener('click', () => this.backToCharSelect());
     }
 
     const btnConfirm = document.getElementById('btn-ally-confirm');
-    if (btnConfirm) {
+    if (btnConfirm && !btnConfirm.__vovClickBound) {
+      btnConfirm.__vovClickBound = true;
       btnConfirm.addEventListener('click', () => this.confirmAllyAndStart());
     }
 
     const btnPrev = document.getElementById('btn-ally-prev');
-    if (btnPrev) {
+    if (btnPrev && !btnPrev.__vovClickBound) {
+      btnPrev.__vovClickBound = true;
       btnPrev.addEventListener('click', () => this.cycleAlly(-1));
     }
 
     const btnNext = document.getElementById('btn-ally-next');
-    if (btnNext) {
+    if (btnNext && !btnNext.__vovClickBound) {
+      btnNext.__vovClickBound = true;
       btnNext.addEventListener('click', () => this.cycleAlly(1));
     }
 
@@ -245,10 +256,37 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
     }
     const heroComboEl = document.getElementById('ally-combo-hero-label');
     const suppComboEl = document.getElementById('ally-combo-support-label');
+    const comboTagEl = document.getElementById('ally-combo-tag');
+    const comboSynEl = document.getElementById('ally-combo-synergy-line');
+    const comboBadgeEl = document.getElementById('ally-combo-preview-badge');
     const slot = (window.CHAR_SLOTS || []).find((s) => s.id === this.selectedChar);
     const allyObj = ALLIES_LIST.find((a) => a.id === allyId) || ALLIES_LIST[0];
     if (heroComboEl && slot) heroComboEl.textContent = slot.slotName || slot.fullName;
     if (suppComboEl && allyObj) suppComboEl.textContent = allyObj.name;
+    if (window.ClanSystem && (comboSynEl || comboTagEl)) {
+      const syn = window.ClanSystem.resolveSynergy(this.selectedChar, allyId);
+      if (comboBadgeEl) comboBadgeEl.classList.toggle('synergy-active', !!(syn && syn.active));
+      if (comboTagEl) {
+        comboTagEl.textContent = (syn && syn.active) ? `${syn.icon} DUYÊN GIA TỘC: ${syn.name}` : '⚡ ĐỘI HÌNH KẾT HỢP';
+        comboTagEl.style.color = (syn && syn.active) ? (syn.color || '#facc15') : '';
+      }
+      if (comboSynEl) {
+        if (syn && syn.active) {
+          comboSynEl.textContent = syn.summary;
+          comboSynEl.style.color = syn.color || '#fef08a';
+        } else if (syn && syn.tier === 'unpaired' && Array.isArray(syn.recommended) && syn.recommended.length > 0) {
+          const namesMap = {
+            bichlam: 'Bích Lâm', hoanganh: 'Hoàng Anh', dunghai: 'Dung Hải',
+            dinhan: 'Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Giang Mạnh', danempho: 'Đàn Em Họ Phó'
+          };
+          comboSynEl.textContent = 'Gợi ý Duyên: ' + syn.recommended.map(r => namesMap[r.allyId] || r.allyId).join(' • ');
+          comboSynEl.style.color = '#94a3b8';
+        } else {
+          comboSynEl.textContent = (syn && syn.lore) || '';
+          comboSynEl.style.color = '#94a3b8';
+        }
+      }
+    }
   }
 
   renderCsSupportGrid(currentAllyId = null) {
@@ -266,6 +304,14 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
       const isUnlocked = a.isSpecial || (window.saveManager ? window.saveManager.isAllyUnlocked(a.id) : true);
       const isSelected = (a.id === activeId);
 
+      const synInfo = (window.ClanSystem && a.id !== 'auto' && a.id !== 'none' && !isHeroActive)
+        ? window.ClanSystem.resolveSynergy(this.selectedChar, a.id)
+        : null;
+      const hasSyn = !!(synInfo && synInfo.active);
+      const allyClan = (window.ClanSystem && a.id !== 'auto' && a.id !== 'none')
+        ? window.ClanSystem.getCharacterClan(a.id)
+        : null;
+
       const card = document.createElement('button');
       card.type = 'button';
       if (!card.dataset) card.dataset = {};
@@ -275,12 +321,13 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         (a.id === 'none' ? ' ally-card-solo' : '') +
         (isSelected ? ' selected active' : '') +
         (isUnlocked ? '' : ' locked') +
-        (isHeroActive ? ' hero-busy locked' : '');
+        (isHeroActive ? ' hero-busy locked' : '') +
+        (hasSyn ? ' has-synergy' : '');
 
       const profile = (window.ALLY_PROFILES && window.ALLY_PROFILES[a.id]) || null;
-      const skillHint = (profile && profile.activeSkill && profile.activeSkill.name)
-        ? `[H] ${profile.activeSkill.name}`
-        : a.role;
+      const skillHint = hasSyn
+        ? `${synInfo.icon} Duyên: ${synInfo.name} (${synInfo.summary})`
+        : ((profile && profile.activeSkill && profile.activeSkill.name) ? `[H] ${profile.activeSkill.name}` : a.role);
 
       if (a.id === 'auto') {
         card.innerHTML = `
@@ -296,6 +343,8 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         card.innerHTML = `
           <div class="cs-card-thumb-wrap ally-dock-avatar-wrap">
             ${a.image ? `<img class="cs-card-img ally-dock-avatar-img" src="${a.image}" alt="${a.name}">` : `<span class="ally-special-thumb-icon ally-dock-avatar-icon">${a.icon}</span>`}
+            ${allyClan ? `<span class="cs-card-clan-chip" style="border-color:${allyClan.color}80; color:${allyClan.color};">${allyClan.crest} ${allyClan.short}</span>` : ''}
+            ${hasSyn ? `<span class="cs-card-synergy-chip" title="${skillHint}">🤝 DUYÊN</span>` : ''}
             ${(!isUnlocked && !isHeroActive) ? '<div class="cs-card-lock-icon"><span>🔒</span></div>' : ''}
             ${isHeroActive ? '<div class="cs-card-busy-badge"><span class="cs-card-busy-icon">⚔️</span><span class="cs-card-busy-text">XUẤT TRẬN</span></div>' : ''}
           </div>
@@ -332,6 +381,14 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
       const isUnlocked = a.isSpecial || (window.saveManager ? window.saveManager.isAllyUnlocked(a.id) : true);
       const isSelected = (a.id === currentAllyId);
 
+      const synInfo = (window.ClanSystem && !isHeroActive && a.id !== 'auto' && a.id !== 'none')
+        ? window.ClanSystem.resolveSynergy(this.selectedChar, a.id)
+        : null;
+      const hasSyn = !!(synInfo && synInfo.active);
+      const allyClan = (window.ClanSystem && a.id !== 'auto' && a.id !== 'none')
+        ? window.ClanSystem.getCharacterClan(a.id)
+        : null;
+
       const card = document.createElement('button');
       card.type = 'button';
       if (!card.dataset) card.dataset = {};
@@ -342,11 +399,14 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         (a.id === 'none' ? ' ally-card-solo' : '') +
         (isSelected ? ' selected active' : '') +
         (isUnlocked ? '' : ' locked') +
-        (isHeroActive ? ' hero-busy locked' : '');
+        (isHeroActive ? ' hero-busy locked' : '') +
+        (hasSyn ? ' has-synergy' : '');
       if (card.setAttribute) card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
 
       if (isHeroActive) {
         card.title = `${a.fullName} — Đang là Võ sĩ Xuất trận chính (Không thể tự chi viện)`;
+      } else if (hasSyn) {
+        card.title = `${a.fullName} — ${synInfo.icon} Duyên Gia Tộc: ${synInfo.name} (${synInfo.summary})`;
       } else if (isUnlocked) {
         card.title = `${a.fullName} — ${a.role}`;
       } else {
@@ -433,6 +493,22 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
           thumbWrap.appendChild(busyWrap);
         }
 
+        if (allyClan) {
+          const clanTag = document.createElement('span');
+          clanTag.className = 'cs-card-clan-chip';
+          clanTag.textContent = `${allyClan.crest} ${allyClan.short}`;
+          clanTag.style.borderColor = `${allyClan.color}80`;
+          clanTag.style.color = allyClan.color;
+          thumbWrap.appendChild(clanTag);
+        }
+
+        if (hasSyn) {
+          const synTag = document.createElement('span');
+          synTag.className = 'cs-card-synergy-chip';
+          synTag.textContent = '🤝 DUYÊN';
+          thumbWrap.appendChild(synTag);
+        }
+
         card.appendChild(thumbWrap);
 
         const banner = document.createElement('div');
@@ -476,6 +552,7 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
 
     // Right column dossier elements
     const dossierRoleBadge = document.getElementById('ally-dossier-role-badge');
+    const dossierClanBadge = document.getElementById('ally-dossier-clan-badge');
     const dossierStatusBadge = document.getElementById('ally-dossier-status-badge');
     const dossierName = document.getElementById('ally-dossier-name');
     const dossierTitle = document.getElementById('ally-dossier-title');
@@ -508,13 +585,14 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         const desc = document.getElementById('ally-special-desc');
         if (icon) icon.textContent = '⭐';
         if (title) title.textContent = 'TỰ ĐỘNG THEO CỐT TRUYỆN';
-        if (desc) desc.textContent = 'Hệ thống tự động kích hoạt đồng minh gắn liền với từng hồi (Màn 1: Đình Bích Lâm, Màn 2: Phó Mộc Đăng, Màn 3: Phó Dung Hải, Màn 4: Hoàng Anh, Màn 5: Đình An).';
+        if (desc) desc.textContent = 'Hệ thống tự động kích hoạt đồng minh gắn liền với từng hồi (Màn 1: Đình Bích Lâm, Màn 2: Đàn Em Họ Phó, Màn 3: Phó Dung Hải, Màn 4: Hoàng Anh, Màn 5: Đình An).';
       }
       if (roleTag) { roleTag.textContent = 'LINH HOẠT'; roleTag.style.background = '#38bdf8'; roleTag.style.borderColor = '#38bdf8'; }
       if (nameTag) nameTag.textContent = 'TỰ ĐỘNG THEO TRUYỆN';
       if (ambientGlow) ambientGlow.style.background = 'radial-gradient(circle, rgba(56, 189, 248, 0.3) 0%, transparent 70%)';
 
       if (dossierRoleBadge) { dossierRoleBadge.textContent = 'TỰ ĐỘNG'; dossierRoleBadge.style.background = '#38bdf8'; }
+      if (dossierClanBadge) { dossierClanBadge.textContent = '⭐ LINH HOẠT'; dossierClanBadge.style.borderColor = '#38bdf8'; dossierClanBadge.style.color = '#38bdf8'; }
       if (dossierStatusBadge) { dossierStatusBadge.textContent = 'CỐT TRUYỆN'; dossierStatusBadge.className = 'ally-status-badge unlocked'; }
       if (dossierName) dossierName.textContent = 'TỰ ĐỘNG CHI VIỆN';
       if (dossierTitle) dossierTitle.textContent = 'THEO DIỄN BIẾN GIA TỘC';
@@ -554,6 +632,7 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
       if (ambientGlow) ambientGlow.style.background = 'radial-gradient(circle, rgba(100, 116, 139, 0.3) 0%, transparent 70%)';
 
       if (dossierRoleBadge) { dossierRoleBadge.textContent = 'SOLO'; dossierRoleBadge.style.background = '#64748b'; }
+      if (dossierClanBadge) { dossierClanBadge.textContent = '⚔️ ĐỘC HÀNH'; dossierClanBadge.style.borderColor = '#94a3b8'; dossierClanBadge.style.color = '#cbd5e1'; }
       if (dossierStatusBadge) { dossierStatusBadge.textContent = 'THỬ THÁCH'; dossierStatusBadge.className = 'ally-status-badge unlocked'; }
       if (dossierName) dossierName.textContent = 'ĐỘC THÂN CHIẾN ĐẤU';
       if (dossierTitle) dossierTitle.textContent = 'BẢN LĨNH VOVINAM TUYỆT ĐỐI';
@@ -598,6 +677,13 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
     if (dossierRoleBadge) {
       dossierRoleBadge.textContent = (profile && profile.role) || allyObj.role;
       dossierRoleBadge.style.background = roleColor;
+    }
+    if (dossierClanBadge && window.ClanSystem) {
+      const aClan = window.ClanSystem.getCharacterClan(allyId);
+      dossierClanBadge.textContent = aClan.badge;
+      dossierClanBadge.style.borderColor = aClan.color;
+      dossierClanBadge.style.color = aClan.color;
+      dossierClanBadge.title = `${aClan.clanName} — ${aClan.rank}`;
     }
     if (dossierStatusBadge) {
       dossierStatusBadge.textContent = 'ĐÃ KẾT GIAO';
@@ -689,7 +775,10 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
     const allyModal = document.getElementById('ally-select-modal');
     if (allyModal) allyModal.classList.add('hidden');
     const csModal = document.getElementById('char-select-modal');
-    if (csModal) csModal.classList.remove('hidden');
+    if (csModal) {
+      csModal.classList.remove('hidden');
+      window.uiCore?.notifyOverlayChange?.();
+    }
   }
 
   // Phương thức tương thích ngược

@@ -2632,13 +2632,15 @@ kbd {
   font-weight: 900;
 }
 
-.sh-btn-buy.buy-gold {
+.sh-btn-buy.buy-gold,
+.sh-btn-buy-skin.buy-gold {
   background: linear-gradient(135deg, #f59e0b, #d97706);
   border-color: #fde68a;
   color: #090d16;
 }
 
-.sh-btn-buy.buy-diamond {
+.sh-btn-buy.buy-diamond,
+.sh-btn-buy-skin.buy-diamond {
   background: linear-gradient(135deg, #0ea5e9, #2563eb);
   border-color: #7dd3fc;
   color: #fff;
@@ -2861,7 +2863,7 @@ kbd {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--pvz-world-count, 5), minmax(0, 1fr));
   gap: 8px;
 }
 

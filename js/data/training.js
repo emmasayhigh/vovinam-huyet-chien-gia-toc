@@ -1,12 +1,12 @@
 /**
  * VOVINAM: HUYET CHIEN GIA TOC
- * js/data/training.js - Du lieu Vo Duong: 7 nhan vat va 7 bai khoa hac.
+ * js/data/training.js - Du lieu vo si va bai khao hach Vo Duong.
  *
  * Chi chua du lieu UI/gameplay; logic nam trong js/ui/training/*.
  */
 
 // =========================================================================
-// DANH SÁCH TOÀN BỘ 7 CAO THỦ LUYỆN VÕ (100% MỞ KHÓA TRONG VÕ ĐƯỜNG)
+// DANH SÁCH CAO THỦ LUYỆN VÕ (100% MỞ KHÓA TRONG VÕ ĐƯỜNG)
 // =========================================================================
 const TRAINING_CHARACTERS = [
   {
@@ -34,6 +34,18 @@ const TRAINING_CHARACTERS = [
     desc: 'Kim Cang Hộ Thể, Đỡ đòn phản chấn, Thủ cực kỳ vững'
   },
   {
+    id: 'vinhtam',
+    name: 'Triệu Vinh Tâm',
+    shortName: 'Vinh Tâm',
+    title: 'Thủ Lĩnh Triệu Gia',
+    faction: 'Họ Triệu',
+    badge: '♛ TRIỆU GIA',
+    icon: '💼',
+    color: '#d8a74c',
+    image: 'assets/images/characters/char_vinhtam.png',
+    desc: 'Ném vali tiền, xì hơi đẩy lùi và gọi trực thăng thả ba siêu xe'
+  },
+  {
     id: 'hoanganh',
     name: 'Phó Đặng Hoàng Anh',
     shortName: 'Hoàng Anh',
@@ -50,8 +62,9 @@ const TRAINING_CHARACTERS = [
     name: 'Đình Bích Lâm',
     shortName: 'Bích Lâm',
     title: 'Đồng Minh Ngang Tàng',
-    faction: 'Du Hiệp',
-    badge: '✧ DU HIỆP',
+    clanId: 'dinh',
+    faction: 'Họ Đình',
+    badge: '✧ HỌ ĐÌNH',
     icon: '🌪️',
     color: '#22c55e',
     image: 'assets/images/characters/char_bichlam.png',
@@ -62,8 +75,9 @@ const TRAINING_CHARACTERS = [
     name: 'Phó Dung Hải',
     shortName: 'Dung Hải',
     title: 'Kẻ Bị Khai Trừ',
-    faction: 'Độc Hành',
-    badge: '⬡ ĐỘC HÀNH',
+    clanId: 'pho',
+    faction: 'Họ Phó (Khai Trừ)',
+    badge: '⬡ HỌ PHÓ',
     icon: '🗡️',
     color: '#84cc16',
     image: 'assets/images/characters/char_dunghai.png',
@@ -74,8 +88,9 @@ const TRAINING_CHARACTERS = [
     name: 'Hứa Vũ Đại',
     shortName: 'Vũ Đại',
     title: 'Ông Trùm Mạng Lưới Ngầm',
-    faction: 'Hứa Gia',
-    badge: '◈ HỨA GIA',
+    clanId: 'hua',
+    faction: 'Hắc Đạo',
+    badge: '◈ HẮC ĐẠO',
     icon: '👑',
     color: '#ef4444',
     image: 'assets/images/characters/char_huavudai.png',
@@ -122,14 +137,53 @@ const TRAINING_CHARACTERS = [
     name: 'Châu Ngọc Thiên Khánh',
     shortName: 'Thiên Khánh',
     title: 'Tà Sư Bùa Ngải — Kiếm Xu Thiêu Hồn',
-    faction: 'Triệu Gia / Phản Đồ',
-    badge: '🔥 TÀ ĐẠO',
+    clanId: 'hua',
+    faction: 'Hắc Đạo • Triệu Môn',
+    badge: '◈ HẮC ĐẠO',
     icon: '🔥',
     color: '#dc2626',
     image: 'assets/images/characters/char_thienkhanh.png',
     desc: 'Múa Kiếm Xu rực lửa, triệu hồi Hỏa Âm Binh, khắc hiệu ứng Thiêu Đốt'
+  },
+  {
+    id: 'danhthuan',
+    name: 'Đình Danh Thuần',
+    shortName: 'Danh Thuần',
+    title: 'Chủ Gia Tộc Họ ĐÌNH — Thiên Trì Thủy Các (Thử Raid)',
+    clanId: 'dinh',
+    faction: 'Họ Đình',
+    badge: '✧ HỌ ĐÌNH',
+    icon: '🎏',
+    color: '#10b981',
+    image: 'assets/images/characters/char_danhthuan.png',
+    desc: 'Hồ Cá Koi Thiên Trì [W+U], Nước Chảy Tiền Về & Cá Chép Vượt Vũ Môn'
+  },
+  {
+    id: 'daotu',
+    name: 'Ngô Đào Tử',
+    shortName: 'Đào Tử',
+    title: 'Thợ Câu Hồ Tây — Thái Cực Điếu Pháp (Thử Raid)',
+    clanId: 'ngo',
+    faction: 'Họ Ngô',
+    badge: '❖ HỌ NGÔ',
+    icon: '🎣',
+    color: '#14b8a6',
+    image: 'assets/images/characters/char_daotu.png',
+    desc: 'Thái Cực Mượn Lực, Quăng Mồi Kéo Giật [W+U] & Khuất Phục Cá Vạn Cân'
   }
 ];
+
+// Bổ sung clanId chuẩn hóa cho toàn bộ danh sách Võ Đường
+for (const c of TRAINING_CHARACTERS) {
+  if (!c.clanId && typeof ClanSystem !== 'undefined' && ClanSystem.getCharacterClan) {
+    c.clanId = ClanSystem.getCharacterClan(c.id).clanId;
+  } else if (!c.clanId) {
+    if (c.faction === 'Họ Phó') c.clanId = 'pho';
+    else if (c.faction === 'Họ Triệu') c.clanId = 'trieu';
+    else if (c.faction === 'Họ Ngô') c.clanId = 'ngo';
+    else if (c.faction === 'Vovinam') c.clanId = 'vovinam';
+  }
+}
 
 // Bảo đảm không bao giờ bị trùng lặp ID võ sĩ (Unique Deduplication)
 const _dedupMap = new Map();

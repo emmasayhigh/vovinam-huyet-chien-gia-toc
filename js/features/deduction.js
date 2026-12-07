@@ -14,17 +14,17 @@ class DeductionManager {
       {
         id: 'DED_EXPULSION_TRAP',
         title: 'BẪY KHAI TRỪ NGỤY TẠO NGÀY THÁNG',
-        cards: ['DOC_EXPULSION_ORDER', 'CHAR_MOCDANG', 'EVENT_SERVER_RAID'],
-        conclusion: 'Lệnh khai trừ Dung Hải được Mộc Đăng ký ngày 14, nhưng kho dữ liệu bị tấn công ngày 19. Mộc Đăng đã chuẩn bị sẵn bản án trước 5 ngày để biến Dung Hải thành kẻ gánh tội thay!',
-        trustEffects: { dunghai: +25, mocdang: -15 },
+        cards: ['DOC_EXPULSION_ORDER', 'CHAR_DANEMPHO', 'EVENT_SERVER_RAID'],
+        conclusion: 'Lệnh khai trừ Dung Hải được Đàn Em Họ Phó ký ngày 14, nhưng kho dữ liệu bị tấn công ngày 19. Đàn Em Họ Phó đã chuẩn bị sẵn bản án trước 5 ngày để biến Dung Hải thành kẻ gánh tội thay!',
+        trustEffects: { dunghai: +25, danempho: -15 },
         flag: 'flag_deduction_expulsion_trap',
         rewardText: 'Mở khóa đoạn thoại phân giải cùng Phó Dung Hải + Tăng 25 điểm tin cậy'
       },
       {
         id: 'DED_HUAVUDAI_PACT',
         title: 'THỎA THUẬN NGẦM 7 NĂM TRƯỚC',
-        cards: ['DOC_LETTER_TORN', 'CHAR_HUAVUDAI', 'CHAR_MOCDANG'],
-        conclusion: 'Bức thư mật Tô Châu chứng minh Hứa Vũ Đại và Mộc Đăng đã bắt tay từ 7 năm trước để hất cẳng Dung Hải và cô lập Hoàng Anh trên núi nhằm độc chiếm quyền truy cập hạch tâm.',
+        cards: ['DOC_LETTER_TORN', 'CHAR_HUAVUDAI', 'CHAR_DANEMPHO'],
+        conclusion: 'Bức thư mật Tô Châu chứng minh Hứa Vũ Đại và Đàn Em Họ Phó đã bắt tay từ 7 năm trước để hất cẳng Dung Hải và cô lập Hoàng Anh trên núi nhằm độc chiếm quyền truy cập hạch tâm.',
         trustEffects: { hoanganh: +20, huavudai: -20 },
         flag: 'flag_deduction_huavudai_pact',
         rewardText: 'Mở khóa tài liệu giải mã Thư Tô Châu + Tăng 20 điểm tin cậy Hoàng Anh'
@@ -39,19 +39,19 @@ class DeductionManager {
         rewardText: 'Mở khóa chương Biên Niên Sử: Di Nguyện Khắc Nghiệp + Tăng 30 điểm tin cậy Hoàng Anh'
       },
       {
-        id: 'DED_MOCDANG_BURDEN',
-        title: 'GÁNH NẶNG CAY ĐẮNG CỦA MỘC ĐĂNG',
+        id: 'DED_DANEMPHO_BURDEN',
+        title: 'GÁNH NẶNG CAY ĐẮNG CỦA ĐÀN EM HỌ PHÓ',
         cards: ['DOC_CIPHER_CORE', 'CHAR_VINHTAM', 'EVENT_CORE_SALE'],
-        conclusion: 'Khoản tiền 50 triệu USD Mộc Đăng nhận từ Triệu Vinh Tâm không phải để tư lợi, mà để cứu tập đoàn họ Phó thoát khỏi phá sản sau cuộc khủng hoảng tài chính.',
-        trustEffects: { mocdang: +35 },
-        flag: 'flag_deduction_mocdang_burden',
-        rewardText: 'Hòa giải góc nhìn cùng Mộc Đăng + Tăng 35 điểm tin cậy Mộc Đăng'
+        conclusion: 'Khoản tiền 50 triệu USD Đàn Em Họ Phó nhận từ Triệu Vinh Tâm không phải để tư lợi, mà để cứu tập đoàn họ Phó thoát khỏi phá sản sau cuộc khủng hoảng tài chính.',
+        trustEffects: { danempho: +35 },
+        flag: 'flag_deduction_danempho_burden',
+        rewardText: 'Hòa giải góc nhìn cùng Đàn Em Họ Phó + Tăng 35 điểm tin cậy Đàn Em Họ Phó'
       },
       {
         id: 'DED_BICHLAM_TRUTH',
         title: 'LỜI KHAI BỊ TIÊU HỦY TẠI ĐOẠN NGHĨA ĐÀI',
         cards: ['DOC_MINUTES_CLAN', 'CHAR_GIANGMANH', 'CHAR_BICHLAM'],
-        conclusion: 'Bích Lâm đã giữ lại bản sao biên bản chứng minh Ngô Giang Mạnh bị khiêu khích rút vũ khí trước bởi chính kế hoạch ly gián tinh vi của Mộc Đăng và phe cánh đối địch.',
+        conclusion: 'Bích Lâm đã giữ lại bản sao biên bản chứng minh Ngô Giang Mạnh bị khiêu khích rút vũ khí trước bởi chính kế hoạch ly gián tinh vi của Đàn Em Họ Phó và phe cánh đối địch.',
         trustEffects: { bichlam: +25, giangmanh: +20 },
         flag: 'flag_deduction_bichlam_truth',
         rewardText: 'Mở khóa chứng cứ minh oan Ngô gia + Tăng 25 điểm tin cậy Bích Lâm'
@@ -65,13 +65,13 @@ class DeductionManager {
       DOC_EXPULSION_ORDER: { id: 'DOC_EXPULSION_ORDER', cat: 'evidence', title: 'Lệnh Khai Trừ Dung Hải', icon: '📜', stage: 3, desc: 'Văn bản có ngày tháng bị cạo sửa bất thường' },
       DOC_LETTER_TORN: { id: 'DOC_LETTER_TORN', cat: 'evidence', title: 'Thư Mật Tô Châu', icon: '✉️', stage: 4, desc: 'Thư tay đóng dấu sáp chim ưng của Hứa Vũ Đại' },
       DOC_MINUTES_CLAN: { id: 'DOC_MINUTES_CLAN', cat: 'evidence', title: 'Biên Bản Hỏi Cung', icon: '📁', stage: 6, desc: 'Lời khai bị xóa bỏ về người rút đao đầu tiên' },
-      DOC_AUDIO_MOCDANG: { id: 'DOC_AUDIO_MOCDANG', cat: 'evidence', title: 'Ghi Âm Mộc Đăng', icon: '🎙️', stage: 7, desc: 'Kế hoạch mượn tay tiêu diệt song phương' },
+      DOC_AUDIO_DANEMPHO: { id: 'DOC_AUDIO_DANEMPHO', cat: 'evidence', title: 'Ghi Âm Đàn Em Họ Phó', icon: '🎙️', stage: 7, desc: 'Kế hoạch mượn tay tiêu diệt song phương' },
       DOC_RESOURCE_MAP: { id: 'DOC_RESOURCE_MAP', cat: 'evidence', title: 'Bản Đồ Thập Vạn Sơn', icon: '🗺️', stage: 8, desc: 'Hồ sơ địa chất và di chúc cựu tộc trưởng' },
       DOC_CIPHER_CORE: { id: 'DOC_CIPHER_CORE', cat: 'evidence', title: 'Hạch Tâm Vi Mạch', icon: '💎', stage: 10, desc: 'Biên lai 50 triệu USD thanh toán vào Thụy Sĩ' },
 
       // 2. Thẻ Nhân Vật (Characters)
       CHAR_NGHI: { id: 'CHAR_NGHI', cat: 'character', title: 'Ngô Nhất Nghị', icon: '🥋', desc: 'Sát Thần Vovinam tìm kiếm sự thật' },
-      CHAR_MOCDANG: { id: 'CHAR_MOCDANG', cat: 'character', title: 'Phó Mộc Đăng', icon: '👓', desc: 'Trưởng tộc họ Phó mang danh phản trắc' },
+      CHAR_DANEMPHO: { id: 'CHAR_DANEMPHO', cat: 'character', title: 'Đàn Em Họ Phó', icon: '👓', desc: 'Cánh tay công nghệ họ Phó mang danh phản trắc' },
       CHAR_DUNGHAI: { id: 'CHAR_DUNGHAI', cat: 'character', title: 'Phó Dung Hải', icon: '⚔️', desc: 'Kẻ bị lưu đày 7 năm ở phương Bắc' },
       CHAR_HOANGANH: { id: 'CHAR_HOANGANH', cat: 'character', title: 'Đặng Hoàng Anh', icon: '⛏️', desc: 'Thần Cước trấn thủ đỉnh Thập Vạn Đại Sơn' },
       CHAR_HUAVUDAI: { id: 'CHAR_HUAVUDAI', cat: 'character', title: 'Hứa Vũ Đại', icon: '👔', desc: 'Ông trùm mạng lưới ngầm đầy toan tính' },

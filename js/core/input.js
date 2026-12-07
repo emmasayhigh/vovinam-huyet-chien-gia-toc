@@ -136,18 +136,12 @@ class InputManager {
     return code;
   }
 
-  // Kiểm tra người chơi đang gõ chữ trong ô nhập liệu hoặc đang ở cổng đăng nhập
+  // Chỉ chặn phím điều khiển khi người chơi đang focus vào ô nhập liệu (không chặn toàn màn hình khi gate chỉ hiển thị)
   isTypingInInput(e) {
     const target = (e && e.target) || (typeof document !== 'undefined' ? document.activeElement : null);
     if (target) {
       const tag = String(target.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
-        return true;
-      }
-    }
-    if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
-      const gate = document.getElementById('login-gate-overlay');
-      if (gate && gate.classList && typeof gate.classList.contains === 'function' && !gate.classList.contains('hidden')) {
         return true;
       }
     }
@@ -465,7 +459,7 @@ class InputManager {
   }
 
   get dialogConfirm() {
-    return this.consumeBufferedAction('Space') || this.consumeBufferedAction('KeyJ') || this.isJustPressed('Enter');
+    return this.consumeBufferedAction('Space') || this.consumeBufferedAction('KeyJ') || this.isJustPressed('Enter') || this.isJustPressed('NumpadEnter');
   }
 
   // Xóa toàn bộ trạng thái phím và buffer khi đóng modal hoặc chuyển trạng thái

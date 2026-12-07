@@ -6,7 +6,7 @@
 (function () {
 class PlayerInput extends window.PlayerUltimate {
   handlePlayerInput(enemies) {
-    if (window.game && window.game._onlinePauseOpen) return;
+    if ((window.game && window.game._onlinePauseOpen) || this.getCombatReplacement?.()) return;
     const input = window.input;
     if (!input) return;
 
@@ -200,6 +200,13 @@ class PlayerInput extends window.PlayerUltimate {
           window.audioManager.playVovinamKiai('ultimate', this.finisher === 'scissor' ? 'nghi' : (this.characterId || 'nghi'));
         }
       }
+      if (this.charId === 'bichlam' && this.equippedSkin === 'namcheo') {
+        const nextForm = input.moveDown ? 1 : ((this._namCheoUltCount || 0) % 2);
+        this._namCheoUltForm = nextForm;
+        this._namCheoUltCount = (this._namCheoUltCount || 0) + 1;
+      } else {
+        this._namCheoUltForm = 0;
+      }
       const meta = window.CharacterRegistry
         ? window.CharacterRegistry.getUltimateCinematic(this.charId, this)
         : { title: 'NGÔ NHẤT NGHỊ', ult: 'LONG HỔ XUẤT SƠN', color: '#00f0ff', accent: '#ffd700', style: 'lightning', duration: 1.4 };
@@ -233,7 +240,9 @@ class PlayerInput extends window.PlayerUltimate {
         }
         return;
       }
-      this.dodgeCooldown = this.maxDodgeCooldown; // 8.0s hồi chiêu chuẩn trung tâm
+      const isPvpFight = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+      const dodgeCdMul = (!isPvpFight && typeof this.synergyCooldownMul === 'number' && this.synergyCooldownMul > 0) ? this.synergyCooldownMul : 1;
+      this.dodgeCooldown = +(this.maxDodgeCooldown * dodgeCdMul).toFixed(2); // 8.0s hồi chiêu chuẩn trung tâm (giảm nhẹ theo Duyên Gia Tộc PvE)
       const mx = (input.moveRight ? 1 : 0) - (input.moveLeft ? 1 : 0);
       const dir = mx !== 0 ? mx : -this.facing;
       const dodgeCtx = { dodgeSpeed: 440, dir };
@@ -252,7 +261,7 @@ class PlayerInput extends window.PlayerUltimate {
     }
 
     // --- Nhảy ---
-    if (input.jump) {
+    if (input.jump && this.jumpForce > 0) {
       this.vz = this.jumpForce;
       this.z = -0.5;
       this.squashTimer = 0.15;
@@ -262,6 +271,8 @@ class PlayerInput extends window.PlayerUltimate {
       if (window.effectManager) window.effectManager.createDust(this.x, this.y, 6);
       return;
     }
+
+    if (window.CharacterRegistry?.tryCharacterAttack?.(this, input)) return;
 
     // --- Đấm / Đá theo chuỗi combo ---
     const exhausted = this.exhaustTimer > 0;
@@ -525,7 +536,8 @@ class PlayerInput extends window.PlayerUltimate {
       return;
     }
 
-    const spd = isRunning ? this.runSpeed : this.speed;
+    const synSpdMul = (!isOnlinePvP && typeof this.synergySpeedMul === 'number' && this.synergySpeedMul > 0) ? this.synergySpeedMul : 1;
+    const spd = (isRunning ? this.runSpeed : this.speed) * synSpdMul;
 
     if (moveX !== 0 || moveY !== 0) {
       if (window.trainingManager) window.trainingManager.recordAction('move');

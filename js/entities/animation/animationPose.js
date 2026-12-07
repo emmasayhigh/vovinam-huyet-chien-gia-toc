@@ -314,6 +314,17 @@ class SkeletalRendererPose extends window.SkeletalRendererBase {
           P.nT = 0.3; P.nS = -0.5; P.fT = -0.7; P.fS = 0.1;
           break;
         }
+        case 'oni_slash_suspend': {
+          const vib = Math.sin(t * 28) * 0.012;
+          P.torso = -0.46 + vib;
+          P.head = -0.50 - vib;
+          P.hx = -6;
+          P.lift = 2;
+          P.nA = -0.58; P.nE = 0.72;
+          P.fA = -0.42; P.fE = 0.65;
+          P.nT = 0.24; P.nS = -0.46; P.fT = -0.68; P.fS = 0.14;
+          break;
+        }
         case 'knockdown': {
           P.roll = -1.45; P.fixedHy = 9; P.fixW = 1; P.torso = 0.0; P.head = -0.15;
           P.nT = 0.25; P.nS = -0.2; P.fT = 0.5; P.fS = -0.1;

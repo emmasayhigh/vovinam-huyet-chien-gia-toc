@@ -655,7 +655,7 @@ class SkeletalRendererBody extends _ParentRenderer {
     }
   }
 
-  // Súng lục nén giảm thanh của Phó Văn Anh (tỷ lệ gọn thực tế, không bị phình to)
+  // Súng lục nén giảm thanh của Phó Văn Anh (hoặc Súng Bắn Bài / Móc Bạc cho skin Siêu Trộm Ánh Trăng)
   drawPistol(ctx, hand, fore, now, firing, st) {
     const isSolid = !!(st && st._solid);
     const dx = Math.sin(fore), dy = Math.cos(fore);
@@ -663,6 +663,35 @@ class SkeletalRendererBody extends _ParentRenderer {
     const at = (a, b) => [hand[0] + dx * a + px * b, hand[1] + dy * a + py * b];
     ctx.save();
     ctx.lineCap = 'round';
+    if (st && st.phantomCardGun) {
+      // Súng Bắn Bài / Súng Bắn Móc hợp kim bạc ánh lam của Siêu Trộm Ánh Trăng
+      const g0 = at(1, 0), g1 = at(-1.5, 5.4);
+      ctx.strokeStyle = this._c(st, '#e2e8f0'); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke();
+      const s0 = at(-2.0, -0.8), s1 = at(14.5, -0.8), s2 = at(22.0, -0.8);
+      ctx.strokeStyle = this._c(st, '#f8fafc'); ctx.lineWidth = 4.4;
+      ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
+      ctx.strokeStyle = this._c(st, '#94a3b8'); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.stroke();
+      if (!isSolid) {
+        // Rãnh phát sáng lam bạc + khe bắn lá bài ở đầu nòng
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.moveTo(s0[0], s0[1] - 1.3); ctx.lineTo(s2[0], s2[1] - 1.3); ctx.stroke();
+        // Mép lá bài trắng chuẩn bị phóng khỏi nòng
+        const c0 = at(20.5, -2.2), c1 = at(26.5, -2.2);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke();
+        if (firing && Math.sin(now * 0.036) > 0.1) {
+          const m = at(27.5, -0.8);
+          const gr = ctx.createRadialGradient(m[0], m[1], 0, m[0], m[1], 10.5);
+          gr.addColorStop(0, 'rgba(255,255,255,0.98)'); gr.addColorStop(0.45, 'rgba(56,189,248,0.85)'); gr.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(m[0], m[1], 10.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      return;
+    }
     const g0 = at(1, 0), g1 = at(-1.5, 5.2);
     ctx.strokeStyle = this._c(st, '#1f2937'); ctx.lineWidth = 3.2;
     ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke();
@@ -1560,6 +1589,31 @@ class SkeletalRendererBody extends _ParentRenderer {
         ctx.fillStyle = 'rgba(120,200,255,0.18)';
         ctx.beginPath(); ctx.ellipse(4.6, -1, 4.2, 3, 0, 0, Math.PI * 2); ctx.fill();
       }
+      if (st.phantomMonocle) {
+        // Kính đơn tròng bạc ánh lam + dây xích nhỏ treo bùa thoi đỏ trắng đặc trưng Siêu Trộm Ánh Trăng
+        const swayM = Math.sin(performance.now() * 0.005) * 1.1;
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath(); ctx.ellipse(4.8, -1.1, 3.8, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.ellipse(4.8, -1.1, 3.9, 3.3, 0, 0, Math.PI * 2); ctx.stroke();
+        // Điểm lóe sáng ánh trăng trên tròng kính
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(6.1, -2.2, 1.0, 0, Math.PI * 2); ctx.fill();
+        // Dây xích bạc mảnh + bùa hình thoi nhỏ rủ xuống má
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)'; ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(1.2, -0.5);
+        ctx.quadraticCurveTo(-2.5 + swayM, 5.0, -3.5 + swayM * 1.4, 10.5);
+        ctx.stroke();
+        const cx = -3.5 + swayM * 1.4, cy = 11.4;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 2.4); ctx.lineTo(cx + 2.0, cy); ctx.lineTo(cx, cy + 2.4); ctx.lineTo(cx - 2.0, cy);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 0.65; ctx.stroke();
+        ctx.restore();
+      }
 
       // Chân mày kiếm uy nghi
       ctx.strokeStyle = (hs === 'white' || hs === 'silver_patriarch' || hs === 'giangmanh_topknot') ? '#e2e8f0' : st.hair;
@@ -1606,6 +1660,49 @@ class SkeletalRendererBody extends _ParentRenderer {
         const wob = Math.sin(t * 0.004) * 2.2;
         ctx.beginPath(); ctx.moveTo(16, 3); ctx.bezierCurveTo(14 + wob, -2, 19 - wob, -5, 16 + wob, -10); ctx.stroke();
       }
+    }
+
+    // Mũ chóp cao trắng tinh khôi kèm dải lụa tím than của Siêu Trộm Ánh Trăng
+    if (st.phantomTopHat) {
+      ctx.save();
+      ctx.translate(-0.5, -8.8);
+      ctx.rotate(-0.10);
+      // Thân chóp mũ cao hơi loe nhẹ ở đỉnh
+      const hatGrad = ctx.createLinearGradient(-10, -24, 11, -2);
+      hatGrad.addColorStop(0, '#ffffff');
+      hatGrad.addColorStop(0.65, '#f1f5f9');
+      hatGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = this._c(st, hatGrad);
+      ctx.beginPath();
+      ctx.moveTo(-9.2, 0.5);
+      ctx.lineTo(-11.0, -21.5);
+      ctx.quadraticCurveTo(0, -24.2, 11.0, -21.5);
+      ctx.lineTo(9.2, 0.5);
+      ctx.closePath();
+      ctx.fill();
+      if (!isSolid) {
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.15; ctx.stroke();
+        // Dải lụa tím than quấn chân chóp mũ
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath();
+        ctx.moveTo(-9.4, -0.2); ctx.lineTo(-9.8, -5.2);
+        ctx.quadraticCurveTo(0, -3.8, 9.8, -5.2); ctx.lineTo(9.4, -0.2);
+        ctx.quadraticCurveTo(0, 1.4, -9.4, -0.2);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 0.7; ctx.stroke();
+        // Ánh sáng trăng phản chiếu dọc thân mũ
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(-5.8, -19.5, 2.8, 13.0);
+      }
+      // Vành mũ trắng uốn cong tinh tế
+      ctx.fillStyle = this._c(st, '#f8fafc');
+      ctx.beginPath();
+      ctx.ellipse(0.4, 0.8, 16.5, 3.6, 0.03, 0, Math.PI * 2);
+      ctx.fill();
+      if (!isSolid) {
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.15; ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 

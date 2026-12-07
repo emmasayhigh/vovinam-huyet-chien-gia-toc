@@ -3,6 +3,7 @@ const http = require('http');
 const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const { createOnlineServer, encodeWsFrame, decodeWsFrames } = require('../server.js');
@@ -162,15 +163,26 @@ function connectWsClient(port) {
   // -------------------------------------------------------------------------
   // TEST 2: Live WebSocket Server — Rooms, Join by Code, PvP & Co-op Relays
   // -------------------------------------------------------------------------
-  const { server, rooms } = createOnlineServer(path.resolve(__dirname, '..'));
+  const accountDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vovinam-pvp-test-'));
+  const accountsFile = path.join(accountDir, 'accounts.json');
+  const { server, rooms } = createOnlineServer(path.resolve(__dirname, '..'), { accountsFile, pvpRoundMs: 400 });
   await new Promise((res) => server.listen(0, '127.0.0.1', res));
   const port = server.address().port;
 
   let c1, c2;
   try {
+    const register = async username => {
+      const response = await fetch(`http://127.0.0.1:${port}/api/auth/register`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: 'temporary' })
+      });
+      assert.strictEqual(response.status, 201);
+      return (await response.json()).token;
+    };
+    const tokens = await Promise.all([register('vo_si_a'), register('vo_si_b')]);
     c1 = await connectWsClient(port);
     const w1 = await c1.waitFor('welcome');
     assert.strictEqual(w1.type, 'welcome');
+    c1.send({ type: 'hello', accountToken: tokens[0] });
 
     c1.send({ type: 'create_room', mode: 'pvp', name: 'AnhHai', charId: 'nghi', skinId: 'default' });
     const joined1 = await c1.waitFor('room_joined');
@@ -193,6 +205,7 @@ function connectWsClient(port) {
     // Client 2 joins by room code (manual room defaults ready=false on both peers until clicked)
     c2 = await connectWsClient(port);
     await c2.waitFor('welcome');
+    c2.send({ type: 'hello', accountToken: tokens[1] });
     c2.send({ type: 'join_room', code: roomCode, name: 'BichLam', charId: 'bichlam', skinId: 'namcheo' });
     const joined2 = await c2.waitFor('room_joined');
     assert.strictEqual(joined2.slot, 2);
@@ -212,19 +225,43 @@ function connectWsClient(port) {
     assert.strictEqual(start2.room.code, roomCode);
 
     // Relay player_state & pvp_hit
-    c1.send({ type: 'pvp_hit', damage: 95, knockbackX: 8, isKnockdown: true });
+    const roundEpoch = start1.room.matchEpoch;
+    c1.send({ type: 'player_state', epoch: roundEpoch, state: { x: 260, y: 580, state: 'idle' } });
+    c2.send({ type: 'player_state', epoch: roundEpoch, state: { x: 950, y: 580, state: 'idle' } });
+    await c1.waitFor('player_state');
+    await c2.waitFor('player_state');
+    c1.send({ type: 'pvp_hit', epoch: roundEpoch, hitSeq: 1, damage: 95 });
+    assert.strictEqual((await c1.waitFor('pvp_hit_ack')).reason, 'out_of_range');
+    c1.send({ type: 'player_state', epoch: roundEpoch, state: { x: 850, y: 580, state: 'punch_straight' } });
+    c1.send({ type: 'pvp_hit', epoch: roundEpoch, hitSeq: 2, damage: 95, knockbackX: 8, isKnockdown: true });
     const hit2 = await c2.waitFor('pvp_hit');
     assert.strictEqual(hit2.damage, 95);
     assert.strictEqual(hit2.fromSlot, 1);
 
-    // Match result + rematch
-    c2.send({ type: 'match_result', winnerSlot: 1 });
+    // Không chốt hiệp trước hạn hoặc khi chưa có HP xác nhận.
+    const epoch = start1.room.matchEpoch;
+    c1.send({ type: 'match_result', epoch, reason: 'timeout', winnerSlot: 1 });
+    c1.send({ type: 'match_result', epoch, winnerSlot: 1 });
+    c1.send({ type: 'ping_check' });
+    await c1.waitFor('pong_check');
+    assert.strictEqual(rooms.get(roomCode).status, 'playing');
+    c2.send({ type: 'player_state', epoch, state: { hp: 0, maxHp: 1000 } });
     const res1 = await c1.waitFor('match_result');
     assert.strictEqual(res1.scores.p1, 1);
     c1.send({ type: 'rematch_request' });
     c2.send({ type: 'rematch_request' });
     const rematch1 = await c1.waitFor('rematch_start');
     assert.strictEqual(rematch1.room.status, 'playing');
+    const rematchEpoch = rematch1.room.matchEpoch;
+    c1.send({ type: 'player_state', epoch: rematchEpoch, state: { hp: 300, maxHp: 1000 } });
+    c2.send({ type: 'player_state', epoch: rematchEpoch, state: { hp: 800, maxHp: 1000 } });
+    const timedResult = await c1.waitFor('match_result');
+    assert.strictEqual(timedResult.epoch, rematchEpoch);
+    assert.strictEqual(timedResult.winnerSlot, 2);
+    const savedAccounts = JSON.parse(fs.readFileSync(accountsFile, 'utf8'));
+    assert.strictEqual(savedAccounts.vo_si_a.pvpWins, 1);
+    assert.strictEqual(savedAccounts.vo_si_b.pvpWins, 1);
+    assert.strictEqual(savedAccounts.vo_si_b.pvpMatches, 2);
 
     // Co-op quick_match pairing & enemy hit/sync relay
     c1.send({ type: 'quick_match', mode: 'coop', stageId: 3, name: 'NghiCoop' });
@@ -252,6 +289,8 @@ function connectWsClient(port) {
     if (c1) c1.close();
     if (c2) c2.close();
     server.close();
+    if (fs.existsSync(accountsFile)) fs.unlinkSync(accountsFile);
+    fs.rmdirSync(accountDir);
   }
 
   // -------------------------------------------------------------------------
@@ -494,7 +533,17 @@ function connectWsClient(port) {
   const nghiSkins = skinSel.children.map((o) => o.value);
   assert.ok(nghiSkins.includes('default') && nghiSkins.includes('hoxam') && !nghiSkins.includes('vovinam'), 'Ngô Nhất Nghị hiển thị Mặc Định & Hổ Xám (không trùng lặp vovinam)');
   const hoxamOpt = skinSel.children.find((o) => o.value === 'hoxam');
-  assert.ok(hoxamOpt && !hoxamOpt.disabled, 'Skin Hổ Xám chọn được trực tiếp trong Sảnh Online');
+  assert.ok(hoxamOpt && hoxamOpt.disabled, 'Skin Hổ Xám chưa sở hữu hiện ở trạng thái khóa trong Sảnh Online');
+  window.saveManager.data.shopPurchases.push('skin_nghi_hoxam');
+  assert.strictEqual(window.onlineManager._populateSkinOptions('hoxam'), 'hoxam', 'Skin đã nhận từ Tứ Linh dùng được trong Đấu Online');
+  const titleHtml = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const onlineRoster = titleHtml.match(/<select id="online-char-select"[\s\S]*?<\/select>/)?.[0];
+  assert.match(onlineRoster, /<option value="vinhtam">Triệu Vinh Tâm/);
+  window.saveManager.unlockCharacter('vinhtam');
+  window.onlineManager._populateCharOptions();
+  charSel.value = 'vinhtam';
+  window.onlineManager.readProfileInputs();
+  assert.strictEqual(window.onlineManager.charId, 'vinhtam', 'Sảnh Online nhận lựa chọn Triệu Vinh Tâm');
 
   charSel.value = 'bichlam';
   window.onlineManager._populateSkinOptions();
@@ -1073,12 +1122,12 @@ function connectWsClient(port) {
       const raceRes = await qb.waitFor('room_joined');
       assert.strictEqual(raceRes.cancelRejected, true, 'cancel_quick_match after pair rejects cancel and keeps room synchronized');
 
-      // E4b: Server sanitizes < > HTML brackets and clamps absurd pvp_hit damage <= 600
+      // E4b: Server rejects damage beyond the round's allowed hit size
       qa.send({ type: 'start_match' });
-      await qa.waitFor('match_started');
-      qa.send({ type: 'pvp_hit', hitSeq: 5, damage: 99999 });
-      const clampedHit = await qb.waitFor('pvp_hit');
-      assert.strictEqual(clampedHit.damage, 600, 'Server clamps absurd pvp_hit damage to <= 600');
+      const started = await qa.waitFor('match_started');
+      qa.send({ type: 'pvp_hit', epoch: started.room.matchEpoch, hitSeq: 5, damage: 601 });
+      const rejectedHit = await qa.waitFor('pvp_hit_ack');
+      assert.strictEqual(rejectedHit.reason, 'invalid_hit');
 
       // A5: unexpected disconnect retains resume slot for survivor room -> reconnect resumes into room
       const oldRoomCode = jb.room.code;
@@ -1733,19 +1782,44 @@ function connectWsClient(port) {
       s33b.send({ type: 'join_room', code: code33, name: 'Guest33', charId: 'bichlam' });
       await s33b.waitFor('room_joined');
 
-      // Simulate excessive >28 hits rate_limit ack on server
+      // Reject a burst that exceeds the server's validated damage budget.
       s33b.send({ type: 'toggle_ready', ready: true });
       await s33a.waitFor('room_updated');
       s33a.send({ type: 'toggle_ready', ready: true });
       await s33a.waitFor('room_updated');
       s33a.send({ type: 'start_match' });
       const st33 = await s33a.waitFor('match_started');
-      for (let hi = 1; hi <= 29; hi++) {
-        s33a.send({ type: 'pvp_hit', epoch: st33.room.matchEpoch, hitSeq: hi, damage: 10 });
-      }
+      const epoch33 = st33.room.matchEpoch;
+      s33a.send({ type: 'player_state', epoch: epoch33, state: { x: 500, y: 580, state: 'ultimate_barrage' } });
+      s33b.send({ type: 'player_state', epoch: epoch33, state: { x: 560, y: 580, state: 'idle' } });
+      await s33a.waitFor('player_state');
+      await s33b.waitFor('player_state');
+      for (let hi = 1; hi <= 3; hi++) s33a.send({ type: 'pvp_hit', epoch: epoch33, hitSeq: hi, damage: 600 });
       const rlAck = await s33a.waitFor('pvp_hit_ack');
-      assert.strictEqual(rlAck.reason, 'rate_limit', 'S2 server: >28 pvp_hit/s replies pvp_hit_ack(reason:rate_limit)');
-      assert.strictEqual(rlAck.hitSeq, 29);
+      assert.strictEqual(rlAck.reason, 'rate_limit');
+      assert.strictEqual(rlAck.hitSeq, 3);
+
+      // Low/Medium server guards during active match at epoch33
+      s33a.send({ type: 'start_match' });
+      const errStart = await s33a.waitFor('error_msg');
+      assert.ok(errStart && errStart.message, 'Low guard: start_match bị chặn khi phòng đang ở trạng thái playing');
+
+      // Stale epoch coop_stage_ended must be ignored without ending current epoch
+      s33a.send({ type: 'coop_stage_ended', epoch: epoch33 - 1, result: 'defeat' });
+      await new Promise((r) => setTimeout(r, 30));
+
+      // Spoofed client timeout result must be ignored by authoritative server timer
+      s33a.send({ type: 'player_state', epoch: epoch33, state: { x: 500, y: 580, hp: 800, maxHp: 1000, state: 'idle' } });
+      s33b.send({ type: 'player_state', epoch: epoch33, state: { x: 560, y: 580, hp: 200, maxHp: 1000, state: 'idle' } });
+      await s33b.waitFor('player_state');
+      await s33a.waitFor('player_state');
+      s33b.send({ type: 'match_result', epoch: epoch33, reason: 'timeout', winnerSlot: 2 });
+      // Verify round stays active and legitimate KO at hp=0 still closes the round for Slot 1
+      s33b.send({ type: 'player_state', epoch: epoch33, state: { x: 560, y: 580, hp: 0, maxHp: 1000, state: 'hurt' } });
+      await s33a.waitFor('player_state');
+      s33a.send({ type: 'match_result', epoch: epoch33, winnerSlot: 1 });
+      const authResult = await s33a.waitFor('match_result');
+      assert.strictEqual(authResult.winnerSlot, 1, 'Bug #11: Client timeout giả bị bỏ qua, KO hợp lệ với loser hp=0 xử Slot 1 thắng');
 
       // Host disconnects -> Guest gets peer_left -> Host resumes -> Host reclaims slot 1
       s33a.close();
@@ -1766,6 +1840,152 @@ function connectWsClient(port) {
     window.onlineManager.leaveMatch(false);
   }
   console.log('✓ TEST 15: TASK-025, TASK-030, TASK-031, TASK-032 & TASK-033 passed');
+
+  // -------------------------------------------------------------------------
+  // TEST 16: PvP Victory Winner Zoom, Quỷ Dạ Xoa Sword-Plant + Oni Dissolve & Martial Arts Tome Book
+  // -------------------------------------------------------------------------
+  {
+    window.onlineManager._testTransport = () => {};
+    window.onlineManager.slot = 1;
+    window.onlineManager.room = {
+      code: 'BOOK16',
+      mode: 'pvp',
+      status: 'playing',
+      matchEpoch: 99,
+      players: [
+        { id: 1, slot: 1, name: 'DaXoaWin', charId: 'thienkhanh', skinId: 'quydaxoa', ready: true },
+        { id: 2, slot: 2, name: 'Challenger', charId: 'bichlam', skinId: 'default', ready: true }
+      ]
+    };
+    window.onlineManager.startPvPMatch(window.onlineManager.room);
+    window.onlineManager._introLockTimer = 0;
+    window.game.player.setCharacter('thienkhanh');
+    window.game.player.equippedSkin = 'quydaxoa';
+    window.effectManager.serpentFx = [];
+
+    window.onlineManager.handleServerMessage({
+      type: 'match_result',
+      epoch: 99,
+      winnerSlot: 1,
+      reason: 'ko',
+      scores: { p1: 1, p2: 0 }
+    });
+    assert.strictEqual(window.game.pvpVictoryTarget, window.game.player, 'Camera targets PvP winner');
+    assert.ok(window.game.pvpVictoryZoom > 0, 'Camera zoom activates for PvP winner');
+    assert.strictEqual(window.game.player.state, 'victory_quydaxoa', 'Quỷ Dạ Xoa winner enters victory_quydaxoa state');
+    assert.strictEqual(window.onlineManager.remotePlayer.state, 'oni_slash_suspend', 'Defeated enemy freezes leaning backward with slash wound before collapse');
+    assert.ok(document.getElementById('online-match-bar').classList.contains('hidden'), 'Online match bar is hidden once PvP match_result ends');
+
+    const scarFx = (window.effectManager.serpentFx || []).find((f) => f && f.kind === 'oni_slash_scar');
+    assert.ok(scarFx, 'Quỷ Dạ Xoa execution spawns horizontal slash wound across enemy');
+
+    window.CharacterRegistry.emitSkillVFX(window.game.player, 'victory_quydaxoa', 0.39, 0.43, window.effectManager, []);
+    assert.ok((window.effectManager._crimsonScreenAlpha || 0) > 0, 'Sword plant triggers crimson red screen flash');
+
+    window.CharacterRegistry.emitSkillVFX(window.game.player, 'victory_quydaxoa', 0.46, 0.54, window.effectManager, []);
+    const oniFx = (window.effectManager.serpentFx || []).find((f) => f && f.kind === 'oni_victory_demons');
+    assert.ok(oniFx && Array.isArray(oniFx.demons) && oniFx.demons.length >= 3, 'Quỷ Dạ Xoa victory spawns emerging & vanishing Oni demons');
+
+    const bookModal = document.getElementById('pvp-result-book-modal');
+    const tomeEl = document.getElementById('pvp-tome-book');
+    const reasonTitle = document.getElementById('pvp-book-reason-title');
+    assert.ok(bookModal && tomeEl && reasonTitle, 'Martial Arts Tome modal DOM nodes exist');
+    window.onlineManager._openPvpResultBook({
+      iWon: true,
+      winnerSlot: 1,
+      reason: 'ko',
+      roundNum: 1,
+      durationSec: 42,
+      scores: { p1: 1, p2: 0 },
+      winnerMeta: { avatar: 'assets/images/characters/char_thienkhanh_quydaxoa.png', name: 'Thiên Khánh' },
+      winnerName: 'DaXoaWin',
+      winnerLabel: 'Thiên Khánh · Quỷ Dạ Xoa',
+      p1Name: 'DaXoaWin',
+      p2Name: 'Challenger',
+      p1Hero: 'Thiên Khánh',
+      p2Hero: 'Đình Bích Lâm',
+      p1Pct: 76,
+      p2Pct: 0
+    });
+    assert.strictEqual(bookModal.classList.contains('hidden'), false, 'Martial Arts Tome modal opens for PvP result');
+    assert.ok(reasonTitle.textContent.includes('HẠ ĐO VÁN'), 'Tome displays PvP win reason');
+
+    window.onlineManager.leaveMatch(false);
+    assert.strictEqual(bookModal.classList.contains('hidden'), true, 'leaveMatch closes Martial Arts Tome modal cleanly');
+    assert.strictEqual(window.game.pvpVictoryTarget, null, 'leaveMatch clears pvpVictoryTarget');
+    assert.strictEqual(window.game.pvpVictoryZoom, 0, 'leaveMatch resets pvpVictoryZoom');
+    console.log('✓ TEST 16: PvP Winner Zoom, Quỷ Dạ Xoa Oni Victory & Martial Arts Tome Result Modal passed');
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 17: PvP Poise (Định Lực) — Per-Character MaxPoise, Break (+35% DMG), Recovery, Sync & HUD
+  // -------------------------------------------------------------------------
+  {
+    const poisePkts = [];
+    window.onlineManager._testTransport = (pkt) => poisePkts.push(pkt);
+    window.onlineManager.slot = 1;
+    window.onlineManager.room = {
+      code: 'POISE17',
+      mode: 'pvp',
+      status: 'playing',
+      matchEpoch: 17,
+      players: [
+        { id: 1, slot: 1, name: 'TankHoangAnh', charId: 'hoanganh', skinId: 'default', ready: true },
+        { id: 2, slot: 2, name: 'GlassThienKhanh', charId: 'thienkhanh', skinId: 'default', ready: true }
+      ]
+    };
+    window.onlineManager.startPvPMatch(window.onlineManager.room);
+    window.onlineManager._introLockTimer = 0;
+
+    const p = window.game.player;
+    const rp = window.onlineManager.remotePlayer;
+    assert.strictEqual(p.maxPoise, 140, 'Hoàng Anh has tank maxPoise = 140');
+    assert.strictEqual(rp.maxPoise, 80, 'Thiên Khánh has glass-cannon maxPoise = 80');
+    assert.strictEqual(p.poise, 140, 'Player starts PvP match with full poise');
+
+    // Heavy hit lowers poise; blocking chips less poise
+    p.poise = 30;
+    const broke = p.applyPvpPoiseDamage('ultimate', true, false, false);
+    assert.strictEqual(broke, true, 'Ultimate hit depleting remaining poise triggers Poise Break');
+    assert.strictEqual(p.poise, 0, 'Poise drops to 0 on Poise Break');
+    assert.strictEqual(p.poiseBreakCount, 1, 'Poise Break increments poiseBreakCount');
+    assert.strictEqual(p.maxPoise, Math.round(140 * 1.15), 'After 1st Poise Break, maxPoise scales +15% tactically');
+    assert.ok(p.poiseBreakTimer > 1.0, 'Poise Break applies ~1.5s stun window');
+
+    // During Poise Break, incoming damage gets +35% bonus
+    p.invincibleTimer = 0;
+    const hpBeforeBreakHit = p.hp;
+    p.takeDamage(100, 0, false);
+    assert.ok((hpBeforeBreakHit - p.hp) >= 130, 'Target in Poise Break takes +35% punishment damage');
+
+    // Sync player_state includes poise/maxPoise/poiseBreak and updates Arena HUD classes
+    poisePkts.length = 0;
+    window.onlineManager.update(0.05);
+    const stPkt = poisePkts.find((pkt) => pkt.type === 'player_state');
+    assert.ok(stPkt && stPkt.state.maxPoise === p.maxPoise && stPkt.state.poise === 0 && stPkt.state.poiseBreak > 0, 'player_state syncs poise, maxPoise & poiseBreak');
+
+    window.onlineManager.updateMatchBar();
+    const p1Track = document.getElementById('opfp-p1-poise-track');
+    assert.ok(p1Track && p1Track.classList.contains('is-broken'), 'Arena HUD marks broken Poise bar with .is-broken');
+
+    // After break finishes -> recovers 50% of scaled maxPoise + 2s grace period
+    p.updatePvpPoise(1.6);
+    assert.strictEqual(p.poiseBreakTimer, 0, 'Poise break expires cleanly');
+    assert.strictEqual(p.poise, Math.round(p.maxPoise * 0.5), 'Poise recovers to 50% of new maxPoise after break');
+    assert.ok(p.poiseGraceTimer > 1.5, 'Grace period activates after Poise Break recovery');
+    p.poise = 5;
+    p.applyPvpPoiseDamage('ultimate', true, false, false);
+    assert.strictEqual(p.poise, 1, 'Grace period prevents immediate back-to-back Poise Break');
+
+    // Remote Poise Break grants +15 energy to local attacker
+    p.energy = 20;
+    rp.applyRemoteState({ poise: 0, maxPoise: 80, poiseBreak: 1.5 });
+    assert.strictEqual(rp.poiseBreakTimer, 1.5, 'RemotePlayer syncs poiseBreakTimer');
+    assert.ok(p.energy >= 35, 'Breaking opponent Poise grants +15 energy reward');
+
+    window.onlineManager.leaveMatch(false);
+    console.log('✓ TEST 17: PvP Poise (Định Lực) — Per-Character MaxPoise, Break, Grace, Sync & HUD passed');
+  }
 
   console.log('\n================================================');
   console.log('ALL ONLINE MULTIPLAYER TESTS PASSED 100%!');

@@ -290,8 +290,8 @@
       styleType: 'boss_thienkhanh',
       portrait: 'boss_thienkhanh',
       playable: true,
-      role: 'Đệ tử phản đồ tinh nhuệ nhất từng rời Ngô Môn Quan trước thời Chiến tranh Vùng Vịnh — bậc thầy tà thuật bùa chú, vũ điệu Kiếm Xu Đồng Đỏ và thuật triệu hồi Âm Binh Lửa.',
-      motive: 'Thao túng tam giác Gia tộc bằng tà thuật và trả món nợ huyết hải sau khi thất bại trước Ngô Nhị Linh Hạo và Phó Văn Anh tại căn cứ Ngụy trang Tây Hồ.',
+      role: 'Đàn em thân cận thứ hai dưới trướng Hứa Vũ Đại (sau Ngô Nhất Nghị) — Lãng khách kiêm thầy cúng tà đạo thu giá cắt cổ và tay hòm chìa khóa công ty bình phong thường xuyên biển thủ công quỹ.',
+      motive: 'Ghen tức kẻ từng bị mình bắt nạt thuở nhỏ là Đàn Em Họ Phó nay đứng trên đỉnh cao đế chế; lập trận pháp yểm bùa tầng 88 Lục Gia Chủy đồng thời cắt xén công quỹ Hứa Vũ Đại để bỏ túi riêng.',
       fightingStyle: 'Múa Kiếm Xu Đồng Cháy xé không khí với tầm quét rộng, khắc ấn Thiêu Đốt rút sinh lực liên tục và triệu hồi Hỏa Âm Binh truy sát mục tiêu.',
       strengths: 'Áp đảo chiến trường đa mục tiêu: Hỏa Âm Binh tự động đuổi theo kẻ địch gây sát thương kép và cộng dồn Thiêu Đốt cực rát.',
       weaknesses: 'Thân pháp thiên về tà thuật khiến giáp thịt khá mỏng (960 HP & nội tại Tà Thuật Phản Phệ nhận +10% sát thương phải chịu), cần tận dụng Huyết Ấn Hấp Tinh để hồi phục.',
@@ -306,13 +306,15 @@
       ultimate: { name: 'HUYẾT ĐẠO LUÂN HỒI TRẢM', desc: 'Xoay tít thanh Kiếm Xu Đồng rực cháy, triệu hồi 3 Hỏa Âm Binh âm ti và kết liễu bằng bão hỏa phù rực đỏ.' },
       stats: { power: 5, speed: 4, defense: 3, technique: 5, range: 5 },
       relations: [
-        { who: 'Ngô Nhị Linh Hạo', rel: 'Kỳ phùng địch thủ — Từng bị Linh Hạo đánh tan tà trận trong Hồi III tại Ngô Môn Quan' },
-        { who: 'Phó Văn Anh', rel: 'Kẻ tử thù — Người bóp chết âm mưu tráo thân phận tại Tây Hồ và ép Thiên Khánh đến bước đường cùng' },
-        { who: 'Triệu Hoàng Châu', rel: 'Kẻ hợp tác ngầm trong mạng lưới buôn lậu và mưu sát Triệu Vinh Tâm' }
+        { who: 'Hứa Vũ Đại', rel: 'Ông chủ từng tin dùng Thiên Khánh cầm quỹ rửa tiền — nhưng nổi điên khi bị hắn cắt xén biển thủ sau lưng' },
+        { who: 'Đàn Em Họ Phó', rel: 'Kẻ từng bị Thiên Khánh & Ngô Đào Tử bắt nạt năm xưa, nay tự tay ném xấp sao kê biển thủ bóc trần tội ác của hắn' },
+        { who: 'Ngô Nhị Linh Hạo', rel: 'Đại Quản Gia Tầng 88 — người đốt tro tàn lá bùa đỏ và bẻ gãy cuộc tập kích đêm mưa của Thiên Khánh' },
+        { who: 'Ngô Đào Tử & Phó Dung Hải', rel: 'Đồng lõa trong âm mưu phục kích Đàn Em Họ Phó bên bờ Tây Hồ' }
       ],
       events: [
-        'Hồi III: Cuộc nổi loạn tà sư tại Ngô Môn Quan — Thiên Khánh thiêu rụi đàn tràng bùa chú bằng Kiếm Xu Đồng Đỏ trước khi bị Linh Hạo trục xuất.',
-        'Hồi VIII: Xuất hiện tại Trại cá Koi Tây Hồ dưới vỏ bọc đạo sĩ ẩn danh để đoạt ấn tín Hoàng Kim nhưng bị Văn Anh và Linh Hạo hợp lực đập tan.'
+        'Hồi III: Thời niên thiếu cùng Ngô Đào Tử bắt nạt Đàn Em Họ Phó; sau sa cơ hóa thầy cúng bùa ngải giá cắt cổ dưới trướng Hứa Vũ Đại.',
+        'Hồi VI: Cắt xén công quỹ thuê tin tặc tập kích Tầng 88 Lục Gia Chủy nhưng bị Đại Quản Gia Ngô Nhị Linh Hạo quét sạch.',
+        'Hồi VIII: Bị Đàn Em Họ Phó ném tập sao kê biển thủ & tội tiếp tay Tây Hồ ngay tại Thượng Hải, cùng Hứa Vũ Đại sa lưới.'
       ],
       unlock: { type: 'shop', currency: 'gold', price: 12000, text: 'Siêu Phẩm Độc Quyền Cửa Hàng Gia Tộc (12.000 Vàng)' }
     },
@@ -333,7 +335,7 @@
       shopUnlock: true,
       shopCurrency: 'gold',
       shopPrice: 12000,
-      bio: 'Bậc thầy tà thuật bí ẩn nhất trong Đại Toàn Thư Gia Tộc Họ Phó — kẻ mang mặt nạ đồng xu cổ, khoác đạo bào huyết sắc và vung thanh Kiếm Xu Đồng cháy rực lửa địa ngục. Không chỉ múa kiếm linh hoạt như vũ điệu ma quái, Thiên Khánh còn triệu hồi đàn Hỏa Âm Binh lao ra vây hãm và thiêu đốt kẻ thù đến tận tro tàn.',
+      bio: 'Đàn em thân cận thứ hai dưới trướng Hứa Vũ Đại và kẻ từng bắt nạt Đàn Em Họ Phó thuở nhỏ. Khoác trường bào phong trần giả làm thầy cúng bùa ngải giá cắt cổ, Thiên Khánh nắm quỹ công ty bình phong nhưng thường xuyên cắt xén biển thủ — trước khi bị Đàn Em Họ Phó vạch trần cả sao kê lẫn âm mưu Tây Hồ.',
       stats: { power: 96, speed: 90, defense: 74, technique: 99 },
       skills: [
         { key: 'J / K', icon: '🗡️', name: 'Múa Kiếm Xu Hỏa Diễm', desc: 'Chuỗi múa Kiếm Xu tầm rộng kèm kiếm khí xu đồng rực lửa, khắc hiệu ứng Thiêu Đốt.' },
@@ -543,11 +545,11 @@
           const s = U.stage5(p, { a: 0.16, c: 0.34, i: 0.54, f: 0.80 });
           const ex = Math.max(0, s.strike + s.overshoot * 0.52 - s.recover * 0.65);
           if (isQuyDaXoaSkin(e)) {
-            // Bạt Đao Phản Trảm: Rút kiếm ngang chớp nhoáng, thân vững chãi
-            P.torso = 0.06 + 0.08 * ex; P.hx = 5 * ex;
-            P.nA = U.lerp(-0.46, 1.24, ex); P.nE = U.lerp(1.14, 0.08, ex); P.grip = U.lerp(-0.85, -0.22, ex);
-            P.fA = 0.28; P.fE = 1.12;
-            P.nT = 0.56; P.nS = -0.64; P.fT = -0.48; P.fS = 0.16;
+            // Quỷ Vương Phản Trảm (U+J): Hạ gối Iaijutsu rồi vung Katana xé chữ X kết ấn Quỷ Trảo!
+            P.torso = U.lerp(0.24, -0.08, ex); P.lift = U.lerp(5, -4, ex); P.hx = 6 * ex;
+            P.nA = U.lerp(-0.62, 1.44, ex); P.nE = U.lerp(1.22, 0.06, ex); P.grip = U.lerp(-0.92, -0.20, ex);
+            P.fA = U.lerp(0.32, 1.48, ex); P.fE = U.lerp(1.12, 0.36, ex); // Tay trái giơ vuốt quỷ
+            P.nT = 0.62; P.nS = -0.72; P.fT = -0.52; P.fS = 0.18;
             return true;
           }
           // Rút Kiếm Xu đâm xuyên kết ấn triệu hồi
@@ -555,6 +557,57 @@
           P.nA = U.lerp(-0.58, 1.32, ex); P.nE = U.lerp(1.25, 0.02, ex); P.grip = -0.42;
           P.fA = 1.65; P.fE = 0.42;
           P.nT = 0.88; P.nS = -0.94; P.fT = -0.74; P.fS = 0.22;
+          return true;
+        },
+        counter_leg_strike(P, { U, p, e }) {
+          if (!isQuyDaXoaSkin(e)) return false;
+          // Quỷ Luân Hồi Cước (U+K): Đá xoay ngang trời kết hợp vung Katana quét vòng Xích Hỏa Luân!
+          const s = U.stage5(p, { a: 0.16, c: 0.36, i: 0.60, f: 0.84 });
+          const ex = Math.max(0, s.strike + s.overshoot * 0.50 - s.recover * 0.65);
+          P.torso = U.lerp(0.14, -0.34, ex);
+          P.head = -0.05;
+          P.lift = U.lerp(2, -10, ex); P.hx = 5 * ex;
+          P.nT = U.lerp(0.45, 1.78, ex); P.nS = U.lerp(-1.12, 0.04, ex); P.nF = -0.36 * ex;
+          P.fT = -0.38; P.fS = 0.14;
+          P.nA = U.lerp(-0.32, 1.38, ex); P.nE = 0.16; P.grip = U.lerp(-0.68, -0.22, ex);
+          P.fA = U.lerp(0.28, -0.62, ex); P.fE = 0.72;
+          return true;
+        },
+        dodge(P, { U, p, e }) {
+          if (!isQuyDaXoaSkin(e)) return false;
+          // Quỷ Ảnh Thuấn Bộ (L): Hạ thân Samurai cực thấp xé gió, tay giữ chuôi Katana tra bao, tay trước che nửa mặt nạ Dạ Xoa
+          const w = U.beat(p, 0.04, 0.96, 0.32);
+          P.torso = U.lerp(0.18, 0.44, w);
+          P.head = -0.22 * w;
+          P.lift = 7 * w;
+          P.hx = 5 * w;
+          P.nT = U.lerp(0.54, 0.98, w); P.nS = U.lerp(-0.76, -1.42, w);
+          P.fT = U.lerp(-0.46, -0.82, w); P.fS = 0.28;
+          P.nA = U.lerp(-0.24, -0.62, w); P.nE = U.lerp(0.95, 1.32, w); P.grip = -0.92;
+          P.fA = U.lerp(0.28, 1.08, w); P.fE = 1.48;
+          return true;
+        },
+        elbow_strike(P, { U, p, e }) {
+          if (!isQuyDaXoaSkin(e)) return false;
+          // S+J Quỷ Dạ Xoa: Thúc chuôi Katana & phóng ấn vuốt quỷ phá phòng thủ
+          const s = U.stage5(p, { a: 0.16, c: 0.34, i: 0.56, f: 0.80 });
+          const ex = Math.max(0, s.strike + s.overshoot * 0.45 - s.recover * 0.65);
+          P.torso = 0.14 + 0.16 * ex; P.hx = 6 * ex;
+          P.nA = U.lerp(-0.28, 1.18, ex); P.nE = U.lerp(1.12, -1.55, ex); P.grip = -0.78;
+          P.fA = 0.42; P.fE = 1.25;
+          P.nT = 0.62; P.nS = -0.74; P.fT = -0.52; P.fS = 0.18;
+          return true;
+        },
+        wk(P, { U, p, e }) {
+          if (!isQuyDaXoaSkin(e)) return false;
+          // W+K Quỷ Dạ Xoa: Đằng không chém chéo + đạp cước huyết ảnh
+          const s = U.stage5(p, { a: 0.18, c: 0.36, i: 0.58, f: 0.82 });
+          const ex = Math.max(0, s.strike + s.overshoot * 0.45 - s.recover * 0.66);
+          P.torso = U.lerp(0.10, -0.22, ex); P.lift = -9 * ex;
+          P.nT = U.lerp(0.42, 1.56, ex); P.nS = U.lerp(-1.18, 0.02, ex); P.nF = 0.32 * ex;
+          P.fT = -0.42; P.fS = 0.16;
+          P.nA = U.lerp(1.42, -0.35, ex); P.nE = 0.22; P.grip = -0.45;
+          P.fA = 0.35; P.fE = 1.08;
           return true;
         },
         ultimate_precision(P, { U, p, e }) {
@@ -599,6 +652,58 @@
           P.nT = 0.65 + 0.45 * Math.abs(spinWave); P.nS = -0.75;
           P.fT = -0.65; P.fS = 0.25;
           return true;
+        },
+        victory_quydaxoa(P, { U, p, t, e }) {
+          if (!isQuyDaXoaSkin(e)) return false;
+          // Pha 1 (0 -> 0.16): Thu thế Iaijutsu lạnh lùng trong lúc vết chém ngang rực sáng trên thân địch
+          // Pha 2 (0.16 -> 0.34): Giơ cao Katana lên đỉnh đầu tích tụ huyết khí
+          // Pha 3 (0.34 -> 0.42): Bổ dọc cắm thẳng lưỡi Katana sâu xuống mặt đất -> rạch vỡ + màn hình đỏ
+          // Pha 4 (0.42 -> 1.00): Giữ nguyên thế Samurai chống kiếm, bầy quỷ trồi lên rồi tan vào hư không
+          if (p < 0.16) {
+            const k = U.easeOut(Math.min(1, p / 0.10));
+            P.torso = U.lerp(0.10, 0.04, k);
+            P.head = U.lerp(0.05, 0.02, k);
+            P.lift = U.lerp(-2, 0, k);
+            P.nA = U.lerp(-0.18, -0.22, k);
+            P.nE = U.lerp(0.95, 0.88, k);
+            P.grip = U.lerp(-0.85, -0.74, k);
+            P.fA = 0.24; P.fE = 1.15;
+            P.nT = 0.44; P.nS = -0.54; P.fT = -0.35; P.fS = 0.14;
+            return true;
+          }
+          if (p < 0.34) {
+            const k = U.easeOut((p - 0.16) / 0.18);
+            P.torso = U.lerp(0.04, -0.06, k);
+            P.head = U.lerp(0.02, -0.05, k);
+            P.lift = U.lerp(0, 3, k);
+            P.nA = U.lerp(-0.22, -1.90, k);
+            P.nE = U.lerp(0.88, 0.55, k);
+            P.grip = U.lerp(-0.74, 2.85, k);
+            P.fA = 0.24; P.fE = 1.15;
+            P.nT = 0.45; P.nS = -0.55; P.fT = -0.35; P.fS = 0.14;
+            return true;
+          }
+          if (p < 0.42) {
+            const k = U.easeInCubic((p - 0.34) / 0.08);
+            P.torso = U.lerp(-0.06, 0.14, k);
+            P.head = U.lerp(-0.05, 0.14, k);
+            P.lift = U.lerp(3, -6, k);
+            P.nA = U.lerp(-1.90, 0.22, k);
+            P.nE = U.lerp(0.55, 0.34, k);
+            P.grip = U.lerp(2.85, -1.90, k);
+            P.fA = 0.22; P.fE = 1.10;
+            P.nT = U.lerp(0.45, 0.58, k); P.nS = U.lerp(-0.55, -0.66, k);
+            P.fT = -0.44; P.fS = 0.18;
+            return true;
+          }
+          const b = Math.sin(t * 2.4) * 0.010;
+          P.torso = 0.14 + b;
+          P.head = 0.14;
+          P.lift = -6 + b * 8;
+          P.nA = 0.22 - b * 0.4; P.nE = 0.34; P.grip = -1.90 - b * 0.6;
+          P.fA = 0.22; P.fE = 1.10;
+          P.nT = 0.58; P.nS = -0.66; P.fT = -0.44; P.fS = 0.18;
+          return true;
         }
       },
       emitSkillVFX(e, st, prevP, p, fx) {
@@ -609,8 +714,10 @@
         const isOni = isQuyDaXoaSkin(e);
         const slashOpts = isVoid ? { theme: 'void' } : null;
         if (st === 'dodge' && cross(0.06)) {
-          if (isOni && typeof fx.createOniKatanaSmear === 'function') {
-            fx.createOniKatanaSmear(gx, gy - 54, dir, -0.25, 76, false);
+          if (isOni) {
+            fx.createOniShadowStep?.(gx, gy, dir);
+            fx.createOniKatanaSmear?.(gx, gy - 58, dir, -0.32, 92, false);
+            fx.createOniKatanaSmear?.(gx, gy - 54, -dir, 0.36, 86, true);
           } else if (typeof fx.createFlameCoinSlash === 'function') {
             fx.createFlameCoinSlash(gx, gy - 50, dir, 0.2, 54, slashOpts);
           }
@@ -618,10 +725,13 @@
             if (typeof fx.createThanTrungCursedMoon === 'function') fx.createThanTrungCursedMoon(gx, gy, 76, false);
             if (typeof fx.createThanTrungCrowFlock === 'function') fx.createThanTrungCrowFlock(gx, gy - 55, dir, 0.9);
           }
-          fx.createHitSparks(gx, gy - 45, 9, true);
+          fx.createHitSparks(gx, gy - 45, isOni ? 14 : 9, true);
         } else if ((st === 'punch_straight' || st === 'punch_hook' || st === 'elbow_strike') && cross(0.32)) {
           if (isOni && typeof fx.createOniKatanaSmear === 'function') {
-            fx.createOniKatanaSmear(gx + dir * 42, gy - 66, dir, st === 'punch_hook' ? -0.34 : 0.22, 98, st === 'punch_hook');
+            fx.createOniKatanaSmear(gx + dir * 42, gy - 66, dir, st === 'punch_hook' ? -0.34 : 0.22, 108, st === 'punch_hook');
+            if (st === 'elbow_strike') {
+              fx.createOniDemonCrossClaw?.(gx + dir * 48, gy, dir, 0.82);
+            }
           } else if (typeof fx.createFlameCoinSlash === 'function') {
             fx.createFlameCoinSlash(gx + dir * 48, gy - 68, dir, st === 'punch_hook' ? -0.32 : 0.18, 72, slashOpts);
           }
@@ -635,7 +745,8 @@
           }
         } else if (st === 'uppercut' && cross(0.32)) {
           if (isOni && typeof fx.createOniDemonUppercutHand === 'function') {
-            fx.createOniDemonUppercutHand(gx + dir * 56, gy, dir, 1.12);
+            fx.createOniDemonUppercutHand(gx + dir * 56, gy, dir, 1.15);
+            fx.createOniKatanaSmear?.(gx + dir * 42, gy - 72, dir, -0.62, 114, false);
           } else if (typeof fx.createFlameCoinSlash === 'function') {
             fx.createFlameCoinSlash(gx + dir * 52, gy - 72, dir, -0.55, 86, slashOpts);
           }
@@ -650,17 +761,21 @@
           fx.createHitSparks(gx + dir * 54, gy - 70, 10, true);
         } else if (st === 'kick_sweep' && cross(0.30)) {
           if (isOni && typeof fx.createOniDemonPushHand === 'function') {
-            fx.createOniDemonPushHand(gx + dir * 32, gy - 58, dir, 1.12);
+            fx.createOniDemonPushHand(gx + dir * 32, gy - 58, dir, 1.15);
           }
           fx.createHitSparks(gx + dir * 54, gy - 54, 10, true);
         } else if (st === 'flying_kick' && cross(0.26)) {
           if (isOni && typeof fx.createOniDemonAerialSlash === 'function') {
-            fx.createOniDemonAerialSlash(gx + dir * 32, gy - 68, dir, 1.15);
+            fx.createOniDemonAerialSlash(gx + dir * 32, gy - 68, dir, 1.18);
           }
           fx.createHitSparks(gx + dir * 42, gy - 64, 9, true);
-        } else if ((st === 'kick_roundhouse' || st === 'wk') && cross(0.36)) {
-          if (isOni && typeof fx.createOniKatanaSmear === 'function') {
-            fx.createOniKatanaSmear(gx + dir * 48, gy - 68, dir, -0.28, 104, false);
+        } else if ((st === 'kick_push' || st === 'kick_roundhouse' || st === 'wk') && cross(0.34)) {
+          if (isOni) {
+            fx.createOniKatanaSmear?.(gx + dir * 48, gy - 68, dir, -0.28, 110, false);
+            if (st === 'wk' || st === 'kick_roundhouse') {
+              fx.createOniDemonAerialSlash?.(gx + dir * 36, gy - 64, dir, 1.05);
+            }
+            if (st === 'wk') fx.createOniHellWheel?.(gx + dir * 40, gy, dir, 86);
           } else if (typeof fx.createFlameCoinSlash === 'function') {
             fx.createFlameCoinSlash(gx + dir * 52, gy - 72, dir, -0.55, 86, slashOpts);
           }
@@ -673,9 +788,15 @@
             }
           }
           fx.createHitSparks(gx + dir * 54, gy - 70, 10, true);
-        } else if ((st === 'counter_hand_strike' || st === 'counter_leg_strike' || st === 'boss_riposte') && cross(0.30)) {
-          if (isOni && typeof fx.createOniKatanaSmear === 'function') {
-            fx.createOniKatanaSmear(gx + dir * 52, gy - 66, dir, 0.08, 114, st === 'counter_leg_strike');
+        } else if ((st === 'counter_hand_strike' || st === 'counter_leg_strike' || st === 'boss_riposte') && cross(0.28)) {
+          if (isOni) {
+            if (st === 'counter_leg_strike') {
+              fx.createOniHellWheel?.(gx + dir * 32, gy, dir, 104);
+              fx.createOniDemonAerialSlash?.(gx + dir * 42, gy - 64, dir, 1.18);
+            } else {
+              fx.createOniDemonCrossClaw?.(gx + dir * 56, gy, dir, 1.12);
+              fx.createOniKatanaSmear?.(gx + dir * 52, gy - 66, dir, 0.08, 124, false);
+            }
           } else if (typeof fx.createFlameCoinSlash === 'function') {
             fx.createFlameCoinSlash(gx + dir * 56, gy - 66, dir, 0, 95, slashOpts);
           }
@@ -709,6 +830,29 @@
               fx.createDimensionalSlash(baseX + dir * 24, baseY - 14, -(p - 0.5) * 1.6 - 0.65, 220, '#a855f7', { darkCore: true, width: 6.8 });
             }
           }
+        } else if (st === 'victory_quydaxoa' && isOni) {
+          if (cross(0.41)) {
+            if (typeof fx.triggerOniCrimsonScreen === 'function') {
+              fx.triggerOniCrimsonScreen(0.58);
+            }
+            if (typeof fx.triggerFlash === 'function') {
+              fx.triggerFlash('#ef4444', 0.42);
+            }
+            if (typeof fx.triggerScreenShake === 'function') {
+              fx.triggerScreenShake(14, 0.38);
+            }
+            if (typeof fx.createGroundCrack === 'function') {
+              fx.createGroundCrack(gx + dir * 24, gy, 88, '#dc2626');
+            }
+          }
+          if (cross(0.50)) {
+            if (typeof fx.createOniVictoryDemons === 'function') {
+              fx.createOniVictoryDemons(gx, gy, dir);
+            }
+            if (typeof fx.addFloatingText === 'function') {
+              fx.addFloatingText('👹 QUỶ DẠ XOA — BÁCH QUỶ TAN HƯ KHÔNG!', gx, gy - 148, 'ultimate');
+            }
+          }
         }
       }
     },
@@ -733,6 +877,19 @@
         if (player._fiendSummonCd > 0) player._fiendSummonCd = Math.max(0, player._fiendSummonCd - dt);
         if (player._fiendSummonFlashTimer > 0) player._fiendSummonFlashTimer = Math.max(0, player._fiendSummonFlashTimer - dt);
         if (player._hapTinhHealCd > 0) player._hapTinhHealCd = Math.max(0, player._hapTinhHealCd - dt);
+        if (isQuyDaXoaSkin(player) && !player.isDead) {
+          const isDashing = player.state === 'run' || (player.state === 'walk' && Math.abs(player.vx || 0) > 250);
+          if (isDashing && (player.z || 0) === 0 && window.effectManager) {
+            player._oniRunFxTimer = (player._oniRunFxTimer || 0) - dt;
+            if (player._oniRunFxTimer <= 0) {
+              player._oniRunFxTimer = 0.08;
+              window.effectManager.addGhostTrail(player, 'rgba(220, 38, 38, 0.62)');
+              window.effectManager.createOniRunEmber?.(player.x, player.y || 580, player.facing || 1);
+            }
+          } else {
+            player._oniRunFxTimer = 0;
+          }
+        }
         updateFiends(player, dt, enemies);
       },
       onDodge(player) {
@@ -743,7 +900,11 @@
             igniteTarget(player, e, 12, 3.0);
           }
         }
-        if (isThanTrungSkin(player) && window.effectManager) {
+        if (isQuyDaXoaSkin(player) && window.effectManager) {
+          window.effectManager.createOniShadowStep?.(player.x, player.y || 580, player.facing || 1);
+          window.effectManager.addGhostTrail(player, 'rgba(220, 38, 38, 0.72)');
+          window.effectManager.addFloatingText?.('👹 QUỶ ẢNH THUẤN BỘ!', player.x, (player.y || 580) - 145, 'dodge');
+        } else if (isThanTrungSkin(player) && window.effectManager) {
           if (typeof window.effectManager.createThanTrungCursedMoon === 'function') {
             window.effectManager.createThanTrungCursedMoon(player.x, player.y || 580, 78, false);
           }
@@ -758,15 +919,27 @@
         } else {
           player.startAttack('punch_hook', 0.42, 260);
         }
-        if (window.effectManager && typeof window.effectManager.createFlameCoinSlash === 'function') {
-          window.effectManager.createFlameCoinSlash(
-            player.x + (player.facing || 1) * 44,
-            (player.y || 580) - 64,
-            player.facing || 1,
-            0.15,
-            78,
-            isThanTrungSkin(player) ? { theme: 'void' } : null
-          );
+        if (window.effectManager) {
+          if (isQuyDaXoaSkin(player)) {
+            window.effectManager.createOniKatanaSmear?.(
+              player.x + (player.facing || 1) * 44,
+              (player.y || 580) - 64,
+              player.facing || 1,
+              btn === 'K' ? -0.32 : 0.22,
+              102,
+              btn === 'K'
+            );
+            window.effectManager.addFloatingText?.(btn === 'K' ? '👹 DẠ XOA TRẢM CƯỚC!' : '👹 ĐOẠN HỒN TRẢM!', player.x, (player.y || 580) - 148, 'crit');
+          } else if (typeof window.effectManager.createFlameCoinSlash === 'function') {
+            window.effectManager.createFlameCoinSlash(
+              player.x + (player.facing || 1) * 44,
+              (player.y || 580) - 64,
+              player.facing || 1,
+              0.15,
+              78,
+              isThanTrungSkin(player) ? { theme: 'void' } : null
+            );
+          }
         }
         return true;
       },
@@ -783,7 +956,9 @@
         player._fiendSummonCd = 3.5;
         player.stanceSkillCooldown = 3.5;
         player._fiendSummonFlashTimer = 0.55;
-        if (isThanTrungSkin(player) && window.effectManager) {
+        if (isQuyDaXoaSkin(player) && window.effectManager) {
+          window.effectManager.createOniShadowStep?.(player.x, player.y || 580, player.facing || 1);
+        } else if (isThanTrungSkin(player) && window.effectManager) {
           if (typeof window.effectManager.createThanTrungCursedMoon === 'function') {
             window.effectManager.createThanTrungCursedMoon(player.x, player.y || 580, 94, false);
           }
@@ -798,6 +973,12 @@
       onHandCounter(defender, attacker) {
         defender._fiendSummonFlashTimer = 0.55;
         spawnTaoistFiend(defender, defender.x, defender.y, 6.5, 22);
+        if (isQuyDaXoaSkin(defender) && window.effectManager) {
+          const tx = attacker ? attacker.x : (defender.x + (defender.facing || 1) * 56);
+          const ty = attacker ? (attacker.y || 580) : (defender.y || 580);
+          window.effectManager.createOniDemonCrossClaw?.(tx, ty, defender.facing || 1, 1.18);
+          window.effectManager.addFloatingText?.('👹 QUỶ VƯƠNG PHẢN TRẢM!', tx, ty - 150, 'crit');
+        }
         if (attacker && !attacker.isDead) {
           igniteTarget(defender, attacker, 13, 3.5);
           attacker.stunTimer = Math.max(attacker.stunTimer || 0, 0.75);
@@ -809,15 +990,23 @@
           attacker.slowTimer = Math.max(attacker.slowTimer || 0, 2.0);
           attacker.speedMul = Math.min(attacker.speedMul || 1, 0.45);
         }
-        if (window.effectManager && typeof window.effectManager.createFlameCoinSlash === 'function') {
-          window.effectManager.createFlameCoinSlash(
-            defender.x + (defender.facing || 1) * 44,
-            (defender.y || 580) - 65,
-            defender.facing || 1,
-            0.25,
-            92,
-            isThanTrungSkin(defender) ? { theme: 'void' } : null
-          );
+        if (window.effectManager) {
+          const tx = (attacker ? attacker.x : (defender.x + (defender.facing || 1) * 44));
+          const ty = (attacker ? (attacker.y || 580) : (defender.y || 580));
+          if (isQuyDaXoaSkin(defender)) {
+            window.effectManager.createOniHellWheel?.(tx, ty, defender.facing || 1, 108);
+            window.effectManager.createOniDemonAerialSlash?.(tx, ty - 65, defender.facing || 1, 1.18);
+            window.effectManager.addFloatingText?.('👹 XÍCH HỎA QUỶ LUÂN!', tx, ty - 150, 'crit');
+          } else if (typeof window.effectManager.createFlameCoinSlash === 'function') {
+            window.effectManager.createFlameCoinSlash(
+              defender.x + (defender.facing || 1) * 44,
+              (defender.y || 580) - 65,
+              defender.facing || 1,
+              0.25,
+              92,
+              isThanTrungSkin(defender) ? { theme: 'void' } : null
+            );
+          }
         }
       },
       onAttackHit(attacker, defender) {

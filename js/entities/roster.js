@@ -10,6 +10,9 @@
 if (!window.CharacterRegistry && typeof require === 'function') {
   try { require('./characters/bootstrap.js'); } catch (_) {}
 }
+if (!window.ClanSystem && typeof require === 'function') {
+  try { require('../data/clans.js'); } catch (_) {}
+}
 
 const FACTIONS = {
   vovinam: {
@@ -43,7 +46,7 @@ const FACTIONS = {
     arena: 'Kiến trúc hiện đại, phòng chiến thuật, trạm quan sát, đèn vàng kim + xanh lạnh',
     enemyStyle: 'Công nghệ giám sát, vệ sĩ trang bị, Phó Dung Hải (phản trắc), Phó Đặng Hoàng Anh (trấn thủ sơn cước)',
     missions: ['Nhiệm vụ E: Truy tìm Phó Dung Hải', 'Nhiệm vụ D: Đối đầu Phó Đặng Hoàng Anh'],
-    influence: 'Cung cấp thông tin, thiết bị, phân tích điểm yếu boss qua Phó Mộc Đăng — và cũng là nơi chứa nhiều xung đột nội bộ nhất.'
+    influence: 'Cung cấp thông tin, thiết bị, phân tích điểm yếu boss qua Đàn Em Họ Phó — và cũng là nơi chứa nhiều xung đột nội bộ nhất.'
   },
   ngo: {
     id: 'ngo',
@@ -67,6 +70,17 @@ const FACTIONS = {
     missions: ['Nhiệm vụ C: Vượt qua tuyến phòng thủ của Triệu gia'],
     influence: 'Các trận boss có tính nghi thức, phòng thủ và nhiều giai đoạn. Vinh Tâm muốn chiếm toàn bộ hồ sơ bí mật.'
   },
+  dinh: {
+    id: 'dinh',
+    name: 'HỌ ĐÌNH — DU HIỆP BẾN CẢNG',
+    short: 'HỌ ĐÌNH',
+    sigil: '✧',
+    colors: { primary: '#22c55e', secondary: '#a3e635', dark: '#0b1a12', glow: 'rgba(34,197,94,0.4)' },
+    arena: 'Bến cảng, Ma Cao, kho ven sông',
+    enemyStyle: 'Đánh nhanh, áp sát, phản công và đẩy lùi — Trọng nghĩa bằng hữu',
+    missions: ['Nhiệm vụ phụ: Thử thách của Đình Bích Lâm', 'Đột kích hầm máy chủ Ma Cao'],
+    influence: 'Đình Bích Lâm là bạn sinh tử của Phó Văn Anh tại Ma Cao: đến vì tò mò, ở lại vì nghĩa khí.'
+  },
   doclap: {
     id: 'doclap',
     name: 'DU HIỆP — THẾ LỰC ĐỘC LẬP',
@@ -83,6 +97,20 @@ const FACTIONS = {
 const CHARACTERS = window.CharacterRegistry
   ? window.CharacterRegistry.buildCharactersMap()
   : {};
+
+// Gắn metadata Gia Tộc chuẩn hóa cho từng nhân vật (bảo toàn c.faction cũ để tương thích)
+if (window.ClanSystem && CHARACTERS) {
+  Object.keys(CHARACTERS).forEach((k) => {
+    const entry = CHARACTERS[k];
+    if (!entry) return;
+    const clanInfo = window.ClanSystem.getCharacterClan(entry.id || k);
+    entry.clanId = clanInfo.clanId;
+    entry.clanName = clanInfo.clanName;
+    entry.clanBadge = clanInfo.badge;
+    entry.clanColor = clanInfo.color;
+    entry.clanRank = clanInfo.rank;
+  });
+}
 
 // Đồng bộ STYLE_DEFS cho toàn bộ nhân vật từ module riêng
 if (typeof STYLE_DEFS !== 'undefined' && window.CharacterRegistry) {

@@ -56,8 +56,8 @@
       styleType: 'boss_dinhan',
       portrait: 'boss_dinhan',
       playable: true,
-      role: 'Cận vệ trung thành của Triệu Vinh Tâm — trận đánh riêng trước khi gặp Vinh Tâm.',
-      motive: 'Trung thành tuyệt đối: nếu hắn gục ngã, Vinh Tâm sẽ không bao giờ quỳ.',
+      role: 'Nhị Gia Triệu Gia — Em ruột Triệu Vinh Tâm, nắm toàn bộ võ biền và an ninh Đại Điện.',
+      motive: 'Trung thành mù quáng bảo vệ anh trai suốt hàng chục năm dù biết anh tàn bạo — cho tới khoảnh khắc nhìn thấy Huyết Thư mẫu hậu Cao Thúy Chi.',
       fightingStyle: 'Phòng thủ tốt, chuỗi đòn nặng, chiếm không gian bằng thân hình và tầm đánh dài.',
       strengths: 'Giảm sát thương thụ động, thủ thế thường xuyên, chuỗi 3 đòn nặng kiểm soát khu vực.',
       weaknesses: 'Bị phá thế thủ bằng đòn unblockable (đòn chân kẹp / tuyệt kỹ / Perfect Counter); hạ thủ là lộ sơ hở.',
@@ -71,11 +71,14 @@
       ultimate: { name: 'XUNG KÍCH KHỐI VŨ', desc: 'Lao tới bằng vai, húc văng mọi thứ trên đường đi.' },
       stats: { power: 4, speed: 2, defense: 5, technique: 3, range: 4 },
       relations: [
-        { who: 'Triệu Vinh Tâm', rel: 'Chủ nhân — tuyệt đối trung thành' },
-        { who: 'Ngô Nhất Nghị', rel: 'Kẻ phải vượt qua hắn mới vào được đại điện' },
-        { who: 'Đình Bích Lâm', rel: 'Từng đối đầu — mối hận nhỏ' }
+        { who: 'Triệu Vinh Tâm', rel: 'Anh ruột — Kẻ khiến Đình An trung thành suốt nửa đời trước khi gục ngã trước Huyết Thư mẫu hậu' },
+        { who: 'Cao Thúy Chi', rel: 'Mẫu hậu — Chiếc khăn tay và Huyết Thư của bà là lý do duy nhất khiến Đình An hạ đao quy hàng' },
+        { who: 'Phó Đặng Hoàng Anh', rel: 'Kỳ phùng địch thủ — Cây cuốc sắt 38kg của Hoàng Anh từng đánh gãy đôi đại đao của Đình An tại Đại Điện' }
       ],
-      events: ['Hồi IV: Trận đánh riêng trước Triệu Vinh Tâm'],
+      events: [
+        'Hồi IV: Thiết bích hộ vệ Đại Điện Triệu Gia',
+        'Hồi VIII: Bị cuốc sắt Hoàng Anh đánh bại và tự tay hạ vũ khí quy hàng trước Huyết Thư bà Cao Thúy Chi'
+      ],
       unlock: { type: 'stage', stage: 9, text: 'Hoàn thành Màn 9 (Ngoại Thành Triệu Gia)' }
     },
 
@@ -92,7 +95,7 @@
       color: '#d4a017',
       image: 'assets/images/characters/char_dinhan.png',
       vovinamImage: 'assets/images/characters/char_dinhan_vovinam.png',
-      bio: 'Cận vệ số một của Triệu gia, khoác lên mình chiến giáp phụng hoàng. Một lời hứa trung thành nặng tựa thái sơn, sẵn sàng lấy thân mình làm khiên chắn.',
+      bio: 'Nhị Gia Triệu Gia — em ruột Triệu Vinh Tâm, nắm toàn bộ võ biền và thiết bích phòng thủ Đại Điện. Trung thành bảo vệ anh trai bằng giáp Phụng Hoàng cho tới giây phút Huyết Thư Cao Thúy Chi xuất hiện khiến anh hạ vũ khí quy hàng.',
       stats: { power: 90, speed: 50, defense: 100, technique: 75 },
       skills: [
         { key: 'J / K', icon: '🔨', name: 'Trọng Chùy Phá Trận', desc: 'Vung đại chùy càn quét khiến kẻ địch bật ngã.' },

@@ -21,7 +21,7 @@
     'hoanganh.js',
     'dunghai.js',
     'giangmanh.js',
-    'mocdang.js',
+    'danempho.js',
     'haclang.js',
     'thietquyen.js',
     'huyetanh.js',
@@ -29,8 +29,15 @@
     'vinhtam.js',
     'vananh.js',
     'tiendang.js',
-    'thienkhanh.js'
+    'thienkhanh.js',
+    'danhthuan.js',
+    'daotu.js'
   ];
+
+  if (typeof require === 'function' && !g.ClanSystem) {
+    const path = require('path');
+    try { require(path.resolve(__dirname, '../../data/clans.js')); } catch (_) {}
+  }
 
   if (typeof require === 'function' && (!g.CharacterRegistry || (g.CharacterRegistry.order && g.CharacterRegistry.order.length < 15))) {
     const path = require('path');

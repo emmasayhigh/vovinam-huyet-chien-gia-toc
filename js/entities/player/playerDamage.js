@@ -15,6 +15,12 @@ class PlayerDamage extends window.PlayerBase {
 
   takeDamage(amount, knockbackX = 0, isKnockdown = false) {
     this._lastDamageRejectReason = null;
+    const replacement = this.getCombatReplacement?.();
+    if (replacement) {
+      const multiplier = this.getLowHealthDamageMultiplier?.() ?? 1;
+      replacement.takeDamage(Math.round(amount * multiplier), window.BaseEnemy?.resolveKnockback?.(knockbackX) ?? knockbackX, isKnockdown);
+      return;
+    }
     // Miễn nhiễm tuyệt đối khi đã chết, khi đang có i-frame, hoặc khi đang nằm sàn (knockdown) / đang đứng dậy (getup)
     if (this.isDead || this.invincibleTimer > 0 || this.state === 'knockdown' || this.state === 'getup') {
       this._lastDamageRejectReason = this.isDead
@@ -26,7 +32,7 @@ class PlayerDamage extends window.PlayerBase {
     }
 
     const isPvpActive = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
-
+    const poiseWeight = (this._pvpHitMeta && this._pvpHitMeta.weight) || (isKnockdown ? 'heavy' : 'light');
     // Chủ động Phản Đòn Vovinam (U+J / U+K) trước đòn pvp_hit trực tiếp từ đối thủ Online
     if (isPvpActive && !this.isRemotePlayer && !this.pendingHit &&
         (this.state === 'counter_hand_prep' || this.state === 'counter_leg_prep') &&
@@ -34,6 +40,7 @@ class PlayerDamage extends window.PlayerBase {
       const isHand = (this.activeCounterType === 'hand' || this.state === 'counter_hand_prep');
       this.counterSuccess = true;
       this.activeCounterWindow = 0;
+      if (typeof this.poise === 'number') this.poise = Math.min(this.maxPoise || 100, this.poise + 18);
       const counterDmg = Math.round((isHand ? 90 : 110) * (this.dmgMul || 1) * (this.counterBonus || 1));
       this.setState(isHand ? 'counter_hand_strike' : 'counter_leg_strike', isHand ? 0.36 : 0.44);
       if (typeof this.addEnergy === 'function') this.addEnergy(isHand ? 25 : 22);
@@ -67,7 +74,7 @@ class PlayerDamage extends window.PlayerBase {
     }
 
     // Áp dụng hệ số sát thương nhận vào theo nội tại nhân vật (VD: Thiên Khánh +10% ST phải chịu)
-    amount = Math.max(1, Math.round(amount * (this.incomingDamageMul || 1.0)));
+    amount = Math.max(1, Math.round(amount * (this.incomingDamageMul || 1.0) * (this.getLowHealthDamageMultiplier?.() ?? 1)));
 
     // ========================================================================
     // HỆ THỐNG 3 TẦNG GIÁP HÀO QUANG (3-TIER ARMOR AURAS) CHO NGƯỜI CHƠI
@@ -143,6 +150,12 @@ class PlayerDamage extends window.PlayerBase {
       amount = preCtx.amount;
       if (preRes && preRes.cancelled) return;
     }
+    // Phá Định Lực: đang Sơ Hở thì nhận thêm sát thương (+35% lần 1, +45% lần 2, +55% lần 3+)
+    if (isPvpActive && (this.poiseBreakTimer || 0) > 0) {
+      const baseMul = window.PlayerBase?.PVP_POISE_BREAK_DAMAGE_MUL || 1.35;
+      const bonusStep = Math.min(2, Math.max(0, (this.poiseBreakCount || 1) - 1)) * 0.10;
+      amount = Math.max(1, Math.round(amount * (baseMul + bonusStep)));
+    }
 
     // Giảm sát thương thụ động (Triệu Đình An: Thiết Bích Kim Cương -25%)
     if (this.damageReduction > 0) {
@@ -153,6 +166,7 @@ class PlayerDamage extends window.PlayerBase {
     if (this.superArmor && !isKnockdown && amount < this.armorThreshold) {
       const reduced = Math.max(1, Math.round(amount * 0.5));
       this.hp = Math.max(0, this.hp - reduced);
+      if (isPvpActive) this.applyPvpPoiseDamage(poiseWeight, isKnockdown, false, false);
       if (!isPvpActive) {
         this.invincibleTimer = 0.2;
       }
@@ -168,6 +182,10 @@ class PlayerDamage extends window.PlayerBase {
     // Hào quang giảm sát thương từ Đồng Minh (Bích Lâm)
     if (this.allyDmgReduction && this.allyDmgReduction > 0) {
       amount = Math.max(1, Math.round(amount * (1 - this.allyDmgReduction)));
+    }
+    // Duyên Gia Tộc: giảm nhẹ sát thương nhận vào trong PvE / Võ Đường
+    if (!isPvpActive && this.synergyDmgReduction && this.synergyDmgReduction > 0) {
+      amount = Math.max(1, Math.round(amount * (1 - this.synergyDmgReduction)));
     }
 
     // Lá chắn Kim Cương từ Đồng Minh (Triệu Đình An)
@@ -241,6 +259,7 @@ class PlayerDamage extends window.PlayerBase {
           if (this.hp <= 0) this.die(knockbackX);
           return;
         }
+        this.applyPvpPoiseDamage(hitWeight, isKnockdown, true, false);
         amount = Math.max(1, Math.round(amount * 0.2));
         if (typeof this.addEnergy === 'function') this.addEnergy(6);
         const blocksLeft = Math.max(0, Math.ceil((this.guardGauge || 0) / 16));
@@ -297,6 +316,7 @@ class PlayerDamage extends window.PlayerBase {
 
     if (hasTenacity && !isKnockdown) {
       this.hp = Math.max(0, this.hp - amount);
+      if (isPvpActive) this.applyPvpPoiseDamage(poiseWeight, false, false, hitUnblockable);
       // Ở PvP không tạo i-frame 0.18s cho Lỳ Đòn để tránh nuốt đòn combo hợp lệ của đối thủ
       if (!isPvpActive) {
         this.invincibleTimer = 0.18;
@@ -329,6 +349,17 @@ class PlayerDamage extends window.PlayerBase {
       return;
     }
 
+    // Định Lực PvP: đòn trúng làm tụt Poise; cạn Poise -> Phá Định Lực (choáng, không bị hất ngã để đối thủ trừng phạt)
+    if (isPvpActive) {
+      if ((this.poiseBreakTimer || 0) > 0) {
+        isKnockdown = false;
+      } else if (this.applyPvpPoiseDamage(poiseWeight, isKnockdown, false, hitUnblockable)) {
+        isKnockdown = false;
+      }
+    }
+    const inPoiseBreak = isPvpActive && (this.poiseBreakTimer || 0) > 0;
+    if (inPoiseBreak) this.invincibleTimer = 0.1;
+
     // Cơ chế chống lặp quật ngã liên hoàn (Anti-Knockdown Vortex):
     // Đã nerf xuống 1.0s: Nếu vừa bị quật ngã trong vòng 1.0s qua, đòn tiếp theo chỉ gây chùn bước (hurt)
     const nowClock = this.attackClock || 0;
@@ -360,7 +391,7 @@ class PlayerDamage extends window.PlayerBase {
         window.weaponSystem.breakWeapon(this, this.weapon);
       }
       this.vx = knockbackX;
-      this.setState('hurt', 0.24);
+      if (!inPoiseBreak) this.setState('hurt', 0.24);
     }
   }
 
@@ -372,11 +403,14 @@ class PlayerDamage extends window.PlayerBase {
     this.activeCounterType = type;
     this.activeCounterWindow = windowDuration;
     this.counterSuccess = false;
+    const isPvpActive = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+    const cdMul = (!isPvpActive && typeof this.synergyCooldownMul === 'number' && this.synergyCooldownMul > 0) ? this.synergyCooldownMul : 1;
+    const finalCooldown = +(cooldown * cdMul).toFixed(2);
     if (type === 'hand') {
-      this.counterHandCooldown = cooldown;
+      this.counterHandCooldown = finalCooldown;
       this.setState('counter_hand_prep', windowDuration + 0.05);
     } else {
-      this.counterLegCooldown = cooldown;
+      this.counterLegCooldown = finalCooldown;
       this.setState('counter_leg_prep', windowDuration + 0.05);
     }
     if (window.audioManager) window.audioManager.playWarning();

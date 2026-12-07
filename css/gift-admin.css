@@ -1,0 +1,39 @@
+:root { color-scheme: dark; font: 15px/1.4 'Segoe UI', system-ui, sans-serif; color: #f6e5cd; background: #151017; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(980px, 100%); margin: auto; padding: 24px 16px 40px; }
+header, .section-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h1, h2 { margin: 0; color: #ffd795; }
+h1 { font: 700 clamp(25px, 5vw, 39px)/1.2 Georgia, serif; }
+h2 { font-size: 19px; }
+a { color: #efc180; }
+.panel { display: grid; gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid #815d47; border-radius: 6px; background: #221820; }
+[hidden] { display: none !important; }
+#admin-workspace:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+label { display: grid; gap: 4px; }
+label.check, fieldset label { display: flex; align-items: center; gap: 8px; }
+fieldset { min-width: 0; margin: 0; border: 1px solid #715342; border-radius: 4px; }
+legend { padding: 0 5px; color: #ffdc9e; }
+input, button, select { font: inherit; }
+input:not([type=checkbox]), select { min-width: 0; padding: 8px; color: inherit; border: 1px solid #856850; border-radius: 3px; background: #151019; }
+input[type=checkbox] { accent-color: #efb666; }
+#admin-auth input { flex: 1; }
+#admin-code { text-transform: uppercase; }
+.actions { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+button { padding: 7px 10px; border: 1px solid #bc8959; border-radius: 4px; background: #6a302a; color: #fff0cd; cursor: pointer; }
+button.secondary { background: #301e26; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid #ffcd82; outline-offset: 2px; }
+p { margin: 0; }
+#admin-status:not(:empty) { margin-top: 10px; color: #ffcf92; }
+.note { color: #d0b69d; font-size: 13px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 7px; border-bottom: 1px solid #725342; vertical-align: top; }
+td:first-child { overflow-wrap: anywhere; font-weight: 600; }
+.mats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.reward-summary { font-size: 12.5px; color: #e8cfa9; max-width: 240px; }
+@media (max-width: 820px) { #admin-workspace:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 540px) { .fields, .mats-grid { grid-template-columns: minmax(0, 1fr); } }
