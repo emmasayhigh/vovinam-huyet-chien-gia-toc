@@ -80,6 +80,7 @@
     "js/core/account.js",
     "js/features/bossRush.js",
     "tests/test_world_boss_bounties_spectator.js",
+    "Dockerfile",
     "tasks/TASK-072.json"
   ],
   "allowedFiles": [
@@ -254,6 +255,7 @@
     "css/world-bounty.css",
     "js/features/bossRush.js",
     "tests/test_world_boss_bounties_spectator.js",
+    "Dockerfile",
     "tasks/TASK-072.json"
   ],
   "deletionBudget": {

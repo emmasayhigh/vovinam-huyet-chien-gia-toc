@@ -3,7 +3,7 @@ WORKDIR /app
 
 # Copy application source & static assets
 COPY package.json ./
-COPY index.html server.js render.yaml ./
+COPY index.html gift-admin.html server.js server-gifts.js server-pvp.js server-world-boss.js render.yaml ./
 COPY css ./css
 COPY js ./js
 COPY assets ./assets
