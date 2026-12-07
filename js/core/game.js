@@ -80,6 +80,7 @@ class RemotePlayer extends (window.Player || Object) {
     this.isVovinamSkin = (this.charId === 'nghi' ? resolvedSkin === 'default' : resolvedSkin === 'vovinam');
     this.vovinamSkin = (resolvedSkin === 'vovinam');
     this.namcheoSkin = (resolvedSkin === 'namcheo');
+    this.namcheoV2Skin = (resolvedSkin === 'namcheo_v2');
     this.thanTrungSkin = (resolvedSkin === 'thantrung');
     this.choDoiNonSkin = (resolvedSkin === 'chodoinon');
     this.hoXamSkin = (resolvedSkin === 'hoxam');
@@ -274,6 +275,7 @@ class RemotePlayer extends (window.Player || Object) {
         this.state === 'victory' ||
         this.state === 'victory_quydaxoa' ||
         this.state === 'victory_sieutrom' ||
+        this.state === 'victory_namcheo_v2' ||
         this.state === 'oni_slash_suspend'
       ));
       if (!lockedInVictory) {
@@ -382,7 +384,7 @@ class RemotePlayer extends (window.Player || Object) {
     }
     this.animTime = (this.animTime || 0) + step;
     this.stateTimer = (this.stateTimer || 0) + step;
-    if ((this.state === 'victory' || this.state === 'victory_quydaxoa' || this.state === 'victory_sieutrom') && window.CharacterRegistry && window.effectManager && window.AnimUtil) {
+    if ((this.state === 'victory' || this.state === 'victory_quydaxoa' || this.state === 'victory_sieutrom' || this.state === 'victory_namcheo_v2') && window.CharacterRegistry && window.effectManager && window.AnimUtil) {
       const p = window.AnimUtil.progress(this);
       const prevP = typeof this._prevSkillP === 'number' ? this._prevSkillP : -0.01;
       if (p >= prevP) {
@@ -982,7 +984,7 @@ class OnlineManager {
           nextSkin = 'default';
           skinEl.value = nextSkin;
         }
-      } else if (nextSkin === 'namcheo' && this.charId !== 'bichlam') {
+      } else if ((nextSkin === 'namcheo' || nextSkin === 'namcheo_v2') && this.charId !== 'bichlam') {
         nextSkin = 'default';
       } else if (nextSkin === 'hoxam' && this.charId !== 'nghi') {
         nextSkin = 'default';
@@ -1032,7 +1034,8 @@ class OnlineManager {
       ? window.SkinRegistry.resolveImage(slotObj || cid, skinId)
       : ((slotObj && slotObj.image) || 'assets/images/characters/char_hero_nghi.png');
     if (!window.SkinRegistry) {
-      if (skinId === 'namcheo' && cid === 'bichlam') avatar = 'assets/images/characters/char_bichlam_namcheo.png';
+      if (skinId === 'namcheo_v2' && cid === 'bichlam') avatar = 'assets/images/characters/char_bichlam_namcheo_v2.jpg';
+      else if (skinId === 'namcheo' && cid === 'bichlam') avatar = 'assets/images/characters/char_bichlam_namcheo.png';
       else if (skinId === 'vovinam' && cid !== 'nghi') avatar = `assets/images/characters/char_${cid}_vovinam.png`;
     }
     return {
@@ -3652,8 +3655,9 @@ class OnlineManager {
       winnerEntity.isAttacking = false;
       isOniVictory = winnerEntity.charId === 'thienkhanh' && winnerEntity.equippedSkin === 'quydaxoa';
       isPhantomVictory = winnerEntity.charId === 'vananh' && winnerEntity.equippedSkin === 'sieutrom';
-      const vState = isOniVictory ? 'victory_quydaxoa' : (isPhantomVictory ? 'victory_sieutrom' : 'victory');
-      const vDur = isOniVictory ? 4.65 : (isPhantomVictory ? 4.25 : 2.1);
+      const isNamCheoV2Victory = winnerEntity.charId === 'bichlam' && winnerEntity.equippedSkin === 'namcheo_v2';
+      const vState = isOniVictory ? 'victory_quydaxoa' : (isPhantomVictory ? 'victory_sieutrom' : (isNamCheoV2Victory ? 'victory_namcheo_v2' : 'victory'));
+      const vDur = isOniVictory ? 4.65 : (isPhantomVictory ? 4.25 : (isNamCheoV2Victory ? 4.35 : 2.1));
       if (typeof winnerEntity.setState === 'function') {
         winnerEntity.setState(vState, vDur);
       } else {

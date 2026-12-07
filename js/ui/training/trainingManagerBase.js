@@ -99,6 +99,22 @@ class TrainingManagerBase {
     const game = window.game;
     if (!game) return;
 
+    // Hủy triệt để mọi timer, hộp thoại cốt truyện, trạng thái wave/trốn thoát/boss từ màn đi ải trước để không bị lọt quái vào Võ Đường
+    if (window.stageManager && typeof window.stageManager.cancelDialogue === 'function') {
+      window.stageManager.cancelDialogue();
+    }
+    if (typeof game.clearLaterTimers === 'function') game.clearLaterTimers();
+    if (typeof game.cancelGameOverTimer === 'function') game.cancelGameOverTimer();
+    game.stageCompletedPending = false;
+    game._waveVictoryScheduled = false;
+    game.isBossRush = false;
+    game.isRaid = false;
+    game.isWorldBoss = false;
+    game.currentWaveActive = false;
+    game.currentWaveRequiredEnemies = [];
+    game.currentWaveReinforcements = [];
+    game.escapeTimer = 9999;
+
     // Tắt mưa hoàn toàn và dọn sạch vật thể/thùng hàng/vũ khí rơi từ màn chơi trước trong võ đường
     if (window.effectManager) {
       window.effectManager.isRaining = false;

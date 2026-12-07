@@ -21,6 +21,9 @@ class GameFlow extends window.GameCamera {
         this.player.stunTimer = 0;
       }
       this.player.invincibleTimer = Math.max(this.player.invincibleTimer || 0, 5.0);
+      if (this.player.charId === 'bichlam' && this.player.equippedSkin === 'namcheo_v2' && typeof this.player.setState === 'function') {
+        this.player.setState('victory_namcheo_v2', 4.35);
+      }
     }
     if (window.allyManager && typeof window.allyManager.reset === 'function') {
       window.allyManager.reset();

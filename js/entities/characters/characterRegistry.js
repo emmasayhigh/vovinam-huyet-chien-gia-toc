@@ -794,19 +794,20 @@
           accentColor: isTiger ? '#e2e8f0' : '#38bdf8'
         };
       } else if (charId === 'bichlam') {
-        const isNamCheo = (skinId === 'namcheo');
+        const isNamCheoV2 = (skinId === 'namcheo_v2');
+        const isNamCheo = (skinId === 'namcheo') || isNamCheoV2;
         const surgeOn = !!(player && player._windSurgeTimer > 0);
         const lowHp = hpRatio < 0.5;
         out = {
-          icon: isNamCheo ? '🌊' : '🌪️',
-          name: isNamCheo ? 'THỦY BÁ ÔNG NĂM CHÈO' : 'CUỒNG PHONG LỤC CHIẾN',
+          icon: isNamCheoV2 ? '🐊' : (isNamCheo ? '🌊' : '🌪️'),
+          name: isNamCheoV2 ? 'NGŨ TÚC THỦY TÔN V2' : (isNamCheo ? 'THỦY BÁ ÔNG NĂM CHÈO' : 'CUỒNG PHONG LỤC CHIẾN'),
           pipsMax: 4,
           pipsFilled: surgeOn ? 4 : (lowHp ? 3 : Math.min(4, combo % 5)),
           statusText: surgeOn
-            ? `${isNamCheo ? '🌊 THỦY TRIỀU' : '🌪️ CUỒNG PHONG'} (${player._windSurgeTimer.toFixed(1)}s)`
-            : (lowHp ? '🔥 LỤC CHIẾN -20% ST' : (player && player.nextHitCrit ? '⚡ ĐÒN KẾ BẠO KÍCH' : (isNamCheo ? 'CHỜ ĐẠP SÓNG' : 'SẴN SÀNG XUNG KÍCH'))),
+            ? `${isNamCheoV2 ? '🐊 SÓNG THẦN V2' : (isNamCheo ? '🌊 THỦY TRIỀU' : '🌪️ CUỒNG PHONG')} (${player._windSurgeTimer.toFixed(1)}s)`
+            : (lowHp ? '🔥 LỤC CHIẾN -20% ST' : (player && player.nextHitCrit ? '⚡ ĐÒN KẾ BẠO KÍCH' : (isNamCheoV2 ? 'THỦY TÔN SẴN SÀNG' : (isNamCheo ? 'CHỜ ĐẠP SÓNG' : 'SẴN SÀNG XUNG KÍCH')))),
           isBuffActive: surgeOn || lowHp || !!(player && player.nextHitCrit),
-          accentColor: isNamCheo ? '#0ea5e9' : '#10b981'
+          accentColor: isNamCheoV2 ? '#10b981' : (isNamCheo ? '#0ea5e9' : '#10b981')
         };
       } else if (charId === 'huavudai') {
         const shieldReady = !(player && player._hacLongShieldUsed);
@@ -970,7 +971,12 @@
         };
       }
 
-      if (charId === 'bichlam' && skinId === 'namcheo') {
+      if (charId === 'bichlam' && skinId === 'namcheo_v2') {
+        out.wuLabel = 'THỦY TÔN';
+        out.handCounterLabel = 'HÀM SẤU';
+        out.legCounterLabel = 'SÓNG THẦN';
+        out.dodgeLabel = 'LƯỚT BIỂN';
+      } else if (charId === 'bichlam' && skinId === 'namcheo') {
         out.wuLabel = 'THỦY TRIỀU';
         out.handCounterLabel = 'MÁI CHÈO';
         out.legCounterLabel = 'ĐẠP SÓNG';

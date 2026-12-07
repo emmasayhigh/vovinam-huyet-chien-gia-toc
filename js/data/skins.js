@@ -361,6 +361,41 @@
     toast: '🌊 Đã trang bị Ông Năm Chèo — Bao Tay Cá Sấu & Song Dạng Tuyệt Kỹ!'
   });
 
+  registry.register('bichlam', {
+    id: 'namcheo_v2',
+    name: 'Ông Năm Chèo V2 — Thủy Tôn Năm Chân',
+    shortName: 'Ông Năm Chèo V2 🐊',
+    tier: SKIN_TIERS.chiton.tier,
+    tierKey: 'chiton',
+    badgeClass: SKIN_TIERS.chiton.badgeClass,
+    rarity: SKIN_TIERS.chiton.rarity,
+    themeClass: SKIN_TIERS.chiton.themeClass,
+    image: 'assets/images/characters/char_bichlam_namcheo_v2.jpg',
+    styleKey: 'bichlam_namcheo_v2',
+    shopSkin: true,
+    shopKey: 'skin_bichlam_namcheo_v2',
+    shopCurrency: 'diamond',
+    shopPrice: 4000,
+    shopRibbon: '🐊 CHÍ TÔN PHẨM V2 • ĐÌNH BÍCH LÂM',
+    shopRoleSub: 'TRANG PHỤC CHÍ TÔN PHẨM (ĐỎ) • HÓA THÂN CÁ SẤU 5 CHÂN & SIÊU SÓNG THẦN',
+    quote: '“Ngũ túc thủy tôn xuất hải — một tiếng gầm gọi đàn cá sấu dậy sóng trời nam!”',
+    bio: 'Phiên bản nâng cấp Chí Tôn hoàn toàn mới cho Đình Bích Lâm (4.000 Kim Cương): Giáp vảy cá sấu ngọc bích khảm vàng, toàn bộ chiêu thức [J/K/W+J/S+J/W+K/S+K/Shift+J/Space+J/Space+K/L/W+U/U+J/U+K] đều có hoạt ảnh & hiệu ứng hàm cá sấu thủy long riêng biệt. Tuyệt kỹ [I] mở nền Bến Sông Nước, hóa thân thành Cá Sấu 5 Chân dẫn đầu đàn anh em cá sấu và Siêu Sóng Thần Cá Sấu càn quét; Chiến thắng nhảy lên biến thành Cá Sấu 5 Chân lao xuống biển cực hoành tráng!',
+    skillsGrid: [
+      { key: 'Toàn Bộ Chiêu', name: 'Hàm Cá Sấu Thủy Long & Sóng Ngọc Bích (J/K/W+J/S+J/W+K/Space/L/W+U/U+J/U+K)' },
+      { key: 'Tuyệt Kỹ [I]', name: 'Nền Bến Sông Nước + Hóa Cá Sấu 5 Chân + Đàn Cá Sấu + Siêu Sóng Thần' },
+      { key: 'Chiến Thắng', name: 'Nhảy Lên Hóa Cá Sấu 5 Chân Lao Ùm Xuống Biển' },
+      { key: 'Ngoại Hình', name: 'Giáp Vảy Ngọc Bích Khảm Vàng & Găng Móng Cá Sấu Thủy Quang' }
+    ],
+    passiveNote: {
+      icon: '🐊',
+      title: 'Trang Phục Chí Tôn V2 — Hóa Thân Cá Sấu 5 Chân & Siêu Sóng Thần:',
+      desc: 'Tái tạo toàn diện hoạt ảnh & hiệu ứng ảnh sprite riêng cho mọi đòn đánh, tuyệt kỹ [I] hiện nền Bến Sông Nước cùng đàn cá sấu & sóng thần khổng lồ, chiến thắng hóa cá sấu nhảy xuống biển (giữ nguyên 100% chỉ số gốc, không P2W).'
+    },
+    fx: ['🐊 Chí Tôn V2 (4.000💎)', '🌊 Hóa Cá Sấu 5 Chân + Đàn Cá Sấu + Siêu Sóng Thần', '🏮 Nền Bến Sông Nước + Chiến Thắng Nhảy Biển'],
+    sub: 'Siêu phẩm Chí Tôn V2 (4.000 Kim Cương): Bộ hiệu ứng & animation riêng cho toàn bộ chiêu thức, chiêu [I] hiện nền Bến Sông Nước, biến thành Cá Sấu 5 Chân cùng đàn anh em cá sấu & Siêu Sóng Thần, chiến thắng hóa cá sấu nhảy xuống biển!',
+    toast: '🐊 Đã trang bị Ông Năm Chèo V2 — Ngũ Túc Thủy Tôn!'
+  });
+
   // Cấu hình runtime của các Skin đặc biệt (tách khỏi js/entities/characters/ để dễ mở rộng)
   registry.registerRuntimeStyle('bichlam', 'namcheo', {
     style: {
@@ -410,6 +445,50 @@
         style: 'wind',
         duration: 1.48
       }
+    }
+  });
+
+  registry.registerRuntimeStyle('bichlam', 'namcheo_v2', {
+    style: {
+      gi: '#047857',
+      giD: '#022c22',
+      giL: '#34d399',
+      pants: '#0f172a',
+      pantsD: '#020617',
+      belt: '#0d9488',
+      beltD: '#115e59',
+      beltTrim: '#facc15',
+      cuffTrim: '#fbbf24',
+      under: '#022c22',
+      sleeveless: false,
+      vest: false,
+      bareBiceps: false,
+      crimsonScarf: true,
+      scarfColor: '#14b8a6',
+      stripedWraps: true,
+      wrapColor: '#2dd4bf',
+      crocGauntlets: true,
+      namCheoV2Armor: true,
+      shoes: 'brawler_boots',
+      shoeColor: '#064e3b',
+      eyeColor: '#22d3ee',
+      aura: '#10b981'
+    },
+    trailProfile: {
+      primary: '#10b981',
+      secondary: '#facc15',
+      core: '#ccfbf1',
+      width: 15,
+      dual: true,
+      dodgeGhost: 'rgba(16, 185, 129, 0.65)'
+    },
+    cinematic: {
+      title: '🐊 CHÍ TÔN PHẨM • ÔNG NĂM CHÈO V2',
+      ult: 'NGŨ TÚC THỦY TÔN — ĐÀN CÁ SẤU & SIÊU SÓNG THẦN',
+      color: '#10b981',
+      accent: '#facc15',
+      style: 'wind',
+      duration: 1.5
     }
   });
 

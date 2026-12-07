@@ -41,7 +41,8 @@ class SkeletalRendererBase {
     // Ngô Nhất Nghị ('nghi') mặc định đã mặc Võ Phục Vovinam nên không áp dụng ghi đè skin phụ này
     const charKey = e.characterId || e.charId || (e.type === 'player' ? (window.saveManager && window.saveManager.data && window.saveManager.data.selectedCharacter) || 'nghi' : null);
     let skinId = 'default';
-    if (e.namcheoSkin === true) skinId = 'namcheo';
+    if (e.namcheoV2Skin === true) skinId = 'namcheo_v2';
+    else if (e.namcheoSkin === true) skinId = 'namcheo';
     else if (typeof e.equippedSkin === 'string' && e.equippedSkin) skinId = e.equippedSkin;
     else if (e.vovinamSkin === true || e.isVovinamSkin === true) skinId = 'vovinam';
     else if ((e.type === 'player' || e.isAlly) && charKey && window.saveManager) {

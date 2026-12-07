@@ -130,7 +130,7 @@ assert.ok(mgrRecall.retreatingAlly && mgrRecall.retreatingAlly.exitMode === 'lea
 mgrRecall.update(0.2, global.game.player, []);
 assert.ok(mgrRecall.retreatingAlly.z < -100, `Đồng minh bay vọt lên trời (z = ${mgrRecall.retreatingAlly.z})`);
 
-// 4d. Buff Ngô Nhất Nghị (noWhiffStun) & Né [L] thành công giảm 50% hồi chiêu
+// 4d. Nerf Ngô Nhất Nghị (bỏ miễn hồi đòn noWhiffStun, thay bằng nội tại hồi Thể Lực/giảm CD W+U khi trúng đòn thế) & Né [L] thành công giảm 50% hồi chiêu
 if (typeof global.window.addEventListener !== 'function') global.window.addEventListener = () => {};
 require('../js/core/effects.js');
 require('../js/core/input.js');
@@ -147,20 +147,28 @@ if (!global.window.combatSystem && global.window.CombatSystem) global.window.com
 
 const nghi = new window.Player(300, 580).setCharacter('nghi');
 global.game.player = nghi;
-assert.strictEqual(nghi.noWhiffStun, true, 'Ngô Nhất Nghị được bật noWhiffStun (miễn choáng/khựng khi hụt chiêu)');
+assert.strictEqual(nghi.noWhiffStun, false, 'Ngô Nhất Nghị đã bỏ nội tại miễn hồi đòn noWhiffStun');
 
-// Hụt Counter U+J không bị kẹt recovery
+// Hụt Counter U+J phải chịu trạng thái counter_hand_recovery
 nghi.state = 'counter_hand_prep';
 nghi.activeCounterWindow = 0;
 nghi.counterSuccess = false;
 nghi.updateStateLogic(0.016, []);
-assert.strictEqual(nghi.state, 'idle', 'Ngô Nhất Nghị hụt Counter về thẳng idle, không bị choáng recovery');
+assert.strictEqual(nghi.state, 'counter_hand_recovery', 'Ngô Nhất Nghị hụt Counter chịu hồi đòn counter_hand_recovery như mọi võ sĩ');
 
-// Cạn thể lực không bị choáng Kiệt Sức
+// Cạn thể lực chịu trạng thái Kiệt Sức bình thường
 nghi.stamina = 4;
 nghi.spendStamina('kick_sweep');
-assert.strictEqual(nghi.exhaustTimer, 0, 'Ngô Nhất Nghị không bị trạng thái Kiệt Sức khi hết thể lực');
-assert.ok(nghi.stamina >= 40, 'Ngô Nhất Nghị tự điều tức hồi ngay 40 Thể Lực');
+assert.ok(nghi.exhaustTimer > 0, 'Ngô Nhất Nghị chịu trạng thái Kiệt Sức khi cạn thể lực');
+
+// Nội tại mới: Đánh TRÚNG đòn thế (uppercut/elbow_strike) hồi +6 Thể Lực & rút 0.6s hồi chiêu W+U
+nghi.state = 'uppercut';
+nghi.stamina = 40;
+nghi.stanceSkillCooldown = 3.0;
+nghi._batKhuatCd = 0;
+window.CharacterRegistry.onAttackHit(nghi, { hp: 200, isDead: false }, { key: 'uppercut' }, window.combatSystem);
+assert.strictEqual(nghi.stamina, 46, 'Trúng đòn thế hồi ngay +6 Thể Lực');
+assert.ok(Math.abs(nghi.stanceSkillCooldown - 2.4) < 0.01, 'Trúng đòn thế rút 0.6s hồi chiêu [W+U]');
 
 // Né [L] thành công giảm 50% cooldown
 nghi.dodgeCooldown = 8.0;

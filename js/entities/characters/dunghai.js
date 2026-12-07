@@ -95,19 +95,19 @@
       image: 'assets/images/characters/char_dunghai.png',
       vovinamImage: 'assets/images/characters/char_dunghai_vovinam.png',
       bio: 'Cựu thành viên họ Phó ôm mối hận 7 năm lưu đày vùng tuyết Hắc Long Giang. Trong tuyệt vọng, anh kết thân cùng Ngô Đào Tử và Châu Ngọc Thiên Khánh lập bẫy Tây Hồ, sử dụng song đoản đao và thân pháp hủy chiêu xuất quỷ nhập thần.',
-      stats: { power: 75, speed: 90, defense: 60, technique: 95 },
+      stats: { power: 68, speed: 86, defense: 54, technique: 92 },
       skills: [
         { key: 'J / K', icon: '🗡️', name: 'Song Đao Liên Hoàn', desc: 'Chém chớp nhoáng gây hiệu ứng xuất huyết DoT.' },
         { key: 'L', icon: '💨', name: 'Hư Ảnh Biến Ảo', desc: 'Hủy chiêu giữa chừng chuyển sang né và tập kích bất ngờ.' },
         { key: 'U+J / U+K', icon: '🧱', name: 'Ám Khí Phản Phá', desc: 'Tận dụng phi tiêu môi trường phá nhịp đối phương.' },
-        { key: 'W+U', icon: '💨', name: 'Khói Mù Nhẫn Giả', desc: 'Tung khói làm mù địch (150px) 1.4s, nhận 0.6s Giáp Trắng Bất Hoại và đòn kế tiếp 100% Chí Mạng (CD 6s).' },
+        { key: 'W+U', icon: '💨', name: 'Khói Mù Nhẫn Giả', desc: 'Tung khói làm mù địch (150px) 1.0s, nhận 0.4s Giáp Trắng Bất Hoại và đòn kế tiếp 100% Chí Mạng (CD 6s).' },
         { key: 'I', icon: '⚡', name: 'Huyễn Ảnh Loạn Vũ', desc: 'Tuyệt kỹ: phân thân tung hàng chục vết chém liên tiếp.' }
       ],
       passives: [
-        { icon: '💨', name: 'Huyễn Ảnh Xuất Quỷ', type: 'BỊ ĐỘNG', desc: 'Có 25% tỉ lệ né tránh hoàn toàn đòn đánh của địch, để lại tàn ảnh huyễn hoặc đối thủ.' },
-        { icon: '🗡️', name: 'Huyết Đao Xuất Huyết', type: 'BỊ ĐỘNG', desc: 'Các nhát chém từ song đao gây hiệu ứng chảy máu DoT rút máu kẻ địch liên tục trong 3s.' },
+        { icon: '💨', name: 'Huyễn Ảnh Xuất Quỷ', type: 'BỊ ĐỘNG', desc: 'Có 12% tỉ lệ né tránh đòn đánh của địch (hồi 3.5s), để lại tàn ảnh huyễn hoặc đối thủ.' },
+        { icon: '🗡️', name: 'Huyết Đao Xuất Huyết', type: 'BỊ ĐỘNG', desc: 'Các nhát chém từ song đao gây hiệu ứng chảy máu DoT (5 ST/nhịp) và đâm lén gây +11 sát thương.' },
         { icon: '🌪️', name: 'Hư Ảnh Biến Ảo', type: 'CHỦ ĐỘNG [L]', desc: 'Hủy chiêu giữa chừng chuyển sang né tức thời và xuất hiện bất ngờ ngay sau lưng mục tiêu.' },
-        { icon: '🧱', name: 'Ám Khí Triệt Tiêu', type: 'CHỦ ĐỘNG [U+J]', desc: 'Phản đòn thành công phóng phi tiêu ám khí làm mù và vô hiệu hóa đòn đánh đối thủ 2s.' }
+        { icon: '🧱', name: 'Ám Khí Triệt Tiêu', type: 'CHỦ ĐỘNG [U+J]', desc: 'Phản đòn thành công phóng phi tiêu ám khí làm mù và vô hiệu hóa đòn đánh đối thủ 1.3s.' }
       ],
       mechanic: 'Nhịp đánh bất thường — Hủy đòn lừa thế — Áp sát độc hiểm.',
       quote: '“Ngươi tin vào mắt mình ư? Mắt người là thứ dễ lừa dối nhất.”'
@@ -117,14 +117,14 @@
     // 4. CHỈ SỐ CHIẾN ĐẤU & SÁT THƯƠNG ĐÒN ĐÁNH
     // =========================================================================
     combat: {
-      hp: 1050,
-      speed: 250,
-      runSpeed: 400,
+      hp: 950,
+      speed: 240,
+      runSpeed: 382,
       jumpForce: 520,
-      damage: 1.20,
-      reach: 1.1,
-      knockback: 1.15,
-      energyGain: 1.15,
+      damage: 1.04,
+      reach: 1.02,
+      knockback: 1.05,
+      energyGain: 1.05,
       finisher: 'rush',
       ultimateState: 'ultimate_feint',
       ultimateType: 'feint',
@@ -150,10 +150,17 @@
         player.passive_huyetDao = true;
         player.passive_huAnh = true;
         player.passive_amKhi = true;
+        player._huyenAnhCd = 0;
+        player._backstabCd = 0;
+      },
+      onUpdate(player, dt) {
+        if (player._huyenAnhCd > 0) player._huyenAnhCd = Math.max(0, player._huyenAnhCd - dt);
+        if (player._backstabCd > 0) player._backstabCd = Math.max(0, player._backstabCd - dt);
       },
       onBeforeTakeDamage(player) {
-        if (Math.random() < 0.25) {
-          player.invincibleTimer = 0.35;
+        if ((player._huyenAnhCd || 0) <= 0 && Math.random() < 0.12) {
+          player._huyenAnhCd = 3.5;
+          player.invincibleTimer = 0.22;
           if (window.effectManager) {
             window.effectManager.createDust(player.x, player.y, 8);
             window.effectManager.addFloatingText('HUYỄN ẢNH NÉ ĐÒN!', player.x, player.y - 140, 'dodge');
@@ -225,10 +232,10 @@
       },
       onHandCounter(defender, attacker) {
         if (!attacker) return;
-        attacker.attackCooldown = 2.0;
-        attacker.blindTimer = 2.0;
+        attacker.attackCooldown = 1.3;
+        attacker.blindTimer = 1.3;
         if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
-          window.effectManager.addFloatingText('ÁM KHÍ LÀM MÙ 2s!', attacker.x, (attacker.y || 580) - 150, 'stale');
+          window.effectManager.addFloatingText('ÁM KHÍ LÀM MÙ 1.3s!', attacker.x, (attacker.y || 580) - 150, 'stale');
         }
       },
       onLegCounter(defender, attacker, combatSystem) {
@@ -247,13 +254,13 @@
         }
       },
       onStanceSpecial(player) {
-        if (typeof player.setAuraArmor === 'function') player.setAuraArmor('white', 0.6);
+        if (typeof player.setAuraArmor === 'function') player.setAuraArmor('white', 0.4);
         player.nextHitCrit = true;
         const enemies = (window.game && Array.isArray(window.game.enemies)) ? window.game.enemies : [];
         for (const e of enemies) {
           if (!e || e.isDead) continue;
           if (Math.hypot(e.x - player.x, e.y - player.y) <= 150) {
-            e.blindTimer = Math.max(e.blindTimer || 0, 1.4);
+            e.blindTimer = Math.max(e.blindTimer || 0, 1.0);
           }
         }
         if (window.effectManager) {
@@ -281,23 +288,24 @@
         if (!defender || defender.type === 'player') return;
         const wasBleeding = (defender.bleedTimer || 0) > 0;
         if (combatSystem && typeof combatSystem.applyBleed === 'function') {
-          combatSystem.applyBleed(defender, true, 7);
+          combatSystem.applyBleed(defender, true, 5);
         }
         const isBehind = (attacker.x - defender.x) * (defender.facing || 1) < -10;
-        if (isBehind || (hitCtx && hitCtx.isCrossCombo)) {
-          defender.hp = Math.max(0, defender.hp - 22);
+        if ((isBehind || (hitCtx && hitCtx.isCrossCombo)) && (attacker._backstabCd || 0) <= 0) {
+          attacker._backstabCd = 0.9;
+          defender.hp = Math.max(0, defender.hp - 11);
           if (defender.hp <= 0) {
             defender.isDead = true;
             defender.isAttacking = false;
             if (typeof defender.setState === 'function') defender.setState('knockdown', 1.0);
           }
           if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
-            window.effectManager.addFloatingText(isBehind ? '💀 ĐÂM LÉN (+22)!' : '🗡️ ÁM SÁT LIÊN KÍCH (+22)!', defender.x, (defender.y || 580) - 160, 'crit');
+            window.effectManager.addFloatingText(isBehind ? '💀 ĐÂM LÉN (+11)!' : '🗡️ ÁM SÁT LIÊN KÍCH (+11)!', defender.x, (defender.y || 580) - 160, 'crit');
           }
         }
         if (hitCtx && hitCtx.effectiveMove === 'elbow_strike' && wasBleeding) {
-          attacker.stamina = Math.min(attacker.maxStamina || 100, (attacker.stamina || 0) + 12);
-          if (typeof attacker.addEnergy === 'function') attacker.addEnergy(8);
+          attacker.stamina = Math.min(attacker.maxStamina || 100, (attacker.stamina || 0) + 8);
+          if (typeof attacker.addEnergy === 'function') attacker.addEnergy(5);
         }
       }
     },

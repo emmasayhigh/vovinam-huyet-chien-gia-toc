@@ -70,7 +70,7 @@
       bio: 'Sát thủ gốc Việt vượt biên trưởng thành qua những võ đài sinh tử ngầm Đông Nam Á. Mang trong mình hệ thống 21 đòn chân kẹp cổ phi thân trứ danh của Việt Võ Đạo kết hợp cận chiến dao găm tàn khốc, Ngô Nhất Nghị là thanh đao tin cậy nhất giúp Hứa Vũ Đại bước lên đỉnh quyền lực ngầm — trước khi bị kéo vào cuộc huyết chiến tam giác giữa Họ Phó, Họ Ngô và Họ Triệu.',
       fightingStyle: 'Tốc độ cao, combo liên hoàn, đấm – đá – né – phản đòn, đòn chân kẹp cổ phi thân trên không, áp sát và thoát vòng vây.',
       strengths: 'Nhanh, nhiều đòn nối, Perfect Dodge gây sát thương phản công lớn, hồi năng lượng liên tục.',
-      weaknesses: 'Sức chống chịu không quá cao; tung đòn mạnh sai thời điểm sẽ bị phản công.',
+      weaknesses: 'Sức chống chịu tầm trung; không còn miễn hồi đòn — đánh hụt hoặc bắt phản đòn hụt sẽ để lộ sơ hở.',
       skills: [
         { name: 'Liên Hoàn Quyền Cước', desc: 'J→J→K và J→K→K: chuỗi đấm đá nối mượt, chốt bằng đòn bật lùi.' },
         { name: 'Đòn Thế Vovinam Mở Rộng', desc: 'Giữ ↑ + J: Đấm Móc Lên hất tung đối thủ. Giữ ↓ + J: Đánh Chỏ phá thủ. Giữ ↓ + K: Quét Trụ đòn thấp quật ngã. Shift + J: Lao Tới Đấm Móc. Trên không + J: Phi Quyền.' },
@@ -108,7 +108,7 @@
       color: '#00d2ff',
       image: 'assets/images/characters/char_hero_nghi.png',
       bio: 'Sát thủ gốc Việt vượt biên trưởng thành qua võ đài sinh tử Đông Nam Á, tinh thông 21 đòn chân kẹp cổ Việt Võ Đạo. Từng là hộ vệ số 1 của Hứa Vũ Đại trước khi tự tay phanh phui sự thật phía sau bốn đại gia tộc.',
-      stats: { power: 85, speed: 95, defense: 60, technique: 90 },
+      stats: { power: 78, speed: 92, defense: 60, technique: 90 },
       skills: [
         { key: 'J / K', icon: '👊', name: 'Quyền Cước Liên Hoàn', desc: 'Chuỗi đấm đá Vovinam nối mượt, chốt bằng đòn bật lùi.' },
         { key: 'W+J / S+J', icon: '🥋', name: 'Đấm Móc & Đánh Chỏ', desc: 'W+J: Đấm Móc Lên hất tung đối thủ. S+J: Đánh Chỏ phá vỡ phòng thủ.' },
@@ -119,11 +119,11 @@
       ],
       passives: [
         { icon: '👁️', name: 'Cương Nhu Phối Triển', type: 'BỊ ĐỘNG', desc: 'Nối combo 5/10/15 hit giúp tăng 15% tốc đánh và hồi phục 3% Thể Lực & Năng Lượng.' },
-        { icon: '🥋', name: 'Bất Khuất Thân Pháp', type: 'BỊ ĐỘNG', desc: 'Bá thể kháng khựng khi tung chuỗi đòn; tăng 25% thời gian bất tử (i-frame) khi né tránh.' },
+        { icon: '🥋', name: 'Bất Khuất Thân Pháp', type: 'BỊ ĐỘNG', desc: 'Tăng 25% thời gian bất tử (i-frame) khi né [L]. Khi đánh TRÚNG bằng đòn thế (W+J, S+J, S+K, W+K, Shift+J) hồi ngay +6 Thể Lực & giảm 0.6s hồi chiêu [W+U].' },
         { icon: '⚡', name: 'Kẹp Cổ Triệt Hạ', type: 'CHỦ ĐỘNG [W+K áp sát]', desc: 'Đòn chân kẹp trứ danh Vovinam: áp sát kẹp cổ, phá tan khiên thủ và quật ngã đối phương.' },
         { icon: '🛡️', name: 'Gạt Quyền Phản Chưởng', type: 'CHỦ ĐỘNG [U+J/U+K]', desc: 'Đón đỡ đòn địch hoàn hảo, nạp ngay 25 Năng Lượng và nhận Siêu Giáp phản kích trong 1.5s.' }
       ],
-      mechanic: 'Võ thuật Vovinam - Linh hoạt, mạnh mẽ, đa dạng thế tấn.',
+      mechanic: 'Võ thuật Vovinam - Chính xác & liên hoàn (trúng đòn thế hồi thể lực & rút hồi chiêu W+U).',
       quote: '“Không chỉ là võ, đó là đạo!”'
     },
 
@@ -131,19 +131,19 @@
     // 4. CHỈ SỐ CHIẾN ĐẤU & SÁT THƯƠNG ĐÒN ĐÁNH
     // =========================================================================
     combat: {
-      hp: 1120,
+      hp: 1080,
       speed: 235,
       runSpeed: 390,
       jumpForce: 520,
-      damage: 1.28,
+      damage: 1.14,
       reach: 1.05,
       knockback: 1,
-      energyGain: 1.25,
-      noWhiffStun: true,
+      energyGain: 1.15,
+      noWhiffStun: false,
       finisher: 'scissor',
       ultimateState: 'ultimate_flurry',
       ultimateType: 'flurry',
-      mechanic: 'Combo liên hoàn + Đòn chân kẹp + Miễn khựng khi hụt chiêu'
+      mechanic: 'Combo liên hoàn + Đòn chân kẹp + Trúng đòn thế hồi thể lực & giảm CD [W+U]'
     },
 
     // Có thể tùy chỉnh riêng sát thương/tầm đánh của từng chiêu tại đây khi cập nhật
@@ -504,8 +504,10 @@
         player.passive_phanChau = true;
         player.dodgeIframeMul = 1.25;
         player._cuongNhuSpeedTimer = 0;
+        player._batKhuatCd = 0;
       },
       onUpdate(player, dt) {
+        if (player._batKhuatCd > 0) player._batKhuatCd = Math.max(0, player._batKhuatCd - dt);
         if (player._cuongNhuSpeedTimer > 0) {
           player._cuongNhuSpeedTimer = Math.max(0, player._cuongNhuSpeedTimer - dt);
           if (player._cuongNhuSpeedTimer <= 0) {
@@ -605,6 +607,19 @@
         }
         if (hitCtx && hitCtx.effectiveMove === 'uppercut' && typeof attacker.dodgeCooldown === 'number') {
           attacker.dodgeCooldown = Math.max(0, attacker.dodgeCooldown - 1.0);
+        }
+        // Bất Khuất Thân Pháp mới: đánh TRÚNG đòn thế kỹ thuật (W+J, S+J, S+K, W+K, Shift+J) hồi +6 Thể Lực & rút 0.6s hồi chiêu [W+U]
+        const techMoves = ['uppercut', 'elbow_strike', 'kick_sweep', 'scissor_kick', 'hook_run'];
+        const moveKey = (hitCtx && hitCtx.effectiveMove) || (attackData && attackData.key) || attacker.state;
+        if (attacker.passive_batKhuat && techMoves.includes(moveKey) && (attacker._batKhuatCd || 0) <= 0) {
+          attacker._batKhuatCd = 0.65;
+          attacker.stamina = Math.min(attacker.maxStamina || 100, (attacker.stamina || 0) + 6);
+          if (typeof attacker.stanceSkillCooldown === 'number' && attacker.stanceSkillCooldown > 0) {
+            attacker.stanceSkillCooldown = Math.max(0, attacker.stanceSkillCooldown - 0.6);
+          }
+          if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
+            window.effectManager.addFloatingText('🥋 THÂN PHÁP (+6 TL)', attacker.x, (attacker.y || 580) - 145, 'heal');
+          }
         }
       }
     },

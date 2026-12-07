@@ -11,6 +11,7 @@ const catalog = {
   ],
   skins: [
     ['skin_bichlam_namcheo', 'Ông Năm Chèo — Đình Bích Lâm'],
+    ['skin_bichlam_namcheo_v2', 'Ông Năm Chèo V2 — Đình Bích Lâm'],
     ['skin_thienkhanh_thantrung', 'Thần Trùng — Thiên Khánh'],
     ['skin_thienkhanh_quydaxoa', 'Quỷ Dạ Xoa — Thiên Khánh'],
     ['skin_huavudai_chodoinon', 'Chó Mũi Đỏ — Hứa Vũ Đại'],

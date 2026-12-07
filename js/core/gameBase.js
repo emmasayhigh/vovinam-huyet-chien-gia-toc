@@ -402,6 +402,14 @@ class GameBase {
         if (window.tutorialManager) window.tutorialManager.update(dt);
       } else if (this.state === 'CUTSCENE') {
         this.updateCutscene(dt);
+      } else if (this.state === 'STAGE_CLEAR' && this.player && String(this.player.state || '').startsWith('victory_')) {
+        this.player.animTime = (this.player.animTime || 0) + dt;
+        const prevP = (this.player.stateDuration > 0) ? Math.min(1, (this.player.stateTimer || 0) / this.player.stateDuration) : 0;
+        this.player.stateTimer = Math.min(this.player.stateDuration || 4.35, (this.player.stateTimer || 0) + dt);
+        const curP = (this.player.stateDuration > 0) ? Math.min(1, this.player.stateTimer / this.player.stateDuration) : 1;
+        if (window.CharacterRegistry && window.effectManager && typeof window.CharacterRegistry.emitSkillVFX === 'function') {
+          window.CharacterRegistry.emitSkillVFX(this.player, this.player.state, prevP, curP, window.effectManager);
+        }
       } else if (this.state === 'MENU') {
         this.updateMenu(rawDt);
       } else if (this.state === 'PAUSED') {
@@ -662,17 +670,24 @@ class GameBase {
       return;
     }
 
-    // 7. Nhiệm vụ trốn thoát: chạy tới cửa là thắng, thỉnh thoảng có kẻ đuổi theo
+    // 7. Nhiệm vụ trốn thoát: chạy tới cửa là thắng, thỉnh thoảng có kẻ đuổi theo (chỉ chạy trong Chiến dịch thực thụ, tuyệt đối không chạy trong Võ Đường / Tân thủ)
     const stageData = window.stageManager ? window.stageManager.getCurrentStage() : null;
+    const isRealCampaignPlay = this.state === 'PLAYING'
+      && !this.isBossRush && !this.isRaid && !this.isWorldBoss
+      && !(window.trainingManager && window.trainingManager.isActive)
+      && !(window.tutorialManager && window.tutorialManager.isActive)
+      && !(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
     if (stageData && stageData.escape) {
-      this.escapeTimer -= dt;
-      if (this.escapeTimer <= 0) {
-        this.escapeTimer = stageData.chaserInterval || 4.5;
-        this.spawnChasers();
-      }
-      if (this.player.x >= (stageData.exitX || 2380)) {
-        this.triggerStageVictory();
-        return;
+      if (isRealCampaignPlay) {
+        this.escapeTimer -= dt;
+        if (this.escapeTimer <= 0) {
+          this.escapeTimer = stageData.chaserInterval || 4.5;
+          this.spawnChasers();
+        }
+        if (this.player.x >= (stageData.exitX || 2380)) {
+          this.triggerStageVictory();
+          return;
+        }
       }
     }
 

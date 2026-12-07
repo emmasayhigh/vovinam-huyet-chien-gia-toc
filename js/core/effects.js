@@ -55,6 +55,11 @@ class EffectManager {
     this._getEffectSprite('tiger_upper', 'assets/images/effects/tiger_jaw_upper.png');
     this._getEffectSprite('grey_tiger_pounce', 'assets/images/effects/grey_tiger_pounce.png');
     this._getEffectSprite('namcheo_tsunami_croc', 'assets/images/effects/namcheo_tsunami_croc.png');
+    this._getEffectSprite('namcheo_v2_croc5', 'assets/images/effects/namcheo_v2_croc5.png');
+    this._getEffectSprite('namcheo_v2_croc_pack', 'assets/images/effects/namcheo_v2_croc_pack.png');
+    this._getEffectSprite('namcheo_v2_tsunami', 'assets/images/effects/namcheo_v2_tsunami.png');
+    this._getEffectSprite('namcheo_v2_jaw', 'assets/images/effects/namcheo_v2_jaw.png');
+    this._getEffectSprite('namcheo_v2_river_dock', 'assets/images/effects/namcheo_v2_river_dock.jpg');
   }
 
   /**
@@ -132,6 +137,103 @@ class EffectManager {
   triggerPhantomMoonCity(duration = 2.6) {
     this._phantomCityTimer = Math.max(this._phantomCityTimer || 0, duration);
     this._phantomCityMax = Math.max(this._phantomCityMax || 0, duration);
+  }
+
+  triggerNamCheoV2RiverBackdrop(duration = 2.6) {
+    this._namCheoV2RiverTimer = Math.max(this._namCheoV2RiverTimer || 0, duration);
+    this._namCheoV2RiverMax = Math.max(this._namCheoV2RiverMax || 0, duration);
+  }
+
+  createNamCheoV2JawBite(x, y, dir = 1, scale = 1.0, angle = 0, duration = 0.46) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'namcheo_v2_jaw',
+      x: x || 0,
+      y: y || 530,
+      dir: dir || 1,
+      scale: scale || 1.0,
+      angle: angle || 0,
+      t: 0,
+      life: duration,
+      maxLife: duration,
+      alpha: 1
+    });
+    if (Array.isArray(this.particles)) {
+      for (let i = 0; i < 12; i++) {
+        this.particles.push({
+          x: (x || 0) + (Math.random() - 0.5) * 34,
+          y: (y || 530) + (Math.random() - 0.5) * 34,
+          vx: (dir || 1) * (3 + Math.random() * 6),
+          vy: -2.2 - Math.random() * 4.5,
+          size: 2.6 + Math.random() * 3.0,
+          color: i % 3 === 0 ? '#facc15' : (i % 2 === 0 ? '#34d399' : '#ccfbf1'),
+          alpha: 0.95,
+          life: 0.42,
+          maxLife: 0.42,
+          gravity: 0.16
+        });
+      }
+    }
+  }
+
+  createNamCheoV2CrocCharge(x, y, dir = 1, scale = 1.05, vx = 420, duration = 1.15) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'namcheo_v2_croc_charge',
+      x: x || 0,
+      y: y || 565,
+      dir: dir || 1,
+      scale: scale || 1.05,
+      vx: (dir || 1) * Math.abs(vx || 420),
+      t: 0,
+      life: duration,
+      maxLife: duration,
+      alpha: 1
+    });
+  }
+
+  createNamCheoV2CrocPackWave(x, y, dir = 1, duration = 1.48) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'namcheo_v2_croc_pack',
+      x: (x || 0) - (dir || 1) * 145,
+      y: y || 572,
+      dir: dir || 1,
+      vx: (dir || 1) * 470,
+      t: 0,
+      life: duration,
+      maxLife: duration,
+      alpha: 1
+    });
+  }
+
+  createNamCheoV2MegaTsunami(x, y, dir = 1, duration = 1.50) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'namcheo_v2_tsunami',
+      x: (x || 0) - (dir || 1) * 190,
+      y: y || 580,
+      dir: dir || 1,
+      vx: (dir || 1) * 560,
+      t: 0,
+      life: duration,
+      maxLife: duration,
+      alpha: 1
+    });
+  }
+
+  createNamCheoV2SeaSplashPool(x, y, dir = 1, duration = 2.65) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'namcheo_v2_sea_splash',
+      x: x || 0,
+      y: y || 585,
+      dir: dir || 1,
+      t: 0,
+      life: duration,
+      maxLife: duration,
+      alpha: 1
+    });
   }
 
   createPhantomCardFan(x, y, dir = 1, count = 5, spread = 0.65, speed = 420) {
@@ -1282,6 +1384,8 @@ class EffectManager {
     this.scheduledEffects = [];
     this.cinematic = null;
     this.finisherCutIn = null;
+    this._phantomCityTimer = 0;
+    this._namCheoV2RiverTimer = 0;
   }
 
   // Kích hoạt Trình diễn Điện ảnh Tuyệt Kỹ (Cinematic Ultimate Presentation)
@@ -2033,6 +2137,9 @@ class EffectManager {
     }
     if ((this._phantomCityTimer || 0) > 0) {
       this._phantomCityTimer = Math.max(0, this._phantomCityTimer - rawDt);
+    }
+    if ((this._namCheoV2RiverTimer || 0) > 0) {
+      this._namCheoV2RiverTimer = Math.max(0, this._namCheoV2RiverTimer - rawDt);
     }
 
     // Bộ đếm kích hoạt VFX theo delta time (thay thế hoàn toàn setTimeout)
@@ -3836,6 +3943,117 @@ class EffectManager {
               ctx.fill();
             }
             ctx.restore();
+          } else if (sf.kind === 'namcheo_v2_jaw') {
+            const d = sf.dir || 1;
+            const sc = sf.scale || 1.0;
+            const snap = prog < 0.25 ? (0.55 + (prog / 0.25) * 0.55) : (1.10 - (prog - 0.25) * 0.18);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.45));
+            const spr = this._getEffectSprite('namcheo_v2_jaw', 'assets/images/effects/namcheo_v2_jaw.png');
+            ctx.save();
+            ctx.translate(sf.x + d * prog * 28, sf.y);
+            ctx.scale(d * sc * snap, sc * snap);
+            ctx.rotate(sf.angle || 0);
+            ctx.globalAlpha = fade;
+            if (spr) {
+              ctx.drawImage(spr, -88, -88, 176, 176);
+            } else {
+              ctx.fillStyle = '#10b981';
+              ctx.beginPath();
+              ctx.arc(0, 0, 48, -0.9, 0.9);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else if (sf.kind === 'namcheo_v2_croc_charge') {
+            const tSec = sf.t || 0;
+            const d = sf.dir || 1;
+            const sc = sf.scale || 1.05;
+            const fade = prog < 0.14 ? (prog / 0.14) : (prog < 0.78 ? 1 : Math.max(0, (1 - prog) / 0.22));
+            const cx = sf.x + (sf.vx || 0) * tSec;
+            const cy = sf.y + Math.sin(tSec * 14) * 5;
+            const spr = this._getEffectSprite('namcheo_v2_croc5', 'assets/images/effects/namcheo_v2_croc5.png');
+            ctx.save();
+            ctx.translate(cx, cy - 34 * sc);
+            ctx.scale(d * sc, sc);
+            ctx.globalAlpha = fade;
+            if (spr) {
+              ctx.drawImage(spr, -155, -78, 310, 156);
+            } else {
+              ctx.fillStyle = '#059669';
+              ctx.fillRect(-110, -40, 220, 75);
+            }
+            ctx.restore();
+          } else if (sf.kind === 'namcheo_v2_croc_pack') {
+            const tSec = sf.t || 0;
+            const d = sf.dir || 1;
+            const fade = prog < 0.14 ? (prog / 0.14) : (prog < 0.80 ? 1 : Math.max(0, (1 - prog) / 0.20));
+            const cx = sf.x + (sf.vx || 0) * tSec;
+            const cy = sf.y - 78 + Math.sin(tSec * 11) * 6;
+            const spr = this._getEffectSprite('namcheo_v2_croc_pack', 'assets/images/effects/namcheo_v2_croc_pack.png');
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(d, 1);
+            ctx.globalAlpha = fade * 0.94;
+            if (spr) {
+              ctx.drawImage(spr, -210, -108, 420, 216);
+            } else {
+              ctx.fillStyle = '#0d9488';
+              ctx.fillRect(-150, -65, 300, 130);
+            }
+            ctx.restore();
+          } else if (sf.kind === 'namcheo_v2_tsunami') {
+            const tSec = sf.t || 0;
+            const d = sf.dir || 1;
+            const fade = prog < 0.14 ? (prog / 0.14) : (prog < 0.78 ? 1 : Math.max(0, (1 - prog) / 0.22));
+            const cx = sf.x + (sf.vx || 0) * tSec;
+            const cy = sf.y - 102 + Math.sin(tSec * 12) * 5;
+            const spr = this._getEffectSprite('namcheo_v2_tsunami', 'assets/images/effects/namcheo_v2_tsunami.png');
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(d, 1);
+            ctx.globalAlpha = fade * 0.95;
+            if (spr) {
+              ctx.drawImage(spr, -250, -135, 500, 270);
+            } else {
+              ctx.fillStyle = '#06b6d4';
+              ctx.beginPath();
+              ctx.arc(0, 0, 130, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else if (sf.kind === 'namcheo_v2_sea_splash') {
+            const fade = prog < 0.12 ? (prog / 0.12) : (prog < 0.76 ? 1 : Math.max(0, (1 - prog) / 0.24));
+            const diveImpact = Math.max(0, Math.min(1, (prog - 0.42) / 0.18));
+            const waveW = 360 + prog * 180;
+            ctx.save();
+            ctx.globalAlpha = fade;
+            const seaGrad = ctx.createLinearGradient(sf.x, sf.y - 26, sf.x, sf.y + 42);
+            seaGrad.addColorStop(0, 'rgba(20, 184, 166, 0.72)');
+            seaGrad.addColorStop(0.55, 'rgba(6, 78, 59, 0.88)');
+            seaGrad.addColorStop(1, 'rgba(2, 44, 34, 0)');
+            ctx.fillStyle = seaGrad;
+            ctx.beginPath();
+            ctx.ellipse(sf.x + (sf.dir || 1) * 56, sf.y + 8, waveW * 0.56, 36 + diveImpact * 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            for (let k = 0; k < 3; k++) {
+              const r = (48 + k * 42) * (0.4 + prog * 0.95);
+              ctx.strokeStyle = k === 0 ? `rgba(204, 251, 241, ${0.88 * fade})` : `rgba(45, 212, 191, ${0.65 * fade})`;
+              ctx.lineWidth = Math.max(1.5, 4 - k);
+              ctx.beginPath();
+              ctx.ellipse(sf.x + (sf.dir || 1) * 58, sf.y + 6, r, r * 0.28, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            if (diveImpact > 0.05) {
+              const sprT = this._getEffectSprite('namcheo_v2_tsunami', 'assets/images/effects/namcheo_v2_tsunami.png');
+              if (sprT) {
+                ctx.save();
+                ctx.translate(sf.x + (sf.dir || 1) * 62, sf.y - 54 * diveImpact);
+                ctx.scale((sf.dir || 1) * (0.62 + diveImpact * 0.25), 0.62 + diveImpact * 0.25);
+                ctx.globalAlpha = fade * (1 - Math.max(0, (prog - 0.72) / 0.28)) * 0.82;
+                ctx.drawImage(sprT, -160, -86, 320, 172);
+                ctx.restore();
+              }
+            }
+            ctx.restore();
           } else if (sf.kind === 'victory_aura') {
             const fade = Math.max(0, 1 - prog);
             ctx.save();
@@ -5244,6 +5462,37 @@ class EffectManager {
       }
       ctx.restore();
     }
+  }
+
+  // Nền Bến Sông Nước miền Tây Trăng Sáng cho Chiêu Cuối & Chiến Thắng Ông Năm Chèo V2
+  renderNamCheoV2RiverBackdrop(ctx, width, height) {
+    if (!this._namCheoV2RiverTimer || this._namCheoV2RiverTimer <= 0) return;
+    const maxT = Math.max(0.5, this._namCheoV2RiverMax || 2.6);
+    const rem = this._namCheoV2RiverTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.25);
+    const fadeOut = Math.min(1, rem / 0.45);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const spr = this._getEffectSprite('namcheo_v2_river_dock', 'assets/images/effects/namcheo_v2_river_dock.jpg');
+    ctx.save();
+    ctx.globalAlpha = 0.86 * alpha;
+    if (spr) {
+      const sw = spr.width || 1280;
+      const sh = spr.height || 720;
+      const scale = Math.max(width / sw, height / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      ctx.drawImage(spr, (width - dw) * 0.5, (height - dh) * 0.5, dw, dh);
+    }
+    const overlay = ctx.createLinearGradient(0, 0, 0, height);
+    overlay.addColorStop(0, `rgba(2, 44, 34, ${0.28 * alpha})`);
+    overlay.addColorStop(0.65, `rgba(6, 78, 59, ${0.14 * alpha})`);
+    overlay.addColorStop(1, `rgba(2, 6, 23, ${0.42 * alpha})`);
+    ctx.fillStyle = overlay;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
   }
 
   // Nền Thành Phố Đêm Mờ Ảo Ánh Trăng cho Chiêu Cuối & Chiến Thắng Siêu Trộm Ánh Trăng

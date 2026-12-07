@@ -131,6 +131,10 @@ class GameRender extends window.GameStory {
         const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.25)));
         const liftTrack = vp < 0.24 ? 0 : Math.min(1, (vp - 0.24) / 0.16);
         focusOffsetY = 78 + 155 * liftTrack;
+      } else if (w.state === 'victory_namcheo_v2') {
+        const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.35)));
+        const arc = vp < 0.12 ? 0 : (vp < 0.56 ? Math.sin(((vp - 0.12) / 0.44) * Math.PI) : 0);
+        focusOffsetY = 78 + 145 * arc;
       }
       const wx = Math.max(this.width * 0.16, Math.min(this.width * 0.84, targetX - this.camera.x));
       const wy = Math.max(this.height * 0.16, Math.min(this.height * 0.76, (w.y + (w.z || 0)) - focusOffsetY));
@@ -155,6 +159,9 @@ class GameRender extends window.GameStory {
     }
     if (window.effectManager && typeof window.effectManager.renderPhantomMoonCityBackdrop === 'function' && !inMenu) {
       window.effectManager.renderPhantomMoonCityBackdrop(this.ctx, this.width, this.height);
+    }
+    if (window.effectManager && typeof window.effectManager.renderNamCheoV2RiverBackdrop === 'function' && !inMenu) {
+      window.effectManager.renderNamCheoV2RiverBackdrop(this.ctx, this.width, this.height);
     }
 
     // 1b. Vẽ Vũ khí rơi trên nền đất

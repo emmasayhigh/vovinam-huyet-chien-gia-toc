@@ -91,7 +91,7 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
   // 1. SkinRegistry tests
   assert.ok(window.SkinRegistry && window.SKIN_TIERS, 'SkinRegistry & SKIN_TIERS loaded');
   const bichlamSkins = window.SkinRegistry.getForCharacter('bichlam');
-  assert.strictEqual(bichlamSkins.length, 3, 'Đình Bích Lâm có 3 skin (default, vovinam, namcheo)');
+  assert.strictEqual(bichlamSkins.length, 4, 'Đình Bích Lâm có 4 skin (default, vovinam, namcheo, namcheo_v2)');
   assert.strictEqual(
     window.SkinRegistry.resolveImage('bichlam', 'namcheo'),
     'assets/images/characters/char_bichlam_namcheo.png',
@@ -607,7 +607,7 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     const crowRuntime = window.SkinRegistry.getRuntimeStyle('thienkhanh', 'thantrung');
     assert.ok(crowRuntime && crowRuntime.style && crowRuntime.style.thanTrungFeathers && crowRuntime.style.thanTrungCrowFamiliar, 'Skin Thần Trùng nâng cấp có lông quạ & Linh Quạ hộ vệ sau vai');
     const thienKhanhSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/characters/thienkhanh.js'), 'utf8');
-    assert.ok(thienKhanhSrc.includes('createThanTrungCursedMoon') && thienKhanhSrc.includes('createThanTrungCrowFlock') && thienKhanhSrc.includes('hitEnemy(target, isPvpOnlineMatch() ? 58 : 74, 10, false)'), 'Thần Trùng nâng cấp dùng Hắc Nguyệt & Đàn Quạ Đen, giữ đúng thông số sát thương Thiên Khánh gốc');
+    assert.ok(thienKhanhSrc.includes('createThanTrungCursedMoon') && thienKhanhSrc.includes('createThanTrungCrowFlock') && thienKhanhSrc.includes('hitEnemy(target, isPvpOnlineMatch() ? 64 : 82, 10, false)'), 'Thần Trùng nâng cấp dùng Hắc Nguyệt & Đàn Quạ Đen, giữ đúng thông số sát thương Thiên Khánh gốc');
 
     // TEST 9: Võ Đường dọn sạch linh vật triệu hồi & hiệu ứng tồn đọng khi đổi tướng / reset [R]
     const playerBaseSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/player/playerBase.js'), 'utf8');
@@ -803,6 +803,85 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
       }, tok);
       assert.strictEqual(unversionedStale.status, 409, 'Save rỗng không mang version không được đè save giàu trên Cloud');
       console.log('✓ TEST 14: Cloud save conflict guard (409) prevents stale tab overwrite passed');
+    }
+
+    // TEST 15: Đình Bích Lâm — Skin Chí Tôn Ông Năm Chèo V2 (4000 Kim Cương), Sửa Lỗi Quái Lọt Võ Đường & Nerf Phó Dung Hải
+    {
+      // 15a. Kiểm tra đăng ký skin namcheo_v2 (4000💎) + asset ảnh & sprite đầy đủ trên đĩa
+      const ncV2 = window.SkinRegistry.getSkin('bichlam', 'namcheo_v2');
+      assert.ok(ncV2 && ncV2.rarity === 'mythic' && ncV2.shopPrice === 4000 && ncV2.shopCurrency === 'diamond', 'Ông Năm Chèo V2 có bậc Chí Tôn & giá 4.000 Kim Cương');
+      const v2Assets = [
+        'assets/images/characters/char_bichlam_namcheo_v2.jpg',
+        'assets/images/effects/namcheo_v2_croc5.png',
+        'assets/images/effects/namcheo_v2_croc_pack.png',
+        'assets/images/effects/namcheo_v2_tsunami.png',
+        'assets/images/effects/namcheo_v2_jaw.png',
+        'assets/images/effects/namcheo_v2_river_dock.jpg'
+      ];
+      for (const rel of v2Assets) {
+        assert.ok(fs.existsSync(path.resolve(__dirname, '..', rel)), `Asset ${rel} phải tồn tại trên đĩa`);
+      }
+      const { catalog: giftCatalog } = require('../server-gifts.js');
+      assert.ok(giftCatalog && giftCatalog.skins.some(([k]) => k === 'skin_bichlam_namcheo_v2'), 'Gift Admin Catalog có skin_bichlam_namcheo_v2');
+
+      const bichLamSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/characters/bichlam.js'), 'utf8');
+      assert.ok(
+        bichLamSrc.includes('isNamCheoV2Skin') &&
+        bichLamSrc.includes('triggerNamCheoV2RiverBackdrop') &&
+        bichLamSrc.includes('createNamCheoV2CrocPackWave') &&
+        bichLamSrc.includes('createNamCheoV2MegaTsunami') &&
+        bichLamSrc.includes('createNamCheoV2SeaSplashPool') &&
+        bichLamSrc.includes('victory_namcheo_v2') &&
+        bichLamSrc.includes('createNamCheoV2JawBite'),
+        'bichlam.js cài đủ VFX ảnh sprite cho toàn bộ chiêu thức, Ulti [I] (Bến Sông Nước + Đàn Cá Sấu + Siêu Sóng Thần) và Chiến Thắng Nhảy Biển'
+      );
+
+      const rendererSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/animation/animationRenderBase.js'), 'utf8');
+      assert.ok(
+        rendererSrc.includes('drawNamCheoV2BeastForm') && rendererSrc.includes('drawNamCheoV2VictoryDive'),
+        'animationRenderBase.js hóa hình Cá Sấu 5 Chân ở Chiêu I & Chiến Thắng nhảy xuống biển'
+      );
+
+      // Verify runtime Skill Poses + VFX triggers for all requested inputs
+      require('../js/core/effects.js');
+      require('../js/entities/animation/animationData.js');
+      require('../js/entities/characters/bootstrap.js');
+      require('../js/entities/characters/bichlam.js');
+      require('../js/entities/characters/dunghai.js');
+      const pV2 = { charId: 'bichlam', equippedSkin: 'namcheo_v2', namcheoV2Skin: true, namcheoSkin: false, x: 320, y: 580, z: 0, facing: 1 };
+      const fxV2 = new window.EffectManager();
+      window.effectManager = fxV2;
+      const posesDef = window.CharacterRegistry.get('bichlam').animation.poses;
+      for (const st of ['uppercut', 'elbow_strike', 'wk', 'air_punch', 'flying_kick', 'dodge', 'counter_hand_strike', 'counter_leg_strike', 'victory_namcheo_v2']) {
+        const pose = {};
+        const okPose = posesDef[st](pose, { e: pV2, U: window.AnimUtil, p: 0.45, t: 0.5 });
+        assert.strictEqual(okPose, true, `Pose '${st}' của Ông Năm Chèo V2 hoạt động chuẩn xác`);
+      }
+      window.CharacterRegistry.emitSkillVFX(pV2, 'ultimate_rush', 0.0, 0.05, fxV2);
+      assert.ok(fxV2._namCheoV2RiverTimer > 2.0, 'Chiêu [I] bật nền Bến Sông Nước');
+      assert.ok(fxV2.serpentFx.some(s => s.kind === 'namcheo_v2_croc_pack'), 'Chiêu [I] triệu hồi đàn anh em cá sấu đuổi theo');
+      assert.ok(fxV2.serpentFx.some(s => s.kind === 'namcheo_v2_tsunami'), 'Chiêu [I] tung Siêu Sóng Thần Cá Sấu');
+
+      // 15b. Sửa lỗi đi ải xong vào Võ Đường bị lọt quái
+      const trainingBaseSrc = fs.readFileSync(path.resolve(__dirname, '../js/ui/training/trainingManagerBase.js'), 'utf8');
+      const gameBaseSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/gameBase.js'), 'utf8');
+      const gameWaveSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/gameWave.js'), 'utf8');
+      assert.ok(
+        trainingBaseSrc.includes('game.escapeTimer = 9999') &&
+        gameBaseSrc.includes('if (stageData && stageData.escape)') &&
+        gameBaseSrc.includes('if (isRealCampaignPlay)') &&
+        gameWaveSrc.includes('window.trainingManager && window.trainingManager.isActive'),
+        'Khóa chặt spawnChasers/escape/timers từ màn đi ải khi vào Võ Đường (Training)'
+      );
+
+      // 15c. Nerf Phó Dung Hải: HP 950, damage 1.04, Huyễn Ảnh né 12% có hồi chiêu 3.5s
+      const dhDef = window.CharacterRegistry.get('dunghai');
+      assert.ok(dhDef.combat.hp <= 950 && dhDef.combat.damage <= 1.05, `Phó Dung Hải đã được nerf cân bằng (hp=${dhDef.combat.hp}, dmg=${dhDef.combat.damage})`);
+      const dhPlayer = { charId: 'dunghai', _huyenAnhCd: 2.0, invincibleTimer: 0 };
+      const evadedWhileOnCd = dhDef.passives.onBeforeTakeDamage(dhPlayer);
+      assert.strictEqual(evadedWhileOnCd, null, 'Huyễn Ảnh Xuất Quỷ của Dung Hải không thể kích hoạt liên tiếp khi đang hồi chiêu 3.5s');
+
+      console.log('✓ TEST 15: Nam Cheo V2 (4000💎 + full animations/VFX), Training monster leak fix & Dung Hai nerf passed');
     }
   } finally {
     server.close();

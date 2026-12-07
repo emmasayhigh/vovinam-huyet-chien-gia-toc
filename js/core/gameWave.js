@@ -390,6 +390,11 @@ class GameWave extends window.GameBase {
 
   // Cứu cánh của màn trốn thoát: kẻ đuổi theo sinh sau lưng người chơi
   spawnChasers() {
+    if (this.state !== 'PLAYING' || this.isBossRush || this.isRaid || this.isWorldBoss ||
+        (window.trainingManager && window.trainingManager.isActive) ||
+        (window.tutorialManager && window.tutorialManager.isActive)) {
+      return;
+    }
     const alive = this.enemies.filter((e) => !e.isDead).length;
     if (alive >= 5) return;
     const px = this.player ? this.player.x : 400;

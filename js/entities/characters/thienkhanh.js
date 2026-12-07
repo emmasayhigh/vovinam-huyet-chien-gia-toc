@@ -41,7 +41,7 @@
     const inPvp = isPvpOnlineMatch();
     const maxFiends = inPvp ? 2 : 3;
     const resolvedLife = inPvp ? Math.min(life, 4.5) : life;
-    const resolvedDmg = inPvp ? Math.min(dmg, 12) : Math.min(dmg, 18);
+    const resolvedDmg = inPvp ? Math.min(dmg, 14) : Math.min(dmg, 22);
     const isCrow = isThanTrungSkin(owner);
     const isNgaQuy = isQuyDaXoaSkin(owner);
     // Tối đa 2 Âm Binh Hỏa / Quạ / Ngạ Quỷ trong PvP (3 trong PvE): nếu đầy thì thay con cũ nhất
@@ -79,15 +79,15 @@
     return fiend;
   }
 
-  function triggerHapTinhSiphon(player, target, hpGain = 10, energyGain = 4, bonusBurnDmg = 0) {
+  function triggerHapTinhSiphon(player, target, hpGain = 13, energyGain = 5, bonusBurnDmg = 0) {
     if (!player || player.isDead || !player.passive_huyetAnHapTinh) return;
     const inPvp = isPvpOnlineMatch();
-    const finalHpGain = inPvp ? Math.min(4, hpGain) : Math.min(10, hpGain);
-    const healCd = inPvp ? 1.8 : 0.85;
+    const finalHpGain = inPvp ? Math.min(5, hpGain) : Math.min(13, hpGain);
+    const healCd = inPvp ? 1.65 : 0.80;
     if ((player._hapTinhHealCd || 0) <= 0 && finalHpGain > 0) {
       player._hapTinhHealCd = healCd;
-      const healed = Math.min(Math.max(0, (player.maxHp || 920) - (player.hp || 0)), finalHpGain);
-      player.hp = Math.min(player.maxHp || 920, (player.hp || 0) + finalHpGain);
+      const healed = Math.min(Math.max(0, (player.maxHp || 980) - (player.hp || 0)), finalHpGain);
+      player.hp = Math.min(player.maxHp || 980, (player.hp || 0) + finalHpGain);
       if (typeof player.addEnergy === 'function') player.addEnergy(energyGain);
       else player.energy = Math.min(player.maxEnergy || 100, (player.energy || 0) + energyGain);
       if (window.uiManager && typeof window.uiManager.updatePlayerHp === 'function') {
@@ -97,7 +97,7 @@
         window.effectManager.addFloatingText(`🩸 +${healed} HP`, player.x, (player.y || 580) - 135, 'heal');
       }
     }
-    const finalBonusDmg = inPvp ? Math.min(3, bonusBurnDmg) : bonusBurnDmg;
+    const finalBonusDmg = inPvp ? Math.min(4, bonusBurnDmg) : bonusBurnDmg;
     if (finalBonusDmg > 0 && target && !target.isDead && typeof target.takeDamage === 'function') {
       target._skipPassiveTrigger = true;
       try {
@@ -177,7 +177,7 @@
           const inPvp = isPvpOnlineMatch();
           f.attackCd = inPvp ? 1.05 : 0.78;
           f.slashTimer = 0.28;
-          const dmg = inPvp ? Math.min(12, f.dmg || 12) : (f.dmg || 18);
+          const dmg = inPvp ? Math.min(14, f.dmg || 14) : (f.dmg || 22);
           const wasBurning = (nearest.burnTimer || 0) > 0;
           const targetEvading = nearest.isRemotePlayer && (nearest.state === 'dodge' || nearest.state === 'knockdown' || nearest.state === 'getup' || (nearest.invincibleTimer || 0) > 0);
           if (!targetEvading) {
@@ -294,7 +294,7 @@
       motive: 'Ghen tức kẻ từng bị mình bắt nạt thuở nhỏ là Đàn Em Họ Phó nay đứng trên đỉnh cao đế chế; lập trận pháp yểm bùa tầng 88 Lục Gia Chủy đồng thời cắt xén công quỹ Hứa Vũ Đại để bỏ túi riêng.',
       fightingStyle: 'Múa Kiếm Xu Đồng Cháy xé không khí với tầm quét rộng, khắc ấn Thiêu Đốt rút sinh lực liên tục và triệu hồi Hỏa Âm Binh truy sát mục tiêu.',
       strengths: 'Áp đảo chiến trường đa mục tiêu: Hỏa Âm Binh tự động đuổi theo kẻ địch gây sát thương kép và cộng dồn Thiêu Đốt cực rát.',
-      weaknesses: 'Thân pháp thiên về tà thuật khiến giáp thịt khá mỏng (960 HP & nội tại Tà Thuật Phản Phệ nhận +10% sát thương phải chịu), cần tận dụng Huyết Ấn Hấp Tinh để hồi phục.',
+      weaknesses: 'Thân pháp thiên về tà thuật khiến giáp thịt khá mỏng (980 HP & nội tại Tà Thuật Phản Phệ nhận +10% sát thương phải chịu), cần tận dụng Huyết Ấn Hấp Tinh để hồi phục.',
       skills: [
         { name: 'Nghiệp Hỏa Thiêu Đốt (Nội Tại)', desc: 'Mỗi đòn Kiếm Xu đánh trúng đốt cháy mục tiêu bằng lửa âm phủ (🔥 Thiêu Đốt 3.0s, rút sinh lực liên tục).' },
         { name: 'Huyết Ấn Hấp Tinh (Nội Tại Mới)', desc: 'Đánh trúng hoặc Âm Binh cào kẻ địch đang Thiêu Đốt sẽ bùng nổ +12% hỏa sát, đồng thời hồi +12–16 HP và +3–5 Năng Lượng.' },
@@ -357,29 +357,29 @@
     // 4. CHỈ SỐ CHIẾN ĐẤU & SÁT THƯƠNG ĐÒN ĐÁNH
     // =========================================================================
     combat: {
-      hp: 920,
-      speed: 242,
-      runSpeed: 386,
+      hp: 980,
+      speed: 245,
+      runSpeed: 390,
       jumpForce: 530,
-      damage: 1.00,
+      damage: 1.07,
       reach: 1.08,
       knockback: 1.05,
-      energyGain: 1.04,
+      energyGain: 1.12,
       finisher: 'counter',
       ultimateState: 'ultimate_precision',
       ultimateType: 'precision',
       comboMax: 4,
-      counterBonus: 1.65,
+      counterBonus: 1.78,
       mechanic: 'Kiếm Xu, Hấp Tinh Tiết Chế & Hỏa Âm Binh — Nhận +10% Sát Thương Phải Chịu'
     },
 
     moveOverrides: {
-      punch_straight: { damage: 38, width: 96, knockback: 145, energyGain: 9 },
-      punch_hook: { damage: 52, width: 108, knockback: 210, energyGain: 12 },
-      kick_push: { damage: 54, width: 100, knockback: 245, isKick: true, counterType: 'leg', energyGain: 12 },
-      kick_roundhouse: { damage: 76, width: 114, knockback: 380, knockdown: true, isKick: true, counterType: 'leg', energyGain: 16 },
-      uppercut: { damage: 64, width: 102, knockback: 290, launch: true, energyGain: 14 },
-      wk: { damage: 66, width: 106, knockback: 315, isKick: true, counterType: 'leg', energyGain: 14 }
+      punch_straight: { damage: 42, width: 96, knockback: 145, energyGain: 10 },
+      punch_hook: { damage: 56, width: 108, knockback: 210, energyGain: 13 },
+      kick_push: { damage: 58, width: 100, knockback: 245, isKick: true, counterType: 'leg', energyGain: 13 },
+      kick_roundhouse: { damage: 82, width: 114, knockback: 380, knockdown: true, isKick: true, counterType: 'leg', energyGain: 17 },
+      uppercut: { damage: 70, width: 102, knockback: 290, launch: true, energyGain: 15 },
+      wk: { damage: 72, width: 106, knockback: 315, isKick: true, counterType: 'leg', energyGain: 15 }
     },
 
     // =========================================================================
@@ -1015,13 +1015,13 @@
         const alreadyBurning = (defender.burnTimer || 0) > 0;
         igniteTarget(attacker, defender, inPvp ? 8 : 12, inPvp ? 2.5 : 3.0);
         if (alreadyBurning) {
-          triggerHapTinhSiphon(attacker, defender, inPvp ? 4 : 10, inPvp ? 3 : 4, inPvp ? 3 : 5);
+          triggerHapTinhSiphon(attacker, defender, inPvp ? 5 : 13, inPvp ? 3 : 5, inPvp ? 4 : 8);
         }
         const nextSeq = ((attacker._thienKhanhHitSeq || 0) + 1);
         if (nextSeq >= 4) {
           attacker._thienKhanhHitSeq = 0;
           attacker._fiendSummonFlashTimer = 0.55;
-          spawnTaoistFiend(attacker, attacker.x, attacker.y, inPvp ? 4.5 : 6.0, inPvp ? 12 : 18);
+          spawnTaoistFiend(attacker, attacker.x, attacker.y, inPvp ? 4.5 : 6.0, inPvp ? 14 : 22);
         } else {
           attacker._thienKhanhHitSeq = nextSeq;
           attacker._fiendSummonFlashTimer = 0;
@@ -1079,7 +1079,7 @@
               const maxW = window.stageManager ? window.stageManager.stageWidth - 30 : 2570;
               player.x = Math.max(30, Math.min(maxW, target.x - dir * 62));
               player.y = target.y;
-              hitEnemy(target, isPvpOnlineMatch() ? 58 : 74, 10, false);
+              hitEnemy(target, isPvpOnlineMatch() ? 64 : 82, 10, false);
               igniteTarget(player, target, isPvpOnlineMatch() ? 8 : 13, 3.2);
             } else {
               if (fx) {
@@ -1101,7 +1101,7 @@
               const maxW = window.stageManager ? window.stageManager.stageWidth - 30 : 2570;
               player.x = Math.max(30, Math.min(maxW, target.x - (player.facing || 1) * 62));
               player.y = target.y;
-              hitEnemy(target, isPvpOnlineMatch() ? 58 : 74, 10, false);
+              hitEnemy(target, isPvpOnlineMatch() ? 64 : 82, 10, false);
               igniteTarget(player, target, isPvpOnlineMatch() ? 8 : 13, 3.2);
             }
           } else if (isVoid && fx && typeof fx.createDimensionalSlash === 'function') {
@@ -1168,7 +1168,7 @@
               if (isOni && fx && typeof fx.createOniJudgmentBarrage === 'function') {
                 fx.createOniJudgmentBarrage(e.x, (e.y || 580) - 62, 16);
               }
-              hitEnemy(e, isPvpOnlineMatch() ? 82 : 98, 16, true);
+              hitEnemy(e, isPvpOnlineMatch() ? 90 : 112, 16, true);
               igniteTarget(player, e, isPvpOnlineMatch() ? 9 : 14, 3.5);
             }
           }

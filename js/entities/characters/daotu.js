@@ -93,10 +93,10 @@
       strengths: 'Bậc thầy kéo giật & điều tiết khoảng cách: [W+U] Quăng Mồi Vạn Cân kéo địch về sát chân, đánh trúng kẻ bị Làm Chậm hồi máu + Nộ + giảm hồi chiêu.',
       weaknesses: 'Ít giáp cứng thuần túy; cần liên tục né/đỡ tích Khí Thế Thái Cực và tận dụng dây câu khống chế để làm chủ nhịp độ.',
       skills: [
-        { name: 'Thái Cực Mượn Lực (Bị Động)', desc: 'Né đòn [L] hoặc Đỡ Hoàn Hảo tích +1 Khí Thế Thái Cực (tối đa 3 tầng); đòn đánh kế tiếp tiêu hao 1 tầng nổ +18 sát thương chuẩn & phá +10 Poise.' },
-        { name: 'Quăng Mồi Vạn Cân [W+U]', desc: 'Quăng dây câu 260px kéo giật kẻ địch gần nhất về sát người (Boss bị giật khựng & -15 Poise), gây Làm Chậm 40% trong 2.0s (CD 4.5s).' },
-        { name: 'Khí Huyệt Hồi Tức (Bị Động)', desc: 'Đánh trúng mục tiêu đang bị Làm Chậm giảm 0.6s hồi chiêu [W+U], hồi +8 HP và +5 Năng Lượng (ICD 1.0s).' },
-        { name: 'Lưới Nước Âm Dương (<40% HP)', desc: 'Khi sinh lực dưới 40%, xoay cần bật Khiên Nước 3.0s, đẩy lùi và Làm Chậm toàn bộ kẻ địch trong 170px (CD 16s).' },
+        { name: 'Thái Cực Mượn Lực (Bị Động)', desc: 'Né đòn [L] hoặc Đỡ Hoàn Hảo tích +1 Khí Thế Thái Cực (tối đa 3 tầng); đòn đánh kế tiếp tiêu hao 1 tầng nổ +28 sát thương chuẩn, phá +16 Poise & Làm Chậm 35%.' },
+        { name: 'Quăng Mồi Vạn Cân [W+U]', desc: 'Quăng dây câu 320px kéo giật kẻ địch gần nhất về sát người (Boss bị giật khựng & -22 Poise), gây Làm Chậm 40% trong 2.0s (CD 3.6s).' },
+        { name: 'Khí Huyệt Hồi Tức (Bị Động)', desc: 'Đánh trúng mục tiêu đang bị Làm Chậm giảm 0.8s hồi chiêu [W+U], hồi +14 HP và +8 Năng Lượng (ICD 0.75s).' },
+        { name: 'Lưới Nước Âm Dương (<45% HP)', desc: 'Khi sinh lực dưới 45%, xoay cần bật Khiên Nước 3.0s, cộng +2 tầng Khí Thế, đẩy lùi và Làm Chậm toàn bộ kẻ địch trong 210px (CD 13s).' },
         { name: 'Xả Cần [U+J] / Đạp Sóng [U+K]', desc: 'Uốn cong cần câu mượn lực quất choáng 0.85s hoặc đạp sóng quét ngã, tích mạnh Khí Thế Thái Cực.' },
         { name: 'Thái Cực Điếu Pháp: Cá Vạn Cân [I]', desc: 'Tuyệt kỹ tối thượng: Mở xoáy nước Âm Dương gom địch rồi giật bật Bóng Cá Vạn Cân nghiền nát mặt hồ.' }
       ],
@@ -131,18 +131,18 @@
       raidExclusive: true,
       shopUnlock: false,
       bio: 'Họ hàng xa thất lạc của Ngô Giang Mạnh, rời bỏ chốn thị thành sống bằng nghề câu cá và sáng tạo Thái Cực Điếu Pháp đủ sức khuất phục con cá vạn cân dưới đáy hồ. Là bạn thân của Phó Dung Hải và đồng lõa với Thiên Khánh trong âm mưu Tây Hồ — kẻ nắm giữ sợi dây câu khuấy động làn nước tĩnh.',
-      stats: { power: 89, speed: 92, defense: 80, technique: 98 },
+      stats: { power: 95, speed: 95, defense: 86, technique: 99 },
       skills: [
         { key: 'J / K', icon: '🎣', name: 'Roi Cần Trúc Đen', desc: 'Vung Cần Câu Thái Cực tầm rộng quất dây thép xoáy nước, đánh tầm trung và phá thế đối phương.' },
-        { key: 'W+U', icon: '🪝', name: 'Quăng Mồi Vạn Cân', desc: 'Quăng lưỡi câu 260px móc kéo giật lính về sát mặt (giật khựng & -15 Poise Boss), Làm Chậm 40% trong 2s (CD 4.5s).' },
+        { key: 'W+U', icon: '🪝', name: 'Quăng Mồi Vạn Cân', desc: 'Quăng lưỡi câu 320px móc kéo giật lính về sát mặt (giật khựng & -22 Poise Boss), Làm Chậm 40% trong 2s (CD 3.6s).' },
         { key: 'U+J / U+K', icon: '☯️', name: 'Xả Cần Thuận Thế', desc: 'Mượn lực quất ngược dây câu làm choáng 0.85s hoặc quét sóng tích +2 tầng Khí Thế Thái Cực.' },
         { key: 'I', icon: '🐋', name: 'Khuất Phục Cá Vạn Cân', desc: 'Tuyệt kỹ tối thượng: Mở vòng xoáy Thái Cực Thủy gom địch và giật bật thủy quái Cá Vạn Cân lao vọt lên kết liễu.' }
       ],
       passives: [
-        { icon: '☯️', name: 'Thái Cực Mượn Lực', type: 'BỊ ĐỘNG', desc: 'Né [L] hoặc Đỡ Hoàn Hảo tích +1 Khí Thế Thái Cực (tối đa 3 tầng); đòn đánh kế tiếp tiêu hao 1 tầng nổ +18 sát thương chuẩn & -10 Poise Boss.' },
-        { icon: '🪝', name: 'Quăng Mồi Vạn Cân', type: 'CHỦ ĐỘNG [W+U]', desc: 'Quăng dây câu 260px kéo giật địch về tầm cận chiến (hoặc trừ 15 Poise Boss), gây Làm Chậm 40% & cộng +1 tầng Khí Thế (CD 4.5s).' },
-        { icon: '💧', name: 'Khí Huyệt Hồi Tức', type: 'BỊ ĐỘNG', desc: 'Đánh trúng mục tiêu đang Làm Chậm rút ngắn 0.6s hồi chiêu [W+U], hồi +8 HP và +5 Năng Lượng (ICD 1.0s).' },
-        { icon: '🌊', name: 'Lưới Nước Âm Dương', type: 'BỊ ĐỘNG', desc: 'Khi HP dưới 40%, xoay cần tạo Khiên Nước 3.0s đẩy lùi và Làm Chậm toàn bộ kẻ địch quanh 170px (CD 16s).' }
+        { icon: '☯️', name: 'Thái Cực Mượn Lực', type: 'BỊ ĐỘNG', desc: 'Né [L] hoặc Đỡ Hoàn Hảo tích +1 Khí Thế Thái Cực (tối đa 3 tầng); đòn đánh kế tiếp tiêu hao 1 tầng nổ +28 sát thương chuẩn, -16 Poise Boss & Làm Chậm 35%.' },
+        { icon: '🪝', name: 'Quăng Mồi Vạn Cân', type: 'CHỦ ĐỘNG [W+U]', desc: 'Quăng dây câu 320px kéo giật địch về tầm cận chiến (hoặc trừ 22 Poise Boss), gây Làm Chậm 40% & cộng +1 tầng Khí Thế (CD 3.6s).' },
+        { icon: '💧', name: 'Khí Huyệt Hồi Tức', type: 'BỊ ĐỘNG', desc: 'Đánh trúng mục tiêu đang Làm Chậm rút ngắn 0.8s hồi chiêu [W+U], hồi +14 HP và +8 Năng Lượng (ICD 0.75s).' },
+        { icon: '🌊', name: 'Lưới Nước Âm Dương', type: 'BỊ ĐỘNG', desc: 'Khi HP dưới 45%, xoay cần tạo Khiên Nước 3.0s, +2 Khí Thế, đẩy lùi và Làm Chậm toàn bộ kẻ địch quanh 210px (CD 13s).' }
       ],
       mechanic: 'Độc quyền chế độ RAID (Chưa thể sở hữu thông thường — Có thể thử tự do ở Võ Đường).',
       quote: '“Cá lớn chưa bao giờ chịu nằm yên dưới đáy. Mượn một phần lực nước, giật gọn cả vạn cân!”'
@@ -152,28 +152,28 @@
     // 4. CHỈ SỐ CHIẾN ĐẤU & SÁT THƯƠNG
     // =========================================================================
     combat: {
-      hp: 1020,
-      speed: 246,
-      runSpeed: 392,
-      jumpForce: 535,
-      damage: 1.05,
-      reach: 1.10,
-      knockback: 1.05,
-      energyGain: 1.10,
+      hp: 1140,
+      speed: 254,
+      runSpeed: 408,
+      jumpForce: 540,
+      damage: 1.20,
+      reach: 1.16,
+      knockback: 1.08,
+      energyGain: 1.22,
       finisher: 'counter',
       ultimateState: 'ultimate_bagua_fish',
       ultimateType: 'bagua_fish',
       comboMax: 4,
-      counterBonus: 2.15,
+      counterBonus: 2.30,
       mechanic: 'Thái Cực Mượn Lực + Quăng Mồi Kéo Giật [W+U] + Khí Huyệt Hồi Tức'
     },
 
     moveOverrides: {
-      punch_straight: { damage: 41, width: 76, knockback: 145, energyGain: 9 },
-      punch_hook: { damage: 55, width: 88, knockback: 210, energyGain: 12 },
-      kick_roundhouse: { damage: 84, width: 92, knockback: 380, knockdown: true, isKick: true, counterType: 'leg', energyGain: 17 },
-      uppercut: { damage: 80, width: 80, knockback: 220, knockdown: false, energyGain: 16 },
-      elbow_strike: { damage: 70, width: 82, knockback: 195, energyGain: 15 }
+      punch_straight: { damage: 48, width: 82, knockback: 150, energyGain: 10 },
+      punch_hook: { damage: 64, width: 96, knockback: 220, energyGain: 13 },
+      kick_roundhouse: { damage: 94, width: 100, knockback: 390, knockdown: true, isKick: true, counterType: 'leg', energyGain: 18 },
+      uppercut: { damage: 90, width: 88, knockback: 235, knockdown: false, energyGain: 17 },
+      elbow_strike: { damage: 80, width: 90, knockback: 205, energyGain: 16 }
     },
 
     // =========================================================================
@@ -402,19 +402,20 @@
         if (player._daoTuHealCd > 0) player._daoTuHealCd = Math.max(0, player._daoTuHealCd - dt);
         if (player._daoTuHookCd > 0) player._daoTuHookCd = Math.max(0, player._daoTuHookCd - dt);
 
-        // Lưới Nước Âm Dương: <40% HP kích hoạt Khiên Nước 3.0s đẩy lùi & làm chậm địch xung quanh
-        if (player.passive_luoiNuocAmDuong && !player.isDead && player.maxHp > 0 && (player.hp / player.maxHp) < 0.40 && (player._daoTuShieldCd || 0) <= 0) {
-          player._daoTuShieldCd = 16.0;
+        // Lưới Nước Âm Dương: <45% HP kích hoạt Khiên Nước 3.0s đẩy lùi, cộng +2 tầng & làm chậm địch xung quanh
+        if (player.passive_luoiNuocAmDuong && !player.isDead && player.maxHp > 0 && (player.hp / player.maxHp) < 0.45 && (player._daoTuShieldCd || 0) <= 0) {
+          player._daoTuShieldCd = 13.0;
+          addDaoTuStack(player, 2);
           if (typeof player.setAuraArmor === 'function') {
             player.setAuraArmor('white', 3.0, 140, 5);
           }
           const targets = collectTargets(player, enemies);
           for (const e of targets) {
-            if (Math.hypot((e.x || 0) - (player.x || 0), ((e.y || 580) - (player.y || 580)) * 1.4) <= 170) {
-              e.slowTimer = Math.max(e.slowTimer || 0, 2.0);
-              e.speedMul = Math.min(e.speedMul || 1, 0.58);
+            if (Math.hypot((e.x || 0) - (player.x || 0), ((e.y || 580) - (player.y || 580)) * 1.4) <= 210) {
+              e.slowTimer = Math.max(e.slowTimer || 0, 2.2);
+              e.speedMul = Math.min(e.speedMul || 1, 0.54);
               const pushDir = (e.x || 0) >= (player.x || 0) ? 1 : -1;
-              if (typeof e.vx === 'number') e.vx = pushDir * 280;
+              if (typeof e.vx === 'number') e.vx = pushDir * 300;
             }
           }
           if (window.effectManager) {
@@ -448,17 +449,17 @@
           }
           return false;
         }
-        player._daoTuHookCd = 4.5;
-        player.stanceSkillCooldown = 4.5;
+        player._daoTuHookCd = 3.6;
+        player.stanceSkillCooldown = 3.6;
 
         const dir = player.facing || 1;
         const targets = collectTargets(player, passedEnemies);
         let hooked = null;
-        let bestDist = 270;
+        let bestDist = 320;
         for (const e of targets) {
           const dx = (e.x || 0) - (player.x || 0);
-          if (Math.abs(dx) <= bestDist && Math.abs((e.y || 580) - (player.y || 580)) <= 75) {
-            if (dx * dir >= -36) {
+          if (Math.abs(dx) <= bestDist && Math.abs((e.y || 580) - (player.y || 580)) <= 82) {
+            if (dx * dir >= -44) {
               bestDist = Math.abs(dx);
               hooked = e;
             }
@@ -468,11 +469,11 @@
         const fx = window.effectManager;
         const inPvp = isPvpOnlineMatch();
         if (fx && typeof fx.createTaiChiFishingWhip === 'function') {
-          fx.createTaiChiFishingWhip(player.x + dir * 20, (player.y || 580) - 62, dir, 0, 220, '#14b8a6');
+          fx.createTaiChiFishingWhip(player.x + dir * 20, (player.y || 580) - 62, dir, 0, 250, '#14b8a6');
         }
 
         if (hooked) {
-          const hookDmg = inPvp ? 24 : 36;
+          const hookDmg = inPvp ? 34 : 52;
           if (typeof hooked.takeDamage === 'function') {
             hooked._skipPassiveTrigger = true;
             try {
@@ -482,16 +483,16 @@
               hooked._skipPassiveTrigger = false;
             }
           }
-          hooked.slowTimer = Math.max(hooked.slowTimer || 0, inPvp ? 1.4 : 2.0);
-          hooked.speedMul = Math.min(hooked.speedMul || 1, inPvp ? 0.68 : 0.60);
+          hooked.slowTimer = Math.max(hooked.slowTimer || 0, inPvp ? 1.6 : 2.2);
+          hooked.speedMul = Math.min(hooked.speedMul || 1, inPvp ? 0.64 : 0.56);
           if (hooked.isBoss) {
-            hooked.poise = Math.max(0, (hooked.poise ?? 100) - 15);
-            hooked.weakWindow = Math.max(hooked.weakWindow || 0, 1.0);
+            hooked.poise = Math.max(0, (hooked.poise ?? 100) - 22);
+            hooked.weakWindow = Math.max(hooked.weakWindow || 0, 1.2);
           } else {
             // Kéo giật lính thường về sát tầm đánh của Đào Tử
             const maxW = window.stageManager ? window.stageManager.stageWidth - 40 : 2560;
             hooked.x = Math.max(40, Math.min(maxW, (player.x || 0) + dir * 68));
-            hooked.stunTimer = Math.max(hooked.stunTimer || 0, inPvp ? 0.25 : 0.45);
+            hooked.stunTimer = Math.max(hooked.stunTimer || 0, inPvp ? 0.30 : 0.55);
           }
           addDaoTuStack(player, 1);
           if (fx && typeof fx.addFloatingText === 'function') {
@@ -500,7 +501,7 @@
         } else if (fx && typeof fx.addFloatingText === 'function') {
           fx.addFloatingText('🎣 QUĂNG CẦN THÁI CỰC', player.x + dir * 60, (player.y || 580) - 135, 'dodge');
         }
-        if (typeof player.addEnergy === 'function') player.addEnergy(6);
+        if (typeof player.addEnergy === 'function') player.addEnergy(10);
         return true;
       },
       onHandCounter(defender, attacker) {
@@ -534,10 +535,10 @@
         if (!defender || defender.isDead || defender._skipPassiveTrigger) return;
         const inPvp = isPvpOnlineMatch();
 
-        // 1. Tiêu hao 1 tầng Khí Thế Thái Cực nổ sát thương chuẩn & phá Poise
+        // 1. Tiêu hao 1 tầng Khí Thế Thái Cực nổ sát thương chuẩn, phá Poise & Làm Chậm
         if ((attacker._daoTuStacks || 0) > 0) {
           attacker._daoTuStacks -= 1;
-          const burstDmg = inPvp ? 10 : 18;
+          const burstDmg = inPvp ? 15 : 28;
           if (typeof defender.takeDamage === 'function') {
             defender._skipPassiveTrigger = true;
             try {
@@ -547,8 +548,10 @@
               defender._skipPassiveTrigger = false;
             }
           }
+          defender.slowTimer = Math.max(defender.slowTimer || 0, inPvp ? 1.1 : 1.5);
+          defender.speedMul = Math.min(defender.speedMul || 1, inPvp ? 0.72 : 0.65);
           if (defender.isBoss && typeof defender.poise === 'number') {
-            defender.poise = Math.max(0, defender.poise - (inPvp ? 4 : 10));
+            defender.poise = Math.max(0, defender.poise - (inPvp ? 8 : 16));
           }
           if (window.effectManager && typeof window.effectManager.createShockRing === 'function') {
             window.effectManager.createShockRing(defender.x, defender.y || 580, '#fde047');
@@ -557,17 +560,17 @@
 
         // 2. Khí Huyệt Hồi Tức: đánh trúng kẻ đang Làm Chậm -> hồi HP, Nộ & rút ngắn CD [W+U]
         if (attacker.passive_khiHuyetHoiTuc && (defender.slowTimer || 0) > 0 && (attacker._daoTuHealCd || 0) <= 0) {
-          attacker._daoTuHealCd = inPvp ? 1.8 : 1.0;
-          const hpGain = inPvp ? 3 : 8;
-          const enGain = inPvp ? 3 : 5;
-          attacker.hp = Math.min(attacker.maxHp || 1020, (attacker.hp || 0) + hpGain);
+          attacker._daoTuHealCd = inPvp ? 1.5 : 0.75;
+          const hpGain = inPvp ? 6 : 14;
+          const enGain = inPvp ? 5 : 8;
+          attacker.hp = Math.min(attacker.maxHp || 1140, (attacker.hp || 0) + hpGain);
           if (typeof attacker.addEnergy === 'function') attacker.addEnergy(enGain);
           else attacker.energy = Math.min(attacker.maxEnergy || 100, (attacker.energy || 0) + enGain);
           if (typeof attacker._daoTuHookCd === 'number' && attacker._daoTuHookCd > 0) {
-            attacker._daoTuHookCd = Math.max(0, attacker._daoTuHookCd - 0.6);
+            attacker._daoTuHookCd = Math.max(0, attacker._daoTuHookCd - 0.8);
           }
           if (typeof attacker.stanceSkillCooldown === 'number' && attacker.stanceSkillCooldown > 0) {
-            attacker.stanceSkillCooldown = Math.max(0, attacker.stanceSkillCooldown - 0.6);
+            attacker.stanceSkillCooldown = Math.max(0, attacker.stanceSkillCooldown - 0.8);
           }
           if (window.uiManager && typeof window.uiManager.updatePlayerHp === 'function') {
             window.uiManager.updatePlayerHp(attacker.hp, attacker.maxHp);
@@ -613,7 +616,7 @@
               }
               e.slowTimer = Math.max(e.slowTimer || 0, 2.2);
               e.speedMul = Math.min(e.speedMul || 1, 0.55);
-              hitEnemy(e, inPvp ? 46 : 62, 8, false);
+              hitEnemy(e, inPvp ? 56 : 76, 8, false);
               if (fx && typeof fx.createTaiChiFishingWhip === 'function') {
                 fx.createTaiChiFishingWhip(player.x + dir * 28, (e.y || 580) - 64, dir, (step - 2) * 0.28, 128, '#2dd4bf');
               }
@@ -643,8 +646,8 @@
             }
           }
           for (const e of enemies) {
-            if (e && !e.isDead && Math.hypot((e.x || 0) - catchX, ((e.y || 580) - catchY) * 1.4) <= 275) {
-              hitEnemy(e, inPvp ? 82 : 104, 16, true);
+            if (e && !e.isDead && Math.hypot((e.x || 0) - catchX, ((e.y || 580) - catchY) * 1.4) <= 315) {
+              hitEnemy(e, inPvp ? 98 : 135, 16, true);
             }
           }
           player.setState('idle');

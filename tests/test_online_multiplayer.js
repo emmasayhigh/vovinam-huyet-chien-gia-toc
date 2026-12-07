@@ -987,7 +987,7 @@ function connectWsClient(port) {
   // -------------------------------------------------------------------------
   {
     const tkDef = window.CharacterRegistry.get('thienkhanh');
-    assert.ok(tkDef.combat.damage <= 1.0 && tkDef.combat.hp <= 920, 'Thiên Khánh được cân bằng chỉ số gốc & HP công bằng hơn');
+    assert.ok(tkDef.combat.damage <= 1.10 && tkDef.combat.hp <= 1000, 'Thiên Khánh giữ chỉ số cân bằng & HP hợp lý sau buff nhẹ');
 
     const syncPkts = [];
     window.onlineManager._testTransport = (pkt) => syncPkts.push(pkt);

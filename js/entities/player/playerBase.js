@@ -1075,7 +1075,7 @@ class PlayerBase {
       return;
     }
 
-    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom') {
+    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom' || st === 'victory_namcheo_v2') {
       this.vx = 0;
       this.vy = 0;
       return;

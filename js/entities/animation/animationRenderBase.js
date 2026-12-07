@@ -195,6 +195,26 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     };
 
     // Thứ tự vẽ phân tầng 2.5D: Bóng Cá Sấu 5 Chân & Thuyền sau -> Tầng áo choàng/nón sau lưng -> chân/tay xa -> chân gần -> thân & đai -> đầu & tóc -> tay gần & vũ khí -> Mạn thuyền trước & Mái chèo
+    const isNamCheoV2Ult = !ghost && !isSil && state === 'ultimate_rush' && (
+      e.equippedSkin === 'namcheo_v2' ||
+      e.namcheoV2Skin === true ||
+      (window.CharacterRegistry && typeof window.CharacterRegistry.getEquippedSkin === 'function' && window.CharacterRegistry.getEquippedSkin(e) === 'namcheo_v2')
+    );
+    if (isNamCheoV2Ult && typeof this.drawNamCheoV2BeastForm === 'function') {
+      this.drawNamCheoV2BeastForm(ctx, jt, st, p, now);
+      ctx.restore();
+      return;
+    }
+    const isNamCheoV2Dive = !ghost && !isSil && state === 'victory_namcheo_v2' && p >= 0.24 && (
+      e.equippedSkin === 'namcheo_v2' ||
+      e.namcheoV2Skin === true ||
+      (window.CharacterRegistry && typeof window.CharacterRegistry.getEquippedSkin === 'function' && window.CharacterRegistry.getEquippedSkin(e) === 'namcheo_v2')
+    );
+    if (isNamCheoV2Dive && typeof this.drawNamCheoV2VictoryDive === 'function') {
+      this.drawNamCheoV2VictoryDive(ctx, jt, st, p, now);
+      ctx.restore();
+      return;
+    }
     const isNamCheoUlt = !ghost && !isSil && state === 'ultimate_rush' && (
       e.equippedSkin === 'namcheo' ||
       (window.CharacterRegistry && typeof window.CharacterRegistry.getEquippedSkin === 'function' && window.CharacterRegistry.getEquippedSkin(e) === 'namcheo')
@@ -2295,6 +2315,63 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     ctx.moveTo(-16 * ease, -2);
     ctx.lineTo(16 * ease, -2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // ==========================================================================
+  // ÔNG NĂM CHÈO V2: HÓA THÂN CÁ SẤU 5 CHÂN KHỔNG LỒ (CHIÊU I) & NHẢY XUỐNG BIỂN (CHIẾN THẮNG)
+  // ==========================================================================
+  drawNamCheoV2BeastForm(ctx, jt, st, p, now) {
+    const spr = window.effectManager && typeof window.effectManager._getEffectSprite === 'function'
+      ? window.effectManager._getEffectSprite('namcheo_v2_croc5', 'assets/images/effects/namcheo_v2_croc5.png')
+      : null;
+    const bob = Math.sin(now * 0.022) * 5;
+    const pulse = 1.0 + 0.045 * Math.sin(now * 0.028);
+    ctx.save();
+    ctx.translate(0, -56 + bob);
+    const aura = ctx.createRadialGradient(0, 0, 14, 0, 0, 165);
+    aura.addColorStop(0, 'rgba(52, 211, 153, 0.56)');
+    aura.addColorStop(0.5, 'rgba(250, 204, 21, 0.25)');
+    aura.addColorStop(1, 'rgba(6, 78, 59, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(0, 0, 165, 0, Math.PI * 2); ctx.fill();
+    ctx.scale(pulse, pulse);
+    if (spr) {
+      ctx.drawImage(spr, -160, -82, 320, 164);
+    } else {
+      ctx.fillStyle = '#059669';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 96, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawNamCheoV2VictoryDive(ctx, jt, st, p, now) {
+    const spr = window.effectManager && typeof window.effectManager._getEffectSprite === 'function'
+      ? window.effectManager._getEffectSprite('namcheo_v2_croc5', 'assets/images/effects/namcheo_v2_croc5.png')
+      : null;
+    const diveT = Math.max(0, Math.min(1, (p - 0.24) / 0.52));
+    if (p >= 0.78) return; // Đã lặn ùm xuống dưới mặt biển!
+    const arcX = diveT * 92;
+    const arcY = -128 * Math.sin(diveT * Math.PI) + (diveT > 0.65 ? (diveT - 0.65) * 210 : 0);
+    const rot = -0.58 + diveT * 1.48;
+    const fade = p > 0.66 ? Math.max(0, 1 - (p - 0.66) / 0.12) : 1;
+    ctx.save();
+    ctx.globalAlpha *= fade;
+    ctx.translate(arcX, -52 + arcY);
+    ctx.rotate(rot);
+    if (spr) {
+      ctx.drawImage(spr, -145, -74, 290, 148);
+    } else {
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 88, 32, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }

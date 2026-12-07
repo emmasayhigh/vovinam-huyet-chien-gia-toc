@@ -81,6 +81,13 @@
     "js/features/bossRush.js",
     "tests/test_world_boss_bounties_spectator.js",
     "Dockerfile",
+    "js/entities/animation/animationBase.js",
+    "assets/images/characters/char_bichlam_namcheo_v2.jpg",
+    "assets/images/effects/namcheo_v2_croc5.png",
+    "assets/images/effects/namcheo_v2_croc_pack.png",
+    "assets/images/effects/namcheo_v2_tsunami.png",
+    "assets/images/effects/namcheo_v2_jaw.png",
+    "assets/images/effects/namcheo_v2_river_dock.jpg",
     "tasks/TASK-072.json"
   ],
   "allowedFiles": [
@@ -256,6 +263,13 @@
     "js/features/bossRush.js",
     "tests/test_world_boss_bounties_spectator.js",
     "Dockerfile",
+    "js/entities/animation/animationBase.js",
+    "assets/images/characters/char_bichlam_namcheo_v2.jpg",
+    "assets/images/effects/namcheo_v2_croc5.png",
+    "assets/images/effects/namcheo_v2_croc_pack.png",
+    "assets/images/effects/namcheo_v2_tsunami.png",
+    "assets/images/effects/namcheo_v2_jaw.png",
+    "assets/images/effects/namcheo_v2_river_dock.jpg",
     "tasks/TASK-072.json"
   ],
   "deletionBudget": {
