@@ -1,0 +1,107 @@
+// castData.js — Mô tả chính xác 29 nhân vật / kẻ địch theo ảnh vovinam_full_cast_and_enemies_sheet.png
+// (14 nhân vật chính & gia tộc + 4 Boss Hồi I + 11 kẻ địch). Dữ liệu này được SkeletalRig đọc trực tiếp.
+//
+// Trường:
+//  h: hệ số chiều cao | build: độ vạm vỡ | skin/hair/hairStyle: da & tóc
+//  outfit: gi | tank | robe | coat | armor     top/topAlt/pants/shoes/belt: bảng màu
+//  head: mũ/băng đầu | scarf: khăn quàng | back: vật đeo lưng | prop: vũ khí | aura: màu hào quang
+//  emblem: huy hiệu trước ngực
+
+/** @type {Array<any>} */
+export const CAST = [
+  // ───────── NHÂN VẬT CHÍNH & CÁC GIA TỘC (14) ─────────
+  { id: 'player', name: 'Ngô Nhất Nghị', role: 'Việt Võ Đạo (NV Chính)', group: 'main', h: 1.0, build: 1.0,
+    skin: '#d9a273', hair: '#14110f', hairStyle: 'short', outfit: 'gi', top: '#1f3a8a', topAlt: '#fbbf24', pants: '#172554', shoes: '#0b0f1a',
+    belt: '#1d4ed8', beltTail: true, head: null, scarf: null, back: null, prop: null, aura: '#3b82f6', emblem: 'flag' },
+  { id: 'npc_danempho', name: 'Đàn Em Họ Phó', role: 'Tình Báo / Công Nghệ', group: 'main', h: 0.96, build: 0.88,
+    skin: '#e0b48d', hair: '#8b94a3', hairStyle: 'swept', outfit: 'coat', top: '#1e293b', topAlt: '#38bdf8', pants: '#0f172a', shoes: '#0b0f1a',
+    belt: '#334155', head: null, scarf: null, back: null, prop: 'laptop', aura: '#38bdf8' },
+  { id: 'boss_vananh', name: 'Phó Văn Anh', role: 'Anh Hai • Hậu Phương Thép', group: 'main', h: 1.04, build: 1.0,
+    skin: '#d3a077', hair: '#1a1210', hairStyle: 'topknot', outfit: 'coat', top: '#6b1d3a', topAlt: '#d4a017', pants: '#2b1220', shoes: '#120a0f',
+    belt: '#b8860b', head: null, scarf: null, back: 'pipe', prop: null, aura: '#d4a017' },
+  { id: 'boss_tiendang', name: 'Phó Tiến Đăng', role: 'Anh Ba • Tiền Phong M&A', group: 'main', h: 1.06, build: 0.95,
+    skin: '#d6a982', hair: '#0a0a12', hairStyle: 'spiky', outfit: 'coat', top: '#0f172a', topAlt: '#22d3ee', pants: '#111827', shoes: '#05070d',
+    belt: '#22d3ee', head: null, scarf: null, back: null, prop: null, aura: '#22d3ee' },
+  { id: 'boss_hoanganh', name: 'Phó Đặng Hoàng Anh', role: 'Cuốc Sắt 38kg • Đại Sơn', group: 'main', h: 1.12, build: 1.32,
+    skin: '#b98254', hair: '#2a1a10', hairStyle: 'short', outfit: 'armor', top: '#6b6a3a', topAlt: '#a16207', pants: '#4b4a2a', shoes: '#2a2012',
+    belt: '#7f1d1d', head: 'headband', headColor: '#7f1d1d', scarf: null, back: 'rattan', prop: 'hoe', aura: '#d97706' },
+  { id: 'boss_dunghai', name: 'Phó Dung Hải', role: 'Âm Sát • Hắc Long Giang', group: 'main', h: 1.02, build: 0.96,
+    skin: '#d4a07a', hair: '#0b0b10', hairStyle: 'short', outfit: 'gi', top: '#18181f', topAlt: '#dc2626', pants: '#111118', shoes: '#08080c',
+    belt: '#7f1d1d', head: null, scarf: '#dc2626', back: null, prop: 'dao', aura: '#e11d48' },
+  { id: 'boss_bichlam', name: 'Đình Bích Lâm', role: 'Nhị Gia Họ Đình • Tây Hồ', group: 'main', h: 1.0, build: 0.98,
+    skin: '#d9a77c', hair: '#0f0f12', hairStyle: 'short', outfit: 'tank', top: '#15803d', topAlt: '#4ade80', pants: '#166534', shoes: '#0a1a10',
+    belt: '#14532d', head: null, scarf: null, back: null, prop: null, aura: '#10b981' },
+  { id: 'boss_danhthuan', name: 'Đình Danh Thuần', role: 'Chủ Gia Tộc Họ Đình', group: 'main', h: 1.06, build: 1.0,
+    skin: '#d8ac86', hair: '#e5e7eb', hairStyle: 'swept', outfit: 'robe', top: '#14532d', topAlt: '#2dd4bf', pants: '#0f2f23', shoes: '#08140e',
+    belt: '#0f766e', head: null, scarf: null, back: null, prop: 'rod', aura: '#14b8a6' },
+  { id: 'npc_huavudai', name: 'Hứa Vũ Đại', role: 'Ông Trùm Mạng Lưới Ngầm', group: 'main', h: 1.04, build: 0.94,
+    skin: '#d1a27c', hair: '#0a0a0c', hairStyle: 'short', outfit: 'coat', top: '#1c1c22', topAlt: '#9f1239', pants: '#121216', shoes: '#050507',
+    belt: '#4c0519', head: 'hat', headColor: '#16161c', scarf: null, back: null, prop: null, aura: '#9f1239' },
+  { id: 'boss_thienkhanh', name: 'Châu Ngọc Thiên Khánh', role: 'Tà Sư • Kiếm Xu Bùa Ngải', group: 'main', h: 1.08, build: 0.98,
+    skin: '#d9ae8c', hair: '#7f1d1d', hairStyle: 'topknot', outfit: 'robe', top: '#991b1b', topAlt: '#111111', pants: '#2a0a0a', shoes: '#0a0505',
+    belt: '#111111', head: 'plume', headColor: '#dc2626', scarf: null, back: null, prop: 'talisman', aura: '#a855f7' },
+  { id: 'boss_giangmanh', name: 'Ngô Giang Mạnh', role: 'Chủ Tộc Họ Ngô • Hàn Kiếm', group: 'main', h: 1.08, build: 1.0,
+    skin: '#e5c3a5', hair: '#e2e8f0', hairStyle: 'long', outfit: 'robe', top: '#cbd5e1', topAlt: '#2563eb', pants: '#475569', shoes: '#1e293b',
+    belt: '#2563eb', head: null, scarf: null, back: null, prop: 'icesword', aura: '#7dd3fc' },
+  { id: 'boss_daotu', name: 'Ngô Đào Tử', role: 'Thái Cực Điếu Pháp', group: 'main', h: 1.0, build: 1.0,
+    skin: '#d2a47a', hair: '#1c1917', hairStyle: 'topknot', outfit: 'robe', top: '#0f766e', topAlt: '#facc15', pants: '#134e4a', shoes: '#0a1c1a',
+    belt: '#facc15', beltTail: true, head: null, scarf: null, back: 'rattan', prop: 'rod', aura: '#2dd4bf' },
+  { id: 'boss_dinhan', name: 'Triệu Đình An', role: 'Đại Tướng Triệu Gia', group: 'main', h: 1.12, build: 1.28,
+    skin: '#c99468', hair: '#1a1210', hairStyle: 'short', outfit: 'armor', top: '#b91c1c', topAlt: '#f5b301', pants: '#7f1d1d', shoes: '#3b1010',
+    belt: '#f5b301', head: 'phoenix', headColor: '#f5b301', scarf: null, back: null, prop: 'mace', aura: '#f59e0b' },
+  { id: 'boss_vinhtam', name: 'Triệu Vinh Tâm', role: 'Chủ Tộc Họ Triệu (Boss Hồi 1)', group: 'main', h: 1.04, build: 1.0,
+    skin: '#d9b08a', hair: '#e5e7eb', hairStyle: 'long', outfit: 'robe', top: '#4a0f1a', topAlt: '#fbbf24', pants: '#2a0a10', shoes: '#120508',
+    belt: '#fbbf24', beltTail: true, head: null, scarf: null, back: null, prop: null, aura: '#fbbf24' },
+
+  // ───────── BOSS HỒI I — ĐÊM HẮC LANG & KHO NGẦM (4) ─────────
+  { id: 'boss_haclang', name: 'Đao Thủ Hắc Lang', role: 'Boss Màn 1 • Cửa Ngô', group: 'boss1', h: 1.04, build: 1.06,
+    skin: '#c99068', hair: '#0a0a0a', hairStyle: 'short', outfit: 'gi', top: '#3a0d14', topAlt: '#ef4444', pants: '#1a0a0c', shoes: '#0a0506',
+    belt: '#991b1b', head: 'headband', headColor: '#dc2626', scarf: null, back: null, prop: 'dao', aura: '#e11d48' },
+  { id: 'boss_thietquyen', name: 'Võ Sĩ Thiết Quyền', role: 'Boss Màn 2 • Kho Thép', group: 'boss1', h: 1.08, build: 1.25,
+    skin: '#c58b5c', hair: '#1a1008', hairStyle: 'short', outfit: 'gi', top: '#8a6a1c', topAlt: '#fde047', pants: '#1f1f24', shoes: '#0b0b0e',
+    belt: '#a16207', head: null, scarf: null, back: null, prop: 'fists', aura: '#eab308' },
+  { id: 'boss_huyetanh', name: 'Đội Trưởng Huyết Ảnh', role: 'Boss Màn 3 • Hành Lang', group: 'boss1', h: 1.02, build: 0.95,
+    skin: '#cf9a76', hair: '#0a0a10', hairStyle: 'spiky', outfit: 'gi', top: '#9f1239', topAlt: '#fb7185', pants: '#7f1d1d', shoes: '#1a0508',
+    belt: '#be123c', head: 'mask', headColor: '#be123c', scarf: '#e11d48', back: null, prop: 'twin', aura: '#ec4899' },
+  { id: 'boss_longvuong', name: 'Long Vương', role: 'Boss Màn 4 • Kho Ngầm', group: 'boss1', h: 1.06, build: 1.0,
+    skin: '#d6ab86', hair: '#f1f5f9', hairStyle: 'long', outfit: 'coat', top: '#111114', topAlt: '#facc15', pants: '#18181d', shoes: '#060608',
+    belt: '#eab308', beltTail: true, head: null, scarf: null, back: null, prop: null, aura: '#facc15' },
+
+  // ───────── KẺ ĐỊCH & VỆ SĨ CÁC PHE (11) ─────────
+  { id: 'thug', name: 'Côn Đồ Hắc Đạo', role: 'thug', group: 'enemy', h: 1.0, build: 1.0,
+    skin: '#c58b62', hair: '#1a1008', hairStyle: 'short', outfit: 'gi', top: '#7c3f1d', topAlt: '#f97316', pants: '#3a2412', shoes: '#150c06',
+    belt: '#c2410c', head: 'bandana', headColor: '#f97316', scarf: null, back: null, prop: 'knife', aura: '#f97316' },
+  { id: 'enemy_guard', name: 'Vệ Sĩ Triệu Gia', role: 'enemy_guard', group: 'enemy', h: 1.04, build: 1.08,
+    skin: '#c99068', hair: '#1a1008', hairStyle: 'short', outfit: 'armor', top: '#7a4a1c', topAlt: '#d4a017', pants: '#3b2a1a', shoes: '#150c06',
+    belt: '#b8860b', head: 'helmet', headColor: '#a16207', scarf: null, back: null, prop: 'knife', aura: '#d97706' },
+  { id: 'enemy_dodger', name: 'Võ Sĩ Né Đòn', role: 'enemy_dodger', group: 'enemy', h: 0.98, build: 0.9,
+    skin: '#d6a07c', hair: '#0b0b10', hairStyle: 'topknot', outfit: 'gi', top: '#be185d', topAlt: '#f9a8d4', pants: '#9d174d', shoes: '#2a0a1a',
+    belt: '#f472b6', head: null, scarf: null, back: null, prop: null, aura: '#ec4899' },
+  { id: 'enemy_baton', name: 'Lính Côn Tác Chiến', role: 'enemy_baton', group: 'enemy', h: 1.02, build: 1.0,
+    skin: '#cfa07c', hair: '#c2a000', hairStyle: 'short', outfit: 'gi', top: '#2b2f38', topAlt: '#f97316', pants: '#ea580c', shoes: '#14161b',
+    belt: '#f97316', head: 'helmet', headColor: '#facc15', scarf: null, back: null, prop: 'baton', aura: '#f59e0b' },
+  { id: 'enemy_blade', name: 'Đao Thủ Huyết Hẻm', role: 'enemy_blade', group: 'enemy', h: 1.02, build: 1.0,
+    skin: '#c99068', hair: '#0a0a0a', hairStyle: 'short', outfit: 'gi', top: '#7f1d1d', topAlt: '#f3f4f6', pants: '#2a1214', shoes: '#0a0506',
+    belt: '#e5e7eb', head: null, scarf: null, back: null, prop: 'dao', aura: '#dc2626' },
+  { id: 'enemy_shield', name: 'Vệ Binh Khiên Thép', role: 'enemy_shield', group: 'enemy', h: 1.06, build: 1.12,
+    skin: '#caa07c', hair: '#14532d', hairStyle: 'short', outfit: 'armor', top: '#166534', topAlt: '#4ade80', pants: '#14532d', shoes: '#0a1a10',
+    belt: '#15803d', head: 'helmet', headColor: '#16a34a', scarf: null, back: null, prop: 'riot', aura: '#22c55e' },
+  { id: 'enemy_armored', name: 'Hộ Vệ Thiết Giáp', role: 'enemy_armored', group: 'enemy', h: 1.1, build: 1.3,
+    skin: '#bd8a64', hair: '#111', hairStyle: 'short', outfit: 'armor', top: '#475569', topAlt: '#94a3b8', pants: '#1e293b', shoes: '#0b1018',
+    belt: '#64748b', head: 'helmet', headColor: '#64748b', scarf: null, back: null, prop: null, aura: '#94a3b8' },
+  { id: 'enemy_thrower', name: 'Lính Ném Ám Khí', role: 'enemy_thrower', group: 'enemy', h: 1.0, build: 0.95,
+    skin: '#d1a07a', hair: '#0a0a0a', hairStyle: 'short', outfit: 'gi', top: '#33363f', topAlt: '#fde047', pants: '#1f2937', shoes: '#0a0c10',
+    belt: '#facc15', head: null, scarf: null, back: null, prop: null, aura: '#fde047' },
+  { id: 'enemy_brawler', name: 'Quyền Thủ Đường Phố', role: 'enemy_brawler', group: 'enemy', h: 1.04, build: 1.1,
+    skin: '#d3a37e', hair: '#0a0a12', hairStyle: 'short', outfit: 'tank', top: '#1f2937', topAlt: '#38bdf8', pants: '#0284c7', shoes: '#e5e7eb',
+    belt: '#38bdf8', head: null, scarf: null, back: null, prop: null, aura: '#38bdf8' },
+  { id: 'enemy_grabber', name: 'Sát Thủ Xích Sắt', role: 'enemy_grabber', group: 'enemy', h: 1.02, build: 1.0,
+    skin: '#cfa27c', hair: '#1d4ed8', hairStyle: 'short', outfit: 'gi', top: '#27303f', topAlt: '#38bdf8', pants: '#1b2230', shoes: '#080a10',
+    belt: '#0ea5e9', head: 'bandana', headColor: '#2563eb', scarf: '#38bdf8', back: null, prop: 'chain', aura: '#0ea5e9' },
+  { id: 'enemy_medic', name: 'Quân Y Hắc Đạo', role: 'enemy_medic', group: 'enemy', h: 0.98, build: 0.92,
+    skin: '#d6a981', hair: '#3b0a1f', hairStyle: 'topknot', outfit: 'coat', top: '#7f1d4a', topAlt: '#4ade80', pants: '#be5a86', shoes: '#2a0a1a',
+    belt: '#f9a8d4', head: null, scarf: null, back: null, prop: null, aura: '#4ade80', emblem: 'cross' },
+];
+
+export const CAST_BY_ID = Object.fromEntries(CAST.map((c) => [c.id, c]));
+export const getActor = (id) => CAST_BY_ID[id];

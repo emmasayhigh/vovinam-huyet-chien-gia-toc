@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VOVINAM: HUYẾT CHIẾN GIA TỘC — Kết Hồi I (Outro)</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Load authentic Vovinam in-game CharacterRegistry & SkeletalRenderer (skip if parent iframe already provides them) -->
+    <script>
+      (function () {
+        try {
+          if (window.parent && window.parent !== window && window.parent.skeletalRenderer) {
+            window.skeletalRenderer = window.parent.skeletalRenderer;
+            window.CharacterRegistry = window.parent.CharacterRegistry;
+            window.STYLE_DEFS = window.parent.STYLE_DEFS;
+            return;
+          }
+        } catch (_) {}
+        var prefix = location.pathname.indexOf('/assets/cinematics/') === 0 ? '/js/' : '/game-js/';
+        var scripts = [
+          'entities/characters/characterRegistry.js',
+          'entities/characters/nghi.js',
+          'entities/characters/bichlam.js',
+          'entities/characters/huavudai.js',
+          'entities/characters/dinhan.js',
+          'entities/characters/hoanganh.js',
+          'entities/characters/dunghai.js',
+          'entities/characters/giangmanh.js',
+          'entities/characters/danempho.js',
+          'entities/characters/haclang.js',
+          'entities/characters/thietquyen.js',
+          'entities/characters/huyetanh.js',
+          'entities/characters/longvuong.js',
+          'entities/characters/vinhtam.js',
+          'entities/characters/vananh.js',
+          'entities/characters/tiendang.js',
+          'entities/characters/thienkhanh.js',
+          'entities/characters/danhthuan.js',
+          'entities/characters/daotu.js',
+          'entities/animation/animationData.js',
+          'entities/animation/animationBase.js',
+          'entities/animation/animationPose.js',
+          'entities/animation/animationRenderBase.js',
+          'entities/animation/animationWeapon.js',
+          'entities/animation/animationArchetypes.js',
+          'entities/animation/animationBody.js',
+          'entities/animation.js',
+          'data/skins.js'
+        ];
+        for (var i = 0; i < scripts.length; i++) {
+          document.write('<scr' + 'ipt src="' + prefix + scripts[i] + '"></scr' + 'ipt>');
+        }
+      })();
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
