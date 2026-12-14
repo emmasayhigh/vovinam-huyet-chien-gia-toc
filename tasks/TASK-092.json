@@ -1,0 +1,19 @@
+{
+  "id": "TASK-092",
+  "title": "Fix playable flashback: Đêm Bị Khai Trừ crashes on launch",
+  "requestedBehavior": "When the player clicks 'BẮT ĐẦU CHƠI HỒI ỨC DUNG HẢI' in the Chronicles > Flashback tab, the flashback mission must actually start: hide all modals and the title screen, show the HUD, set the player to Phó Dung Hải, spawn patrols and play the intro dialogue. Currently flashback.js calls window.uiManager.hideAllModals(), which does not exist on UIManager (it is defined on uiCore), so a TypeError aborts startMission() after state/player setup and leaves the title screen visible — the player only sees the main screen.",
+  "allowedFiles": [
+    "js/features/flashback.js"
+  ],
+  "affectedFeatures": ["playable flashback (Biên Niên Sử > Hồi Ức Dung Hải)"],
+  "requiredTests": [
+    "harness/run-tests.js",
+    "harness/browser-smoke.js"
+  ],
+  "constraints": {
+    "noLogicRewrite": true,
+    "stringAndApiCallOnly": true,
+    "preserveExistingUncommittedWork": true,
+    "noOtherFilesTouched": true
+  }
+}

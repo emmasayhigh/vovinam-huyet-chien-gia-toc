@@ -1,0 +1,83 @@
+{
+  "taskId": "TASK-077",
+  "title": "Nerf Pho Van Anh, Remove PvP Per-Second Energy Regen, & Deploy to Vercel",
+  "objective": "Remove passive per-second energy regeneration in PvP, balance/nerf Pho Van Anh across all skins uniformly, pass all regression and browser smoke gates, and deploy to Vercel production.",
+  "requestedBehavior": "PvP players earn energy only through active combat (no passive per-second energy gain); Pho Van Anh damage, dodge smoke, counters, W+U, low-HP armor/heal, and ultimate damage/CC are nerfed while preserving combat invariants and non-P2W skin parity.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "tasks/TASK-075.json",
+    "tasks/TASK-076.json",
+    "tasks/TASK-077.json",
+    "assets/images/characters/char_daotu_cyberpunk.jpg",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/bounties.js",
+    "js/features/worldBoss.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/animation/animationWeapon.js",
+    "js/entities/animation/animationArchetypes.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/player/playerInput.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/dinhan.js",
+    "js/entities/characters/hoanganh.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_daotu_cyberpunk_skin.js",
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_combat.js",
+    "harness/visual-baselines/baseline_title_screen.png",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-CHR-001",
+    "FEAT-ROSTER-001",
+    "FEAT-PVP-001",
+    "FEAT-CMB-001"
+  ],
+  "dependencies": [
+    "PlayerBase",
+    "CharacterRegistry",
+    "CombatSystem",
+    "OnlineManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 780,
+    "authorizedRemovals": [
+      "Existing uncommitted TASK-073 through TASK-076 authorized removals",
+      "Remove PvP per-second passive energy regeneration block in playerBase.js",
+      "Remove free nextHitCrit on dodge in vananh.js and tune stat numbers downward"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_combat.js",
+    "tests/test_online_multiplayer.js"
+  ],
+  "acceptanceCriteria": [
+    "PvP no longer regenerates energy per second passively in PlayerBase.update",
+    "Pho Van Anh stats, passives, dodge [L], counters, W+U, and Ultimate are nerfed uniformly across all skins with hp remaining 1080",
+    "All 37 regression suites and 5/5 harness gates pass with 0 browser console errors",
+    "Production build deployed to Vercel and verified HTTP 200"
+  ]
+}

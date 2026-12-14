@@ -1,0 +1,78 @@
+{
+  "taskId": "TASK-074",
+  "title": "Ultimate Character Skin Overhaul — Quy Da Xoa (Chau Ngoc Thien Khanh) + Vercel Deploy",
+  "objective": "1) Overhaul all permitted animations, VFX, camera/lighting, audio, Ultimate Infernal Domain, and Lord of the Underworld Victory Emote for Chau Ngoc Thien Khanh's Quy Da Xoa skin; 2) Keep S+K (kick_sweep) and W+J (uppercut) 100% locked and unmodified; 3) Preserve all prior TASK-073 fixes in working tree; 4) Deploy production build to Vercel.",
+  "requestedBehavior": "Quy Da Xoa presents as an aggressive Dark Fantasy Infernal Demon boss with multi-stage animations, distinct skill identities, 3-layer parallax Infernal Domain backdrop during Ultimate and Victory Emote with full lifecycle cleanup, procedural infernal audio, zero impact on S+K and W+J or other characters, and passes all harness checks before deploying to Vercel.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/worldBoss.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-PVP-001",
+    "FEAT-RAID-001",
+    "FEAT-WB-001",
+    "FEAT-CHR-001",
+    "FEAT-ROSTER-001",
+    "FEAT-VFX-001"
+  ],
+  "dependencies": [
+    "CharacterRegistry",
+    "SkinRegistry",
+    "EffectManager",
+    "SkeletalRendererBase",
+    "SoundEngine",
+    "GameRender",
+    "GameFlow",
+    "OnlineManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 560,
+    "authorizedRemovals": [
+      "Existing TASK-073 authorized removals (~262 lines) in daotu.js, server.js, server-pvp.js, game.js, bichlam.js, animationRenderBase.js",
+      "Replace old placeholder Quy Da Xoa VFX renderers (~162 lines, excluding locked oni_uppercut_hand/oni_push_hand/oni_katana_smear) inside effects.js",
+      "Replace old placeholder Quy Da Xoa pose/VFX branches (~128 lines, excluding locked W+J uppercut and S+K kick_sweep) inside thienkhanh.js",
+      "Update Quy Da Xoa trailProfile color tokens in skins.js"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "acceptanceCriteria": [
+    "S+K (kick_sweep) and W+J (uppercut) animations, VFX, timing, hitboxes, damage, and audio remain 100% untouched",
+    "Every permitted Quy Da Xoa skill has distinct multi-stage animation and infernal VFX",
+    "Ultimate triggers 3-layer parallax Infernal Domain and cleans up cleanly on completion",
+    "Victory Emote renders Hell Gate Infernal Domain in both PvE and PvP and restores arena background on exit",
+    "All regression test suites and 5/5 harness gates pass with 0 browser console errors",
+    "Production build deployed cleanly to Vercel"
+  ]
+}

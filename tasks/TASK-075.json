@@ -1,0 +1,81 @@
+{
+  "taskId": "TASK-075",
+  "title": "Gold-Tier (Thần Phẩm) Cyberpunk Skin for Ngo Dao Tu — Thien Vong 2099 Cyber Ngu De",
+  "objective": "Create a full-effect Gold-tier (SKIN_TIERS.thien) Cyberpunk skin for Ngo Dao Tu with custom portrait artwork, cyber conical hat & plasma fishing rod visuals, procedural Cyberpunk audio, full punch/kick/whip/dodge/counter/passive Cyberpunk VFX & animations, 3-layer parallax Cyberpunk Metropolis Ultimate Domain & Mecha Leviathan finisher, and a dedicated Cyberpunk Victory Emote in both PvE and PvP.",
+  "requestedBehavior": "Ngo Dao Tu's Gold-tier Cyberpunk skin displays in Shop/Inventory/Character Select, renders with custom cyber techwear/hat/plasma rod, plays distinct Cyberpunk VFX and SFX across all melee/kick/special/aerial/dodge/counter/passive skills, opens a 3-layer Cyberpunk Metropolis Domain during Ultimate and Victory Emote with full lifecycle cleanup, and keeps default Ngo Dao Tu and all other characters unaffected.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "tasks/TASK-075.json",
+    "assets/images/characters/char_daotu_cyberpunk.jpg",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/bounties.js",
+    "js/features/worldBoss.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/animation/animationWeapon.js",
+    "js/entities/animation/animationArchetypes.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_daotu_cyberpunk_skin.js",
+    "harness/visual-baselines/baseline_title_screen.png",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-CHR-001",
+    "FEAT-ROSTER-001",
+    "FEAT-VFX-001",
+    "FEAT-RAID-001",
+    "FEAT-PVP-001"
+  ],
+  "dependencies": [
+    "SkinRegistry",
+    "CharacterRegistry",
+    "EffectManager",
+    "SoundEngine",
+    "SkeletalRendererBase",
+    "GameRender",
+    "GameFlow",
+    "OnlineManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 680,
+    "authorizedRemovals": [
+      "Existing uncommitted TASK-073 and TASK-074 authorized removals (~550 lines)",
+      "Replace/wrap default VFX branches in daotu.js with Cyberpunk skin dispatch while preserving default behavior"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_daotu_cyberpunk_skin.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_online_multiplayer.js"
+  ],
+  "acceptanceCriteria": [
+    "Gold-tier (thien) Cyberpunk skin registered for daotu with portrait asset on disk",
+    "In-game cyber conical hat and cyber plasma fishing rod render cleanly",
+    "All punch, kick, special, aerial, dodge, counter, passive, ultimate, and victory emote states have distinct Cyberpunk VFX and SFX",
+    "Cyberpunk Metropolis 3-layer Domain opens on Ultimate and Victory Emote and cleans up completely",
+    "All 36 regression test suites and 5/5 harness gates pass with 0 console errors"
+  ]
+}

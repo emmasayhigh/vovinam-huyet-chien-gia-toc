@@ -1,0 +1,91 @@
+{
+  "taskId": "TASK-082",
+  "title": "Fix Cloud Save Skin Whitelist, Lobby Skin Guard, & Online Player Name Persistence",
+  "objective": "Whitelist skin_daotu_cyberpunk and skin_dinhan_loigiap in server.js and server-gifts.js, enforce full skin ownership in OnlineManager.readProfileInputs, and persist Online playerName across page reloads with account displayName fallback.",
+  "requestedBehavior": "Cloud Save accepts both new skins; unowned shopSkin/raidSkin cannot be equipped via lobby dropdown; editing player name in the Online lobby persists across reloads and respects logged-in account displayName instead of resetting to 'Võ Sĩ Họ Phó'.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "tasks/TASK-075.json",
+    "tasks/TASK-076.json",
+    "tasks/TASK-077.json",
+    "tasks/TASK-078.json",
+    "tasks/TASK-079.json",
+    "tasks/TASK-080.json",
+    "tasks/TASK-081.json",
+    "tasks/TASK-082.json",
+    "assets/images/characters/char_daotu_cyberpunk.jpg",
+    "assets/images/characters/char_dinhan_loigiap.jpg",
+    "server-pvp.js",
+    "server-gifts.js",
+    "server.js",
+    "js/core/account.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/bounties.js",
+    "js/features/worldBoss.js",
+    "js/features/raid.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/animation/animationWeapon.js",
+    "js/entities/animation/animationArchetypes.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/player/playerInput.js",
+    "js/entities/player/playerUltimate.js",
+    "js/entities/player/playerDamage.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/dinhan.js",
+    "js/entities/characters/hoanganh.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_daotu_cyberpunk_skin.js",
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_combat.js",
+    "harness/visual-baselines/baseline_title_screen.png",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-AUTH-001",
+    "FEAT-ONL-001",
+    "FEAT-ROSTER-001"
+  ],
+  "dependencies": [
+    "OnlineManager",
+    "AccountManager",
+    "SaveManager",
+    "CloudServer"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 860,
+    "authorizedRemovals": [
+      "Existing uncommitted TASK-073 through TASK-081 authorized removals"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_online_multiplayer.js"
+  ],
+  "acceptanceCriteria": [
+    "Cloud save accepts skin_daotu_cyberpunk and skin_dinhan_loigiap cleanly",
+    "Online lobby dropdown rejects unowned banner/shop/raid skins",
+    "Online playerName persists across reloads in localStorage and respects logged-in account displayName",
+    "All 37 regression suites and 5/5 harness gates pass with 0 browser console errors, deployed to Vercel HTTP 200"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "taskId": "TASK-081",
+  "title": "Fix PvP Ulti/VFX Edge Cases, Purple-Tier Raid IV Skin for Trieu Dinh An, & Deploy to Vercel",
+  "objective": "Fix the 4 PvP Ulti/VFX edge cases (anchored/expanded _pvpUltZone for dash-through ults, Dao Tu ult PvP box check, Nghi/Vinh Tam ult routing, deduplicate basic PvP VFX packets), add Purple-tier (Dia Pham) Raid IV exclusive skin 'Tu Loi Hac Lan' (loigiap) for Trieu Dinh An, pass all 5 harness gates, and deploy to Vercel.",
+  "requestedBehavior": "All 15 characters obey the PvP square Ulti hitbox zone and guard-break rules cleanly; Trieu Dinh An gains a custom Purple-tier skin unlocked exclusively via Raid IV (10 crimson_core, not sold in Shop) with custom portrait art, obsidian-violet armor style, and violet lightning VFX; production build deploys to Vercel HTTP 200.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "tasks/TASK-075.json",
+    "tasks/TASK-076.json",
+    "tasks/TASK-077.json",
+    "tasks/TASK-078.json",
+    "tasks/TASK-079.json",
+    "tasks/TASK-080.json",
+    "tasks/TASK-081.json",
+    "assets/images/characters/char_daotu_cyberpunk.jpg",
+    "assets/images/characters/char_dinhan_loigiap.jpg",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/bounties.js",
+    "js/features/worldBoss.js",
+    "js/features/raid.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/animation/animationWeapon.js",
+    "js/entities/animation/animationArchetypes.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/player/playerInput.js",
+    "js/entities/player/playerUltimate.js",
+    "js/entities/player/playerDamage.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/dinhan.js",
+    "js/entities/characters/hoanganh.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_daotu_cyberpunk_skin.js",
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_combat.js",
+    "harness/visual-baselines/baseline_title_screen.png",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-PVP-001",
+    "FEAT-CMB-001",
+    "FEAT-VFX-001",
+    "FEAT-ROSTER-001",
+    "FEAT-RAID-001"
+  ],
+  "dependencies": [
+    "PlayerUltimate",
+    "OnlineManager",
+    "SkinRegistry",
+    "RaidManager",
+    "CharacterRegistry"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 840,
+    "authorizedRemovals": [
+      "Existing uncommitted TASK-073 through TASK-080 authorized removals"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_combat.js",
+    "tests/test_online_multiplayer.js"
+  ],
+  "acceptanceCriteria": [
+    "Dash-through PvP Ultimates keep opponents hit within the anchored+expanded _pvpUltZone",
+    "Dao Tu ultimate in PvP respects _pvpUltZone before pulling/hitting; Nghi and Vinh Tam route Ulti hits through hitEnemy/unblockable correctly",
+    "Trieu Dinh An Purple-tier skin 'loigiap' (Tu Loi Hac Lan) is registered with shopSkin=false, raidSkin=true in Raid IV (10 crimson_core), portrait asset exists, and renders violet lightning VFX cleanly",
+    "All 37 regression suites and 5/5 harness gates pass with 0 browser console errors, deployed to Vercel HTTP 200"
+  ]
+}

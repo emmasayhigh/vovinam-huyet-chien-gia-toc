@@ -1,0 +1,77 @@
+{
+  "taskId": "TASK-078",
+  "title": "Add Dedicated Cooldown to Space+K (flying_kick) to Prevent Spam",
+  "objective": "Add a dedicated 4.5s flyingKickCooldown to Space+K (flying_kick) so players cannot spam it jump after jump while preserving kickCooldown=0.6 and training noCooldown support.",
+  "requestedBehavior": "Pressing Space+K activates flying_kick and starts a 4.5s flyingKickCooldown; further Space+K inputs during the cooldown are blocked with feedback until the cooldown expires, while ground kicks and test_combat invariants remain unaffected.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "tasks/TASK-074.json",
+    "tasks/TASK-075.json",
+    "tasks/TASK-076.json",
+    "tasks/TASK-077.json",
+    "tasks/TASK-078.json",
+    "assets/images/characters/char_daotu_cyberpunk.jpg",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/gameRender.js",
+    "js/core/gameFlow.js",
+    "js/core/effects.js",
+    "js/core/audio.js",
+    "js/features/bounties.js",
+    "js/features/worldBoss.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/animation/animationWeapon.js",
+    "js/entities/animation/animationArchetypes.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/player/playerInput.js",
+    "js/entities/characters/bichlam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/dinhan.js",
+    "js/entities/characters/hoanganh.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/thienkhanh.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_quydaxoa_overhaul.js",
+    "tests/test_daotu_cyberpunk_skin.js",
+    "tests/test_vinhtam_and_pull_fix.js",
+    "tests/test_combat.js",
+    "harness/visual-baselines/baseline_title_screen.png",
+    "harness/reports/latest-test-run.json",
+    "harness/reports/verification-report.json",
+    "harness/reports/verification-report.md"
+  ],
+  "relatedFeatures": [
+    "FEAT-CMB-001",
+    "FEAT-PVP-001"
+  ],
+  "dependencies": [
+    "PlayerBase",
+    "PlayerInput",
+    "InputManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 790,
+    "authorizedRemovals": [
+      "Existing uncommitted TASK-073 through TASK-077 authorized removals"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_combat.js",
+    "tests/test_vinhtam_and_pull_fix.js"
+  ],
+  "acceptanceCriteria": [
+    "Space+K (flying_kick) starts a dedicated 4.5s flyingKickCooldown and blocks repeat Space+K attempts until expired",
+    "Training Mode noCooldown bypasses flyingKickCooldown cleanly",
+    "All 37 regression suites and 5/5 harness gates pass with 0 browser console errors"
+  ]
+}

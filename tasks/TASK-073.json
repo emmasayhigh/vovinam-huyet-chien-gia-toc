@@ -1,0 +1,62 @@
+{
+  "taskId": "TASK-073",
+  "title": "Fix Online PvP/Co-op Consistency, Vinh Tam Hit Rejection/Heal Bug, World Boss Waves Bug, Rework Dao Tu & Upgrade Nam Cheo V2",
+  "objective": "1) Fix Trieu Vinh Tam ranged/object hits getting rejected in PvP and causing opponent HP to snap back (fake heal); 2) Fix World Boss mode spawning normal campaign stage waves; 3) Harden Online PvP & Co-op authority, monotonic sequence/epoch validation, movement/range anti-spoof, reconnect grace window, forfeit/disconnect single-result resolution, and server-side char/skin ownership checks; 4) Completely rework Ngo Dao Tu moveset & passives; 5) Upgrade Ong Nam Cheo V2 in-game appearance to match splash art and enrich VFX.",
+  "requestedBehavior": "Vinh Tam hits land reliably without opponent HP snapping back; World Boss launches a pure single-boss arena with zero campaign waves; PvP & Co-op reject spoofed distant hits, stale HP rollbacks, duplicate hitSeq/epoch packets, and handle reconnect/forfeit/disconnect cleanly with one final result; Ngo Dao Tu has a complete, strong Thai Cuc Dieu Phap moveset; Ong Nam Cheo V2 matches splash art and has upgraded VFX.",
+  "allowedFiles": [
+    "tasks/TASK-073.json",
+    "server-pvp.js",
+    "server.js",
+    "js/core/game.js",
+    "js/core/gameBase.js",
+    "js/core/gameWave.js",
+    "js/core/effects.js",
+    "js/features/worldBoss.js",
+    "js/data/skins.js",
+    "js/entities/animation/animationRenderBase.js",
+    "js/entities/characters/vinhtam.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/bichlam.js",
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "relatedFeatures": [
+    "FEAT-PVP-001",
+    "FEAT-RAID-001",
+    "FEAT-WB-001",
+    "FEAT-CHR-001",
+    "FEAT-ROSTER-001"
+  ],
+  "dependencies": [
+    "OnlineManager",
+    "RemotePlayer",
+    "WorldBossManager",
+    "CharacterRegistry",
+    "SkinRegistry",
+    "EffectManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 270,
+    "authorizedRemovals": [
+      "Replace weak Ngo Dao Tu moveset & passives in daotu.js",
+      "Replace non-authoritative Online PvP/Co-op/reconnect handlers in server.js, server-pvp.js, and game.js",
+      "Replace hardcoded CHAR_PVP_MAX_HP map and legacy Co-op victory branch in server-pvp.js and server.js"
+    ]
+  },
+  "requiredTests": [
+    "tests/test_online_multiplayer.js",
+    "tests/test_raid_and_pvp_ownership.js",
+    "tests/test_world_boss_bounties_spectator.js",
+    "tests/test_daotu_raid_hero.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "acceptanceCriteria": [
+    "All regression test suites pass without error",
+    "Multi-client Online PvP/Co-op integration tests pass covering all 7 verification scenarios",
+    "Browser smoke test reports 0 console errors",
+    "No files outside allowedFiles are modified"
+  ]
+}

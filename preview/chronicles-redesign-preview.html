@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Biên niên sử Họ Phó — bản thiết kế lại</title>
+<link rel="icon" href="data:," />
+<style>
+  :root{
+    --ink:#070a11;
+    --paper:#e9e5da;
+    --paper-dim:#a8b0bf;
+    --paper-faint:#6d7688;
+    --surface:#0e131e;
+    --surface-2:#0b1019;
+    --rule:#242b39;
+    --rule-soft:#1a2030;
+    --gold:#c9a227;
+    --gold-soft:#8d7426;
+    --signal:#4a90a8;
+    --focus:#d8b955;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.5;
+    padding:32px 20px 64px;
+    background-image:radial-gradient(760px 420px at 18% -12%,rgba(201,162,39,.055),transparent 68%);
+  }
+  button{font:inherit;color:inherit}
+  ::selection{background:rgba(201,162,39,.28);color:#fff}
+
+  .preview-note{
+    max-width:1240px;margin:0 auto 14px;
+    color:var(--gold-soft);font-size:10.5px;letter-spacing:.12em;
+    display:flex;align-items:center;gap:10px;
+  }
+  .preview-note::before{content:"";width:22px;height:1px;background:var(--gold-soft)}
+
+  .archive{
+    max-width:1240px;margin:0 auto;
+    background:var(--surface);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    box-shadow:0 26px 70px rgba(0,0,0,.55);
+    overflow:hidden;
+  }
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead{
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;
+    padding:26px 34px 20px;border-bottom:1px solid var(--rule);
+  }
+  .sigil{
+    width:46px;height:46px;display:grid;place-items:center;
+    border:1px solid var(--gold-soft);color:var(--gold);
+    font-family:var(--serif);font-size:17px;letter-spacing:.02em;
+  }
+  .eyebrow{font-size:9.5px;letter-spacing:.2em;color:var(--gold-soft);margin-bottom:6px}
+  .masthead h1{font-family:var(--serif);font-weight:500;font-size:27px;line-height:1.1;margin:0;letter-spacing:.01em}
+  .masthead p{margin:7px 0 0;font-size:12.5px;color:var(--paper-faint);letter-spacing:.02em}
+  .close{
+    width:28px;height:28px;border:0;background:none;color:var(--paper-faint);
+    font-size:19px;line-height:1;cursor:pointer;transition:color .15s;
+  }
+  .close:hover{color:var(--paper)}
+
+  /* ---------- LEDGER ---------- */
+  .ledger{display:flex;border-bottom:1px solid var(--rule);padding:0 34px;overflow-x:auto}
+  .ledger-item{
+    flex:1 0 auto;min-width:130px;padding:13px 20px 13px 0;
+    border-right:1px solid var(--rule-soft);
+  }
+  .ledger-item:last-child{border-right:0}
+  .ledger-item:not(:first-child){padding-left:20px}
+  .ledger-k{display:block;font-size:9.5px;letter-spacing:.12em;color:var(--paper-faint);text-transform:uppercase}
+  .ledger-v{display:block;font-family:var(--serif);font-size:17px;color:var(--paper);margin-top:3px;font-variant-numeric:tabular-nums}
+  .ledger-v em{font-style:normal;font-family:var(--sans);font-size:10.5px;color:var(--gold);letter-spacing:.08em;margin-left:6px}
+
+  /* ---------- TABS ---------- */
+  .tabs{display:flex;gap:0;padding:0 34px;border-bottom:1px solid var(--rule);overflow-x:auto}
+  .tab{
+    position:relative;flex:none;border:0;background:none;cursor:pointer;
+    padding:13px 18px 14px;font-size:12px;color:var(--paper-faint);
+    letter-spacing:.02em;transition:color .16s;
+  }
+  .tab .n{font-size:9.5px;color:var(--gold-soft);margin-right:8px;font-variant-numeric:tabular-nums}
+  .tab:hover{color:var(--paper-dim)}
+  .tab[aria-selected="true"]{color:var(--paper)}
+  .tab[aria-selected="true"] .n{color:var(--gold)}
+  .tab[aria-selected="true"]::after{
+    content:"";position:absolute;left:18px;right:18px;bottom:-1px;height:2px;background:var(--gold);
+  }
+
+  /* ---------- STAGE / PANELS ---------- */
+  .stage{padding:28px 34px 34px;min-height:484px}
+  .panel{display:none}
+  .panel.is-active{display:block;animation:enter .18s ease-out}
+  @keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .section-head{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+    padding-bottom:14px;margin-bottom:22px;border-bottom:1px solid var(--rule);
+  }
+  .section-no{font-size:9.5px;letter-spacing:.18em;color:var(--gold-soft)}
+  .section-head h2{font-family:var(--serif);font-size:21px;font-weight:500;margin:5px 0 0}
+  .section-head p{margin:0;font-size:12px;color:var(--paper-faint);max-width:390px;text-align:right;line-height:1.6}
+
+  /* ---------- D: DOCUMENTS ---------- */
+  .docs-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:30px}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .filter{
+    border:1px solid var(--rule);background:none;color:var(--paper-faint);
+    padding:5px 9px;font-size:10.5px;cursor:pointer;transition:.15s;
+  }
+  .filter:hover{color:var(--paper-dim);border-color:#394254}
+  .filter.is-active{color:var(--gold);border-color:var(--gold-soft)}
+
+  .doc-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+  .doc-row{
+    width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 8px;gap:10px;
+    align-items:center;text-align:left;cursor:pointer;
+    padding:11px 10px;border:0;border-bottom:1px solid var(--rule-soft);
+    border-left:2px solid transparent;background:none;transition:background .15s,border-color .15s;
+  }
+  .doc-row:hover{background:rgba(255,255,255,.022)}
+  .doc-row.is-selected{background:rgba(201,162,39,.055);border-left-color:var(--gold)}
+  .doc-row[hidden]{display:none}
+  .doc-row .dn{font-size:10px;color:var(--paper-faint);font-variant-numeric:tabular-nums}
+  .doc-row b{display:block;font-size:13px;font-weight:600;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-row small{display:block;font-size:9.5px;letter-spacing:.1em;color:var(--paper-faint);margin-top:3px;text-transform:uppercase}
+  .doc-row .dot{width:6px;height:6px;border-radius:50%;border:1px solid var(--paper-faint)}
+  .doc-row .dot.done{background:var(--gold);border-color:var(--gold)}
+
+  .doc-detail{min-width:0;border-left:1px solid var(--rule);padding-left:30px}
+  .doc-no{font-size:9.5px;letter-spacing:.16em;color:var(--gold-soft)}
+  .doc-detail h3{font-family:var(--serif);font-size:28px;font-weight:500;margin:10px 0 18px;line-height:1.2}
+  .doc-meta{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+    padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  }
+  .doc-meta span{display:block;font-size:9px;letter-spacing:.12em;color:var(--paper-faint);text-transform:uppercase}
+  .doc-meta b{display:block;font-size:12px;font-weight:500;margin-top:5px;color:var(--paper-dim)}
+  .doc-lead{font-size:13.5px;line-height:1.75;color:#c3cad6;margin:18px 0 0}
+  .doc-quote{
+    margin:18px 0;padding-left:16px;border-left:2px solid var(--gold-soft);
+    font-family:var(--serif);font-style:italic;font-size:15px;color:#dcd5c2;
+  }
+  .doc-links{border-top:1px solid var(--rule);padding-top:14px;margin-top:18px}
+  .doc-links span{font-size:9.5px;letter-spacing:.14em;color:var(--paper-faint);display:block;margin-bottom:8px}
+  .doc-links ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px}
+  .doc-links li{font-size:12px;color:var(--paper-dim)}
+  .doc-links li::before{content:"↗";color:var(--gold-soft);margin-right:6px}
+
+  /* ---------- E: EVIDENCE GRAPH ---------- */
+  .graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:26px}
+  .graph-canvas{
+    width:100%;height:auto;display:block;background:var(--surface-2);
+    border:1px solid var(--rule);
+  }
+  .graph-canvas .edge{stroke:#394457;stroke-width:1.4}
+  .graph-canvas .edge.disputed{stroke:#6d5a3a;stroke-dasharray:5 4}
+  .graph-canvas .node{cursor:pointer}
+  .graph-canvas .node circle{fill:var(--surface-2);stroke:#59657a;stroke-width:1.5;transition:stroke .15s,fill .15s}
+  .graph-canvas .node.key circle{stroke:var(--gold)}
+  .graph-canvas .node.evidence circle{stroke:var(--signal)}
+  .graph-canvas .node:hover circle,.graph-canvas .node.is-selected circle{fill:#1b2333;stroke:var(--focus)}
+  .graph-canvas text{fill:#aab3c2;font-family:var(--sans);font-size:11px}
+  .graph-canvas .node:hover text,.graph-canvas .node.is-selected text{fill:var(--paper)}
+  .graph-info{border-left:1px solid var(--rule);padding-left:24px;min-width:0}
+  .graph-info .gi-kicker{font-size:9.5px;letter-spacing:.16em;color:var(--gold-soft)}
+  .graph-info h3{font-family:var(--serif);font-size:19px;font-weight:500;margin:9px 0 10px}
+  .graph-info p{font-size:12.5px;line-height:1.7;color:var(--paper-dim);margin:0}
+  .graph-info dl{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
+  .graph-info dt{font-size:9px;letter-spacing:.12em;color:var(--paper-faint);text-transform:uppercase}
+  .graph-info dd{margin:4px 0 12px;font-size:12.5px;color:var(--paper-dim)}
+  .graph-note{margin:16px 0 0;font-size:10.5px;color:var(--paper-faint);line-height:1.6}
+
+  /* ---------- F: CONFRONTATION ---------- */
+  .questions{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+  .questions li{border-bottom:1px solid var(--rule-soft)}
+  .q-row{
+    width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 22px;gap:12px;align-items:center;
+    border:0;background:none;text-align:left;cursor:pointer;padding:17px 4px;
+  }
+  .q-code{font-family:var(--serif);font-size:14px;color:var(--gold-soft)}
+  .q-title{font-size:15px;color:var(--paper)}
+  .q-row:hover .q-title{color:#fff}
+  .q-toggle{font-size:16px;color:var(--paper-faint);text-align:center;transition:transform .18s}
+  .q-row[aria-expanded="true"] .q-toggle{transform:rotate(45deg);color:var(--gold)}
+  .q-answer{max-height:0;overflow:hidden;transition:max-height .22s ease,padding .22s ease;padding:0 4px 0 60px}
+  .q-row[aria-expanded="true"]+.q-answer{max-height:160px;padding-bottom:18px}
+  .q-answer p{margin:0;font-size:12.5px;color:var(--paper-dim);line-height:1.7}
+  .q-answer b{color:var(--gold);font-weight:600}
+
+  /* ---------- G: FLASHBACK ---------- */
+  .mission{display:grid;grid-template-columns:330px minmax(0,1fr);gap:30px}
+  .mission-art{position:relative;height:386px;overflow:hidden;border:1px solid var(--rule);background:#0a0f19}
+  .mission-art img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;filter:saturate(.82) contrast(1.05)}
+  .mission-art::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(7,10,17,.96) 4%,rgba(7,10,17,.18) 58%,transparent 100%)}
+  .art-caption{position:absolute;left:20px;right:18px;bottom:20px;z-index:1}
+  .art-caption span{font-size:9px;letter-spacing:.18em;color:var(--gold)}
+  .art-caption strong{display:block;font-family:var(--serif);font-size:24px;font-weight:500;margin-top:7px}
+  .art-caption small{display:block;font-size:10.5px;color:var(--paper-dim);margin-top:5px}
+  .mission-kicker{font-size:9.5px;letter-spacing:.18em;color:var(--gold-soft)}
+  .mission-body h2{font-family:var(--serif);font-size:31px;font-weight:500;margin:8px 0 12px}
+  .mission-desc{font-size:13.5px;line-height:1.75;color:#c3cad6;margin:0 0 18px;max-width:620px}
+  .mission-control{border-left:2px solid var(--gold);padding-left:14px;font-size:12.5px;color:var(--paper)}
+  .mission-control span{display:block;font-size:9px;letter-spacing:.14em;color:var(--paper-faint);margin-bottom:4px;text-transform:uppercase}
+  .objectives{list-style:none;margin:18px 0;padding:0;border-top:1px solid var(--rule)}
+  .objectives li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--rule-soft);font-size:12.5px;color:var(--paper-dim)}
+  .objectives li b{font-family:var(--serif);color:var(--gold-soft);font-weight:500}
+  .start-btn{
+    border:1px solid var(--gold-soft);background:none;color:#ead8a8;cursor:pointer;
+    padding:11px 20px;font-size:11.5px;font-weight:600;letter-spacing:.06em;transition:background .15s,border-color .15s;
+  }
+  .start-btn:hover{background:rgba(201,162,39,.1);border-color:var(--gold)}
+  .start-btn span{margin-left:12px;color:var(--gold)}
+  .mission-hint{font-size:10.5px;color:var(--paper-faint);margin:11px 0 0}
+
+  /* ---------- H: EPILOGUES ---------- */
+  .endings{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+  .endings li{
+    display:grid;grid-template-columns:46px minmax(0,1fr) 78px;gap:12px;align-items:start;
+    padding:16px 6px;border-bottom:1px solid var(--rule-soft);
+    border-left:2px solid transparent;
+  }
+  .endings li.unlocked{border-left-color:var(--gold);padding-left:14px}
+  .endings li.locked h3,.endings li.locked p{opacity:.55}
+  .end-no{font-family:var(--serif);font-size:14px;color:var(--paper-faint)}
+  .endings h3{font-family:var(--serif);font-size:16px;font-weight:500;margin:0}
+  .endings p{margin:5px 0 0;font-size:12.5px;color:var(--paper-dim);line-height:1.6}
+  .end-state{font-size:9px;letter-spacing:.12em;text-align:right;color:var(--gold-soft);padding-top:3px}
+  .endings li.locked .end-state{color:var(--paper-faint)}
+
+  /* ---------- FOOTER ---------- */
+  .archive-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    padding:14px 34px;border-top:1px solid var(--rule);background:rgba(0,0,0,.16);
+  }
+  .foot-actions{display:flex;align-items:center;gap:12px}
+  .quiet-btn{border:0;background:none;color:var(--paper-faint);font-size:11px;cursor:pointer;padding:4px 0;transition:color .15s}
+  .quiet-btn:hover{color:var(--paper)}
+  .foot-sep{color:var(--rule)}
+  .foot-progress{font-size:10.5px;color:var(--paper-faint);display:flex;align-items:center;gap:10px}
+  .foot-line{width:110px;height:1px;background:var(--rule);position:relative}
+  .foot-line::after{content:"";position:absolute;left:0;top:0;height:1px;width:62%;background:var(--gold)}
+
+  /* ---------- NOTES ---------- */
+  .notes{max-width:1240px;margin:18px auto 0;color:var(--paper-faint);font-size:11px}
+  .notes summary{cursor:pointer;letter-spacing:.08em;color:var(--gold-soft);padding:8px 0}
+  .notes ol{margin:8px 0 0;padding-left:20px;line-height:1.75}
+  .notes code{color:var(--signal);font-size:10.5px}
+
+  /* ---------- FOCUS / TOAST ---------- */
+  :focus-visible{outline:1px solid var(--focus);outline-offset:3px}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);
+    background:#131a27;border:1px solid var(--gold-soft);color:var(--paper);
+    padding:10px 16px;font-size:11.5px;opacity:0;pointer-events:none;transition:.18s;z-index:20;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media(max-width:1080px){
+    .docs-layout{grid-template-columns:290px minmax(0,1fr);gap:24px}
+    .graph-layout{grid-template-columns:minmax(0,1fr) 220px;gap:20px}
+    .mission{grid-template-columns:280px minmax(0,1fr);gap:24px}
+    .mission-art{height:330px}
+  }
+  @media(max-width:860px){
+    body{padding:18px 12px 48px}
+    .masthead{padding:20px 22px 16px;gap:14px}
+    .masthead h1{font-size:23px}
+    .ledger{padding:0 22px}
+    .tabs{padding:0 22px}
+    .stage{padding:22px;min-height:0}
+    .section-head{align-items:flex-start;flex-direction:column;gap:8px}
+    .section-head p{text-align:left;max-width:none}
+    .docs-layout,.graph-layout,.mission{grid-template-columns:1fr;gap:22px}
+    .doc-detail{border-left:0;border-top:1px solid var(--rule);padding-left:0;padding-top:20px}
+    .graph-info{border-left:0;border-top:1px solid var(--rule);padding-left:0;padding-top:18px}
+    .mission-art{height:250px}
+    .archive-foot{padding:14px 22px}
+  }
+  @media(max-width:560px){
+    body{padding:10px 6px 36px}
+    .masthead{grid-template-columns:auto 1fr auto;padding:16px 16px 14px}
+    .sigil{width:38px;height:38px;font-size:14px}
+    .masthead h1{font-size:19px}
+    .masthead p{font-size:10px}
+    .ledger{padding:0 16px;flex-wrap:wrap;overflow:visible}
+    .ledger-item{flex:1 1 45%;min-width:0;padding:10px 14px 10px 0}
+    .ledger-item:nth-child(2n){padding-left:14px;border-right:0}
+    .ledger-item:nth-child(-n+2){border-bottom:1px solid var(--rule-soft)}
+    .tabs{padding:0 16px}
+    .tab{padding:11px 13px;font-size:11px}
+    .stage{padding:18px 16px 24px}
+    .doc-meta{grid-template-columns:1fr 1fr}
+    .q-row{grid-template-columns:32px minmax(0,1fr) 18px;gap:8px}
+    .q-answer{padding-left:40px}
+    .objectives li{grid-template-columns:20px 1fr}
+    .endings li{grid-template-columns:32px minmax(0,1fr);gap:8px}
+    .end-state{grid-column:2;text-align:left;padding-top:0}
+    .archive-foot{padding:12px 16px}
+    .foot-line{width:70px}
+  }
+</style>
+</head>
+<body>
+
+<div class="preview-note">PREVIEW ONLY — file độc lập, chưa nhúng vào game</div>
+
+<main class="archive" role="dialog" aria-label="Biên niên sử Họ Phó">
+  <header class="masthead">
+    <div class="sigil" aria-hidden="true">PHÓ</div>
+    <div>
+      <div class="eyebrow">HỒ SƠ GIA TỘC · CẤP ĐỘ I</div>
+      <h1>Biên niên sử Họ Phó</h1>
+      <p>Huyết Chiến Đại Lục — lưu trữ vật chứng, đối chất và hậu truyện</p>
+    </div>
+    <button class="close" aria-label="Đóng hồ sơ">×</button>
+  </header>
+
+  <div class="ledger" aria-label="Tổng quan hồ sơ">
+    <div class="ledger-item"><span class="ledger-k">Vật chứng</span><span class="ledger-v">08</span></div>
+    <div class="ledger-item"><span class="ledger-k">Đã giải mã</span><span class="ledger-v">05 / 05</span></div>
+    <div class="ledger-item"><span class="ledger-k">Kết thúc</span><span class="ledger-v">02 / 05</span></div>
+    <div class="ledger-item"><span class="ledger-k">Hồi ức Dung Hải</span><span class="ledger-v">XONG <em>CHƠI LẠI</em></span></div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Mục biên niên sử">
+    <button class="tab" role="tab" aria-selected="true" data-panel="docs"><span class="n">01</span>Tài liệu</button>
+    <button class="tab" role="tab" aria-selected="false" data-panel="graph"><span class="n">02</span>Sơ đồ</button>
+    <button class="tab" role="tab" aria-selected="false" data-panel="questions"><span class="n">03</span>Đối chất</button>
+    <button class="tab" role="tab" aria-selected="false" data-panel="flashback"><span class="n">04</span>Hồi ức Dung Hải</button>
+    <button class="tab" role="tab" aria-selected="false" data-panel="epilogues"><span class="n">05</span>Hậu truyện</button>
+  </nav>
+
+  <div class="stage">
+    <!-- 01 — DOCUMENTS -->
+    <section class="panel is-active" id="panel-docs" role="tabpanel">
+      <div class="section-head">
+        <div><span class="section-no">I / KHO LƯU TRỮ</span><h2>Tài liệu vật chứng</h2></div>
+        <p>Chọn một hồ sơ ở bên trái để xem chi tiết, nguồn trích và các liên kết đã xác nhận.</p>
+      </div>
+      <div class="docs-layout">
+        <div>
+          <div class="filters" role="group" aria-label="Lọc tài liệu">
+            <button class="filter is-active" data-filter="all">Tất cả</button>
+            <button class="filter" data-filter="image">Ảnh cũ</button>
+            <button class="filter" data-filter="order">Lệnh</button>
+            <button class="filter" data-filter="audio">Ghi âm</button>
+            <button class="filter" data-filter="map">Bản đồ</button>
+            <button class="filter" data-filter="letter">Huyết thư</button>
+          </div>
+          <ul class="doc-list" id="doc-list">
+            <li><button class="doc-row is-selected" data-doc="photo" data-type="image" aria-pressed="true"><span class="dn">01</span><span><b>Ảnh chụp Lục Gia Chủy</b><small>Ảnh cũ · Màn 1</small></span><span class="dot done"></span></button></li>
+            <li><button class="doc-row" data-doc="order" data-type="order" aria-pressed="false"><span class="dn">02</span><span><b>Lệnh khai trừ Dung Hải</b><small>Lệnh · Màn 3</small></span><span class="dot done"></span></button></li>
+            <li><button class="doc-row" data-doc="audio" data-type="audio" aria-pressed="false"><span class="dn">03</span><span><b>Đoạn ghi âm tần số riêng</b><small>Ghi âm · Màn 11</small></span><span class="dot done"></span></button></li>
+            <li><button class="doc-row" data-doc="map" data-type="map" aria-pressed="false"><span class="dn">04</span><span><b>Mạch đất hiếm Đại Sơn</b><small>Bản đồ · Màn 14</small></span><span class="dot done"></span></button></li>
+            <li><button class="doc-row" data-doc="letter" data-type="letter" aria-pressed="false"><span class="dn">05</span><span><b>Huyết thư Mẫu Hậu</b><small>Huyết thư · Màn 21</small></span><span class="dot done"></span></button></li>
+            <li><button class="doc-row" data-doc="core" data-type="map" aria-pressed="false"><span class="dn">06</span><span><b>Hạch Tâm Mật Mã</b><small>Hồ sơ · Màn 17</small></span><span class="dot"></span></button></li>
+          </ul>
+        </div>
+        <article class="doc-detail" id="doc-detail" aria-live="polite">
+          <div class="doc-no">HỒ SƠ 01 / 08</div>
+          <h3>Ảnh chụp Lục Gia Chủy</h3>
+          <div class="doc-meta">
+            <div><span>Phân loại</span><b>Ảnh cũ</b></div>
+            <div><span>Nguồn</span><b>Phòng mật cửa ngõ</b></div>
+            <div><span>Trạng thái</span><b>Đã giải mã</b></div>
+          </div>
+          <p class="doc-lead">Nhân vật ngồi cạnh Đàn Em Họ Phó trong ảnh bị cào rách mặt có chủ đích, không phải do vật dụng sắc cạnh thông thường.</p>
+          <blockquote class="doc-quote">Vết rạch có cùng hướng với lưỡi dao trong phòng thí nghiệm của Đàn Em Họ Phó.</blockquote>
+          <div class="doc-links"><span>LIÊN KẾT</span><ul><li>Đàn Em Họ Phó</li><li>Lệnh khai trừ Dung Hải</li></ul></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02 — GRAPH -->
+    <section class="panel" id="panel-graph" role="tabpanel">
+      <div class="section-head">
+        <div><span class="section-no">II / ĐIỀU TRA</span><h2>Sơ đồ liên kết bằng chứng</h2></div>
+        <p>Các nút và liên kết dưới đây lấy từ thông tin đã có trong kịch bản. Chọn một nút để xem mô tả.</p>
+      </div>
+      <div class="graph-layout">
+        <svg class="graph-canvas" viewBox="0 0 760 420" role="img" aria-label="Sơ đồ liên kết bằng chứng">
+          <line class="edge" x1="180" y1="150" x2="380" y2="120"/>
+          <line class="edge disputed" x1="380" y1="120" x2="580" y2="160"/>
+          <line class="edge" x1="380" y1="120" x2="400" y2="285"/>
+          <line class="edge" x1="180" y1="150" x2="150" y2="300"/>
+          <line class="edge" x1="580" y1="160" x2="620" y2="300"/>
+          <line class="edge disputed" x1="150" y1="300" x2="400" y2="285"/>
+
+          <g class="node key is-selected" data-label="Phó Dung Hải" data-kind="Nhân vật" data-detail="Bị khai trừ khỏi họ Phó sau bảy năm lưu đày ở Hắc Long Giang; là đầu mối của lệnh khai trừ bị sửa ngày." data-links="Lệnh khai trừ · Đàn Em Họ Phó" tabindex="0" role="button" aria-label="Phó Dung Hải">
+            <circle cx="180" cy="150" r="7"/><text x="180" y="132" text-anchor="middle">Phó Dung Hải</text>
+          </g>
+          <g class="node evidence" data-label="Lệnh khai trừ" data-kind="Tài liệu" data-detail="Ghi ngày ký 14, nhưng kho dữ liệu bị tấn công ngày 19 — bản án được chuẩn bị trước năm ngày." data-links="Phó Dung Hải · Hứa Vũ Đại" tabindex="0" role="button" aria-label="Lệnh khai trừ">
+            <circle cx="380" cy="120" r="7"/><text x="380" y="102" text-anchor="middle">Lệnh khai trừ</text>
+          </g>
+          <g class="node key" data-label="Hứa Vũ Đại" data-kind="Nhân vật" data-detail="Trùm mạng lưới ngầm; bị Nghị giải cứu ở Màn 4, sau đó sa lưới vì bảng kê công quỹ bị Thiên Khánh ăn chặn." data-links="Lệnh khai trừ · Thiên Khánh" tabindex="0" role="button" aria-label="Hứa Vũ Đại">
+            <circle cx="580" cy="160" r="7"/><text x="580" y="142" text-anchor="middle">Hứa Vũ Đại</text>
+          </g>
+          <g class="node evidence" data-label="Cao Thúy Chi" data-kind="Nhân vật" data-detail="Mẫu hậu Triệu gia, trốn lên Thập Vạn Đại Sơn ba mươi năm trước và trao Huyết Thư cho Hoàng Anh." data-links="Huyết Thư · Hoàng Anh" tabindex="0" role="button" aria-label="Cao Thúy Chi">
+            <circle cx="150" cy="300" r="7"/><text x="150" y="282" text-anchor="middle">Cao Thúy Chi</text>
+          </g>
+          <g class="node evidence" data-label="Huyết Thư" data-kind="Tài liệu" data-detail="Di nguyện của bà Cao Thúy Chi; khiến Triệu Vinh Tâm sụp đổ và Triệu Đình An hạ vũ khí." data-links="Cao Thúy Chi · Triệu Vinh Tâm" tabindex="0" role="button" aria-label="Huyết Thư">
+            <circle cx="400" cy="285" r="7"/><text x="400" y="267" text-anchor="middle">Huyết Thư</text>
+          </g>
+          <g class="node key" data-label="Triệu Vinh Tâm" data-kind="Nhân vật" data-detail="Chủ gia tộc Triệu gia, thủ lĩnh cựu hoàng tộc Bắc Kinh, bị đánh bại tại Đại Điện ở Màn 17." data-links="Huyết Thư · Hoàng Anh" tabindex="0" role="button" aria-label="Triệu Vinh Tâm">
+            <circle cx="620" cy="300" r="7"/><text x="620" y="282" text-anchor="middle">Triệu Vinh Tâm</text>
+          </g>
+        </svg>
+        <aside class="graph-info" id="graph-info" aria-live="polite">
+          <div class="gi-kicker">NÚT ĐANG CHỌN</div>
+          <h3>Phó Dung Hải</h3>
+          <p>Bị khai trừ khỏi họ Phó sau bảy năm lưu đày ở Hắc Long Giang; là đầu mối của lệnh khai trừ bị sửa ngày.</p>
+          <dl><dt>Phân loại</dt><dd>Nhân vật</dd><dt>Liên kết</dt><dd>Lệnh khai trừ · Đàn Em Họ Phó</dd></dl>
+        </aside>
+      </div>
+      <p class="graph-note">Đây là bản xem trước: sơ đồ minh họa các liên kết đã có trong nội dung, không phải dữ liệu sơ đồ đang chạy trong game.</p>
+    </section>
+
+    <!-- 03 — CONFRONTATION -->
+    <section class="panel" id="panel-questions" role="tabpanel">
+      <div class="section-head">
+        <div><span class="section-no">III / ĐỐI CHẤT</span><h2>Ba câu hỏi trung tâm</h2></div>
+        <p>Mở từng câu để xem manh mối hiện có. Đây là nội dung đã có trong kịch bản, không thêm tình tiết mới.</p>
+      </div>
+      <ol class="questions" id="questions">
+        <li>
+          <button class="q-row" aria-expanded="false"><span class="q-code">01</span><span class="q-title">Ai đã ký lệnh khai trừ?</span><span class="q-toggle">+</span></button>
+          <div class="q-answer"><p>Ngày ký ghi là 14, nhưng kho dữ liệu bị tấn công ngày 19 — <b>bản án được lập sẵn năm ngày trước</b> để biến Dung Hải thành kẻ gánh tội thay.</p></div>
+        </li>
+        <li>
+          <button class="q-row" aria-expanded="false"><span class="q-code">02</span><span class="q-title">Dòng tiền 50 triệu USD đi đâu?</span><span class="q-toggle">+</span></button>
+          <div class="q-answer"><p>Tài khoản thụ hưởng mang mật danh <b>"Kiến Trúc Sư Thần Số"</b> — mã định danh cá nhân của Đàn Em Họ Phó.</p></div>
+        </li>
+        <li>
+          <button class="q-row" aria-expanded="false"><span class="q-code">03</span><span class="q-title">Ai rút vũ khí trước đêm Đoạn Nghĩa Đài?</span><span class="q-toggle">+</span></button>
+          <div class="q-answer"><p>Ánh đèn flash của thiết bị ghi âm đến từ phía <b>Đàn Em Họ Phó</b>, không phải người họ Ngô.</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 04 — FLASHBACK -->
+    <section class="panel" id="panel-flashback" role="tabpanel">
+      <div class="section-head">
+        <div><span class="section-no">IV / NHIỆM VỤ CỐT TRUYỆN</span><h2>Hồi ức Dung Hải</h2></div>
+        <p>Chế độ chơi riêng, đã hoàn thành và có thể chơi lại để thử lựa chọn khác.</p>
+      </div>
+      <div class="mission">
+        <div class="mission-art">
+          <img src="../assets/images/characters/char_dunghai.png" alt="Phó Dung Hải" />
+          <div class="art-caption"><span>ĐÊM BỊ KHAI TRỪ · 7 NĂM TRƯỚC</span><strong>Tổ Đình Họ Phó</strong><small>Mưa · bảo an tuần tra · ba điểm vật chứng</small></div>
+        </div>
+        <div class="mission-body">
+          <div class="mission-kicker">NHIỆM VỤ ĐẶC BIỆT — CHƠI ĐƯỢC</div>
+          <h2>Đêm bị khai trừ</h2>
+          <p class="mission-desc">Điều khiển trực tiếp Phó Dung Hải trong đêm định mệnh. Thâm nhập kho lưu trữ mật, né tuần tra, rồi quyết định thứ anh mang theo lúc lưu đày. Lựa chọn đó ảnh hưởng đến bằng chứng dùng ở các màn đối chất.</p>
+          <div class="mission-control"><span>Điều khiển</span>Phó Dung Hải</div>
+          <ol class="objectives">
+            <li><b>01</b><span>Khám xét bàn tổ trưởng — tìm giấy tờ bị giấu</span></li>
+            <li><b>02</b><span>Nghe lén hội đàm kín sau bình phong gỗ mun</span></li>
+            <li><b>03</b><span>Mở két lượng tử — quyết định thứ mang theo</span></li>
+          </ol>
+          <button class="start-btn" id="start-flashback">Bắt đầu hồi ức <span>→</span></button>
+          <p class="mission-hint">Đã hoàn thành · có thể chơi lại · ước lượng 6–8 phút</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 — EPILOGUES -->
+    <section class="panel" id="panel-epilogues" role="tabpanel">
+      <div class="section-head">
+        <div><span class="section-no">V / HẬU TRUYỆN</span><h2>Kết thúc đã mở</h2></div>
+        <p>2 / 5 kết thúc đã đạt được. Các kết thúc chưa mở vẫn giữ nguyên nội dung để bạn đối chiếu.</p>
+      </div>
+      <ol class="endings">
+        <li class="unlocked"><span class="end-no">01</span><div><h3>Chân Tướng — Đình Chiến Minh Bạch</h3><p>Hoàng Anh giữ núi, Vinh Tâm mất đại điện, Giang Mạnh ngồi xuống nói chuyện lần đầu sau hai mươi năm.</p></div><span class="end-state">ĐÃ MỞ</span></li>
+        <li class="unlocked"><span class="end-no">02</span><div><h3>Huyết Chiến — Gia Tộc Tàn Lụi</h3><p>Nghị thắng mọi trận nhưng chiến tranh không dừng lại; Đoạn Nghĩa Đài vẫn chìm trong mưa xám.</p></div><span class="end-state">ĐÃ MỞ</span></li>
+        <li class="locked"><span class="end-no">03</span><div><h3>Huyết Mạch Khôi Phục</h3><p>Thu thập và giải mã đủ năm bằng chứng cốt lõi, cân bằng độ tin nhiệm.</p></div><span class="end-state">CHƯA MỞ</span></li>
+        <li class="locked"><span class="end-no">04</span><div><h3>Trung Thành — Bóng Tối Hào Môn</h3><p>Nghị tiếp tục đứng sau Hứa Vũ Đại, chấp nhận làm lưỡi đao trong bóng tối.</p></div><span class="end-state">CHƯA MỞ</span></li>
+        <li class="locked"><span class="end-no">05</span><div><h3>Phản Bội — Du Hiệp Cô Độc</h3><p>Nghị mang bản sao hồ sơ rời khỏi mạng lưới ngầm sau khi phát hiện lời dối trá có hệ thống.</p></div><span class="end-state">CHƯA MỞ</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <footer class="archive-foot">
+    <div class="foot-actions">
+      <button class="quiet-btn">Opening Hồi I</button><span class="foot-sep">/</span><button class="quiet-btn">Ending Hồi I</button>
+    </div>
+    <div class="foot-progress">Tiến trình hồ sơ <span class="foot-line"></span> 62%</div>
+  </footer>
+</main>
+
+<details class="notes">
+  <summary>Ghi chú thiết kế</summary>
+  <ol>
+    <li>Bỏ hệ thống card đồng loạt: hồ sơ là <code>danh sách + khung chi tiết</code>, kết thúc là <code>danh sách có thứ bậc</code>.</li>
+    <li>Một điểm nhấn vàng duy nhất; xanh chỉ dùng cho nút trong sơ đồ, đỏ không dùng vì không có trạng thái lỗi.</li>
+    <li>Typography: serif cho tiêu đề và số hồ sơ, sans cho dữ liệu — tạo cấp bậc mà không cần badge.</li>
+    <li>Tab bỏ emoji, dùng số thứ tự và gạch dưới mỏng; chiều cao giảm, cuộn ngang trên mobile.</li>
+    <li>Sơ đồ là SVG tĩnh có thao tác chọn nút thật trong preview; không giả lập dữ liệu game.</li>
+    <li>Ảnh Hồi Ức là asset nhân vật có sẵn <code>char_dunghai.png</code>, không tạo artwork giả.</li>
+    <li>Không đụng codebase game; mọi tương tác chỉ chạy trong file preview này.</li>
+  </ol>
+</details>
+
+<div id="toast" role="status">PREVIEW ONLY — thao tác này chỉ để xem giao diện.</div>
+
+<script>
+(function(){
+  var toast=document.getElementById('toast'), toastTimer;
+  function notify(msg){
+    toast.textContent=msg; toast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show');},2200);
+  }
+
+  /* tabs */
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var panels=[].slice.call(document.querySelectorAll('.panel'));
+  tabs.forEach(function(tab){
+    tab.addEventListener('click',function(){
+      tabs.forEach(function(t){t.setAttribute('aria-selected','false');});
+      panels.forEach(function(p){p.classList.remove('is-active');});
+      tab.setAttribute('aria-selected','true');
+      document.getElementById('panel-'+tab.dataset.panel).classList.add('is-active');
+    });
+  });
+
+  /* document index + detail */
+  var docs={
+    photo:{no:'HỒ SƠ 01 / 08',title:'Ảnh chụp Lục Gia Chủy',type:'Ảnh cũ',source:'Phòng mật cửa ngõ',status:'Đã giải mã',
+      lead:'Nhân vật ngồi cạnh Đàn Em Họ Phó trong ảnh bị cào rách mặt có chủ đích, không phải do vật dụng sắc cạnh thông thường.',
+      quote:'Vết rạch có cùng hướng với lưỡi dao trong phòng thí nghiệm của Đàn Em Họ Phó.',
+      links:['Đàn Em Họ Phó','Lệnh khai trừ Dung Hải']},
+    order:{no:'HỒ SƠ 02 / 08',title:'Lệnh khai trừ Dung Hải',type:'Lệnh',source:'Màn 3 — Hành lang tử thủ',status:'Đã giải mã',
+      lead:'Lệnh khai trừ mang ngày 14, trong khi kho dữ liệu bị tấn công ngày 19 — bản án được chuẩn bị trước năm ngày.',
+      quote:'Người ký lệnh muốn Dung Hải gánh tội thay cho một thỏa thuận ngầm.',
+      links:['Phó Dung Hải','Hứa Vũ Đại']},
+    audio:{no:'HỒ SƠ 03 / 08',title:'Đoạn ghi âm tần số riêng',type:'Ghi âm',source:'Màn 11 — Hành lang máy chủ',status:'Đã giải mã',
+      lead:'Đoạn ghi âm bị khóa tầng số, phần sau ghi lại cuộc trò chuyện giấu kín liên quan đến Nghị và Dung Hải.',
+      quote:'"Để Nghị và Dung Hải triệt hạ lẫn nhau. Dù ai sống sót, kẻ đó cũng mang vết thương nặng."',
+      links:['Đàn Em Họ Phó','Phó Dung Hải']},
+    map:{no:'HỒ SƠ 04 / 08',title:'Mạch đất hiếm Thập Vạn Đại Sơn',type:'Bản đồ',source:'Màn 14 — Chân núi sương lạnh',status:'Đã giải mã',
+      lead:'Tọa độ mạch khoáng chiến lược được giấu trong di nguyện của bà Cao Thúy Chi trên dãy Thập Vạn Đại Sơn.',
+      quote:'Ai giữ mạch đất hiếm, kẻ đó nắm yết hầu năng lượng của toàn hệ thống tài chính Á Châu.',
+      links:['Cao Thúy Chi','Phó Đặng Hoàng Anh']},
+    letter:{no:'HỒ SƠ 05 / 08',title:'Huyết thư Mẫu Hậu',type:'Huyết thư',source:'Màn 21 — Nhà kho Triệu gia',status:'Đã giải mã',
+      lead:'Bức huyết thư và chiếc khăn tay thêu hoa của bà Cao Thúy Chi đặt trước mặt Triệu Vinh Tâm trong đại điện.',
+      quote:'Mày muốn hạch tâm, muốn mỏ đất hiếm, nhưng mày đã đánh mất tình mẫu tử và đạo làm người.',
+      links:['Cao Thúy Chi','Triệu Vinh Tâm','Triệu Đình An']},
+    core:{no:'HỒ SƠ 06 / 08',title:'Hạch Tâm Mật Mã',type:'Hồ sơ',source:'Màn 17 — Đại điện Triệu gia',status:'Chưa giải mã',
+      lead:'Bản đồ phong ấn trên hạch tâm do Hoàng Anh mang về, chờ đối chiếu cùng sổ giao ước họ Ngọc.',
+      quote:'Bản đồ không thể bị một phe đơn phương chiếm làm của riêng.',
+      links:['Phó Đặng Hoàng Anh','Minh Tùng']}
+  };
+  var detail=document.getElementById('doc-detail');
+  function renderDoc(id){
+    var d=docs[id]; if(!d) return;
+    detail.innerHTML='<div class="doc-no">'+d.no+'</div><h3>'+d.title+'</h3>'+
+      '<div class="doc-meta"><div><span>Phân loại</span><b>'+d.type+'</b></div>'+
+      '<div><span>Nguồn</span><b>'+d.source+'</b></div><div><span>Trạng thái</span><b>'+d.status+'</b></div></div>'+
+      '<p class="doc-lead">'+d.lead+'</p><blockquote class="doc-quote">'+d.quote+'</blockquote>'+
+      '<div class="doc-links"><span>LIÊN KẾT</span><ul>'+d.links.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>';
+  }
+  var rows=[].slice.call(document.querySelectorAll('.doc-row'));
+  rows.forEach(function(row){
+    row.setAttribute('aria-pressed',row.classList.contains('is-selected')?'true':'false');
+    row.addEventListener('click',function(){
+      rows.forEach(function(r){r.classList.remove('is-selected');r.setAttribute('aria-pressed','false');});
+      row.classList.add('is-selected');row.setAttribute('aria-pressed','true');
+      renderDoc(row.dataset.doc);
+    });
+  });
+  var filters=[].slice.call(document.querySelectorAll('.filter'));
+  filters.forEach(function(f){
+    f.addEventListener('click',function(){
+      filters.forEach(function(x){x.classList.remove('is-active');}); f.classList.add('is-active');
+      var key=f.dataset.filter;
+      rows.forEach(function(r){r.hidden=(key!=='all'&&r.dataset.type!==key);});
+    });
+  });
+
+  /* evidence graph */
+  var nodes=[].slice.call(document.querySelectorAll('.graph-canvas .node'));
+  var gi=document.getElementById('graph-info');
+  function selectNode(node){
+    nodes.forEach(function(n){n.classList.remove('is-selected');}); node.classList.add('is-selected');
+    gi.innerHTML='<div class="gi-kicker">NÚT ĐANG CHỌN</div><h3>'+node.dataset.label+'</h3>'+
+      '<p>'+node.dataset.detail+'</p><dl><dt>Phân loại</dt><dd>'+node.dataset.kind+'</dd>'+
+      '<dt>Liên kết</dt><dd>'+node.dataset.links+'</dd></dl>';
+  }
+  nodes.forEach(function(n){
+    n.addEventListener('click',function(){selectNode(n);});
+    n.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(n);}});
+  });
+
+  /* confrontation accordion */
+  [].slice.call(document.querySelectorAll('.q-row')).forEach(function(q){
+    q.addEventListener('click',function(){
+      var open=q.getAttribute('aria-expanded')==='true';
+      [].slice.call(document.querySelectorAll('.q-row')).forEach(function(x){x.setAttribute('aria-expanded','false');});
+      if(!open) q.setAttribute('aria-expanded','true');
+    });
+  });
+
+  /* demo-only buttons */
+  var demo=document.getElementById('start-flashback');
+  if(demo) demo.addEventListener('click',function(){notify('PREVIEW ONLY — nút này chỉ để xem giao diện, chưa gọi vào game.');});
+  [].slice.call(document.querySelectorAll('.quiet-btn,.close')).forEach(function(b){
+    b.addEventListener('click',function(){notify('PREVIEW ONLY — thao tác demo trong file xem trước.');});
+  });
+})();
+</script>
+</body>
+</html>
