@@ -304,7 +304,10 @@ function encodeMaskedClientFrame(text) {
   const { createOnlineServer, decodeWsFrames } = require('../server.js');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vovinam-raid-pvp-'));
   const accountsFile = path.join(tmpDir, 'accounts.json');
-  const { server } = createOnlineServer(path.resolve(__dirname, '..'), { accountsFile });
+  const { server } = createOnlineServer(path.resolve(__dirname, '..'), {
+    accountsFile,
+    coopLedger: { bossMinFightMs: 60, burst: 1200, maxDps: 2000 }
+  });
   await new Promise((res) => server.listen(0, '127.0.0.1', res));
   const port = server.address().port;
 
@@ -453,9 +456,23 @@ function encodeMaskedClientFrame(text) {
       check(startedHost.room.mode === 'raid' && startedGuest.room.mode === 'raid',
         'Server phát match_started chế độ Raid Online 2P cho cả Host & Đồng đội');
 
-      // Kiểm tra handleOnlineVictory trên client đồng đội nhận thưởng đúng vật phẩm Raid
+      // Kiểm tra handleOnlineVictory trên client đồng đội nhận thưởng đúng vật phẩm Raid (sau khi Host & Guest chiến đấu và hạ Boss)
       const koiBeforeOnline = sm.getRaidMaterial('koi_jade');
-      ws.send({ type: 'coop_stage_ended', result: 'victory', raidId: 'thuy_cac', diffId: 'elite', timeSec: 45, rank: 'S' });
+      const raidEpoch = startedHost.room.matchEpoch;
+      ws.send({ type: 'coop_enemies_sync', epoch: raidEpoch, syncSeq: 1, enemies: [{ netId: 'raid_boss_1', isBoss: true, x: 680, y: 580, hp: 1000, maxHp: 1000, isDead: false }] });
+      await ws2.waitFor('coop_enemies_sync');
+      ws.send({ type: 'player_state', epoch: raidEpoch, state: { seq: 1, x: 620, y: 580, hp: 1080, maxHp: 1080, state: 'ultimate_barrage' } });
+      await ws2.waitFor('player_state');
+      ws.send({ type: 'player_state', epoch: raidEpoch, state: { seq: 2, x: 630, y: 580, hp: 1080, maxHp: 1080, state: 'kick_roundhouse' } });
+      await ws2.waitFor('player_state');
+      ws2.send({ type: 'coop_hit_enemy', epoch: raidEpoch, hitSeq: 1, netId: 'raid_boss_1', damage: 240 });
+      await ws.waitFor('coop_hit_enemy');
+      ws2.send({ type: 'coop_hit_enemy', epoch: raidEpoch, hitSeq: 2, netId: 'raid_boss_1', damage: 240 });
+      await ws.waitFor('coop_hit_enemy');
+      await new Promise((r) => setTimeout(r, 80));
+      ws.send({ type: 'coop_enemies_sync', epoch: raidEpoch, syncSeq: 2, enemies: [{ netId: 'raid_boss_1', isBoss: true, x: 680, y: 580, hp: 0, maxHp: 1000, isDead: true }], cleared: true });
+      await ws2.waitFor('coop_enemies_sync');
+      ws.send({ type: 'coop_stage_ended', epoch: raidEpoch, result: 'victory', raidId: 'thuy_cac', diffId: 'elite', timeSec: 45, rank: 'S' });
       const guestEnd = await ws2.waitFor('coop_stage_ended');
       check(guestEnd && guestEnd.result === 'victory' && guestEnd.raidId === 'thuy_cac' && guestEnd.diffId === 'elite',
         'Server đồng bộ coop_stage_ended kèm raidId & diffId cho Đồng đội');
@@ -488,12 +505,12 @@ function encodeMaskedClientFrame(text) {
   window.game.enemies = [mockEnemy];
   const dCtx = { dodgeSpeed: 440, dir: 1 };
   window.CharacterRegistry.onDodge(vaPlayer, dCtx);
-  check(vaPlayer.dodgeIframeMul >= 1.25 && dCtx.dodgeSpeed === 525,
-    'Phó Văn Anh [L] tăng tốc độ né (525) & mở rộng i-frame (+25%)');
-  check(vaPlayer.nextHitCrit === true && vaPlayer.stamina === 52 && vaPlayer.auraArmor === 'gold',
-    'Phó Văn Anh [L] nạp Chí Mạng kế tiếp, hồi +12 Thể Lực & bật Giáp Kim Cang 0.85s');
-  check(mockEnemy.blindTimer >= 1.4 && mockEnemy.slowTimer >= 1.5 && mockEnemy.poise === 92 && mockEnemy.hp === 290,
-    'Phó Văn Anh [L] nổ khói làm Mù 1.4s, Chậm 1.5s, trừ 8 Poise & gây sát thương khói lên địch gần');
+  check(vaPlayer.dodgeIframeMul >= 1.12 && dCtx.dodgeSpeed === 485,
+    'Phó Văn Anh [L] giữ tốc độ né sau nerf (485) & i-frame (+12%)');
+  check(vaPlayer.nextHitCrit === false && vaPlayer.stamina === 46 && vaPlayer.auraArmor === 'gold',
+    'Phó Văn Anh [L] bỏ nạp Chí Mạng miễn phí, hồi +6 Thể Lực & bật Giáp Kim Cang 0.45s');
+  check(mockEnemy.blindTimer >= 0.8 && mockEnemy.slowTimer >= 1.0 && mockEnemy.poise === 96 && mockEnemy.hp === 294,
+    'Phó Văn Anh [L] nổ khói làm Mù 0.8s, Chậm 1.0s, trừ 4 Poise & gây sát thương khói sau nerf lên địch gần');
 
   // Kiểm tra skin Siêu Trộm Ánh Trăng (vananh + sieutrom)
   vaPlayer.equippedSkin = 'sieutrom';

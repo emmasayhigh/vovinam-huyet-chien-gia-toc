@@ -107,7 +107,8 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
 
     // Nháy trắng khi trúng đòn (Arcade hit flash - dùng solidStyle trực tiếp, KHÔNG dùng ctx.filter vì gây tụt FPS nghiêm trọng)
     // Nhân vật chơi: nhấp nháy trắng ↔ thường khi bất tử (đọc rõ là "đang né"), tránh bị bôi trắng cả người
-    const flash = !ghost && !isSil && e.invincibleTimer > 0 && (isPlayer
+    const isVictoryPose = String(e.state || '').startsWith('victory');
+    const flash = !ghost && !isSil && !isVictoryPose && e.invincibleTimer > 0 && (isPlayer
       ? e.invincibleTimer > 0.22 && Math.floor(e.invincibleTimer * 16) % 2 === 0
       : e.invincibleTimer > 0.015);
     if (flash) {
@@ -255,12 +256,18 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     }
     const shieldInFront = st.shield && (state === 'guard' || state === 'boss_bash' || state === 'elbow_strike' || (state === 'ultimate_bash' && p < 0.58));
     if (typeof this.drawBackLayers === 'function') this.drawBackLayers(ctx, jt, st, motion);
+    if (!ghost && !isSil && st.namCheoV2Armor && typeof this.drawNamCheoV2BackRibbons === 'function') {
+      this.drawNamCheoV2BackRibbons(ctx, jt, st, now);
+    }
     this.drawLeg(ctx, jt.fHip, jt.fKnee, jt.fAnk, jt.fFoot, st, true);
     this.drawArm(ctx, jt.fSh, jt.fElb, jt.fHand, jt.fFore, st, true, true, motion);
     this.drawLeg(ctx, jt.nHip, jt.nKnee, jt.nAnk, jt.nFoot, st, false);
     this.drawTorso(ctx, jt, st, motion);
     this.drawBelt(ctx, jt, st, beltSway, motion);
     if (typeof this.drawHipSkirtAndTassets === 'function') this.drawHipSkirtAndTassets(ctx, jt, st, motion);
+    if (!ghost && !isSil && st.namCheoV2Armor && typeof this.drawNamCheoV2ChestAndTabard === 'function') {
+      this.drawNamCheoV2ChestAndTabard(ctx, jt, st, now);
+    }
     if (st.shield && !shieldInFront) {
       this.drawTigerShield(ctx, jt.fElb, jt.fHand, jt.fFore, st, false);
     }
@@ -270,6 +277,9 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
     }
     this.drawArm(ctx, jt.nSh, jt.nElb, jt.nHand, jt.nFore, st, false, false, motion);
     if (typeof this.drawFrontShoulderOverlay === 'function') this.drawFrontShoulderOverlay(ctx, jt, st, motion);
+    if (!ghost && !isSil && st.namCheoV2Armor && typeof this.drawNamCheoV2Pauldrons === 'function') {
+      this.drawNamCheoV2Pauldrons(ctx, jt, st, now);
+    }
     if (st.riotShield) this.drawRiotShield(ctx, jt, st);
     if (st.chainWeapon) this.drawChainWeapon(ctx, jt.nHand, jt.nFore, st, e);
     if (st.medicCross) this.drawMedicCross(ctx, jt, st, e);
@@ -1064,18 +1074,19 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
       // Cổ ủng chiến đấu da tối cao tới giữa cẳng chân
       this.limb(ctx, cuffEnd, shinB, cfW1 * 1.16, cfW1 * 1.14, this._c(st, far ? '#091f14' : '#143322'), edge, far ? null : 'rgba(255,255,255,0.14)', st);
     } else if (shoe === 'general_greaves') {
-      // Hộ thối giáp đồng vàng chạm nổi & thép đỏ (Triệu Đình An)
-      const gRim = isSolid ? st._solid : this._materialFill(ctx, st, 'gold', shinA[0] - 6, shinA[1], shinB[0] + 6, shinB[1], '#d97706', far);
+      // Hộ thối giáp chạm nổi theo bảng màu chiến giáp (Triệu Đình An & các skin)
+      const ap = this._phoenixArmorPalette(st);
+      const gRim = isSolid ? st._solid : this._materialFill(ctx, st, ap.plateMat, shinA[0] - 6, shinA[1], shinB[0] + 6, shinB[1], ap.plate, far);
       this.limb(ctx, shinA, shinB, cfW0 * 1.16, cfW1 * 1.16, gRim, edge, null, st);
       if (!isSolid) {
-        const gCore = this._materialFill(ctx, st, 'metal', shinA[0] - 4, shinA[1], shinB[0] + 4, shinB[1], far ? '#450a0a' : '#881337', far);
+        const gCore = this._materialFill(ctx, st, 'metal', shinA[0] - 4, shinA[1], shinB[0] + 4, shinB[1], far ? ap.scaleDark : ap.scale, far);
         this.capsule(ctx, shinA, shinB, cfW0 * 0.78, cfW1 * 0.78, gCore);
-        // Sống gờ vàng giữa ống đồng & đai giáp gối
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.3;
+        // Sống gờ giữa ống đồng & đai giáp gối
+        ctx.strokeStyle = ap.plateHi; ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.moveTo(shinA[0] + 0.6, shinA[1]); ctx.lineTo(shinB[0] + 0.6, shinB[1]); ctx.stroke();
-        ctx.fillStyle = this._materialFill(ctx, st, 'gold', shinA[0] - 5, shinA[1] - 4, shinA[0] + 5, shinA[1] + 4, '#f59e0b', far);
+        ctx.fillStyle = this._materialFill(ctx, st, ap.plateMat, shinA[0] - 5, shinA[1] - 4, shinA[0] + 5, shinA[1] + 4, ap.plateLight, far);
         ctx.beginPath(); ctx.ellipse(shinA[0] + 0.8, shinA[1] - 1.0, 5.2 * bulk, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#451a03'; ctx.lineWidth = 0.85; ctx.stroke();
+        ctx.strokeStyle = ap.plateDeep; ctx.lineWidth = 0.85; ctx.stroke();
       }
     } else if (shoe === 'shin_wraps') {
       // Xà cạp quấn bắp chân sơn cước chồng dải (Phó Đặng Hoàng Anh)
@@ -1168,12 +1179,13 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
         ctx.beginPath(); ctx.moveTo(4.2, -0.8); ctx.lineTo(7.8, -0.2); ctx.stroke();
       }
     } else if (shoe === 'general_greaves') {
+      const ap = this._phoenixArmorPalette(st);
       ctx.fillStyle = 'rgba(0,0,0,0.58)';
       ctx.beginPath(); ctx.ellipse(0.5, 0.2, 9.2, 4.4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = far ? '#450a0a' : '#7f1d1d';
+      ctx.fillStyle = far ? ap.scaleDark : ap.scale;
       ctx.beginPath(); ctx.ellipse(0.5, -0.5, 8.4, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#eab308'; ctx.lineWidth = 1.25; ctx.stroke();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 0.9;
+      ctx.strokeStyle = ap.trim; ctx.lineWidth = 1.25; ctx.stroke();
+      ctx.strokeStyle = ap.trimBright; ctx.lineWidth = 0.9;
       ctx.beginPath(); ctx.moveTo(-2.5, -1.8); ctx.lineTo(4.5, -1.2); ctx.stroke();
     } else if (shoe === 'shin_wraps') {
       ctx.fillStyle = 'rgba(0,0,0,0.48)';
@@ -1355,14 +1367,15 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
       // Băng quấn cẳng tay / Hộ uyển chạm khắc thon ôm cẳng tay
       const w0 = [elb[0] + (hand[0] - elb[0]) * 0.42, elb[1] + (hand[1] - elb[1]) * 0.42];
       if (st.armor) {
-        // Hộ uyển Phụng Hoàng chạm đồng vàng & đỏ (Triệu Đình An)
+        // Hộ uyển chiến giáp theo bảng màu trang phục (Triệu Đình An & các skin)
+        const ap = this._phoenixArmorPalette(st);
         const m0 = [elb[0] + (hand[0] - elb[0]) * 0.16, elb[1] + (hand[1] - elb[1]) * 0.16];
-        const brGold = isSolid ? st._solid : this._materialFill(ctx, st, 'gold', m0[0] - 4, m0[1], wr[0] + 4, wr[1], '#d97706', far);
+        const brGold = isSolid ? st._solid : this._materialFill(ctx, st, ap.plateMat, m0[0] - 4, m0[1], wr[0] + 4, wr[1], ap.plate, far);
         this.limb(ctx, m0, wr, 6.9 * bulk, 5.2 * bulk, brGold, edge, null, st);
         if (!isSolid) {
-          this.capsule(ctx, m0, wr, 3.8 * bulk, 2.9 * bulk, far ? '#450a0a' : '#881337');
-          this.capsule(ctx, [elb[0] + (hand[0] - elb[0]) * 0.72, elb[1] + (hand[1] - elb[1]) * 0.72], wr, 5.5 * bulk, 5.1 * bulk, '#facc15');
-          this._drawFoldCluster(ctx, st, [[m0[0], m0[1], wr[0], wr[1]]], '#fef08a', 0.95);
+          this.capsule(ctx, m0, wr, 3.8 * bulk, 2.9 * bulk, far ? ap.scaleDark : ap.scale);
+          this.capsule(ctx, [elb[0] + (hand[0] - elb[0]) * 0.72, elb[1] + (hand[1] - elb[1]) * 0.72], wr, 5.5 * bulk, 5.1 * bulk, ap.trimBright);
+          this._drawFoldCluster(ctx, st, [[m0[0], m0[1], wr[0], wr[1]]], ap.plateHi, 0.95);
         }
       } else if (st.stripedWraps) {
         // Băng quấn sọc đen - xanh lục đậm của Đình Bích Lâm
@@ -1609,8 +1622,53 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
         }
       }
     }
-    // Bao Tay Đầu Cá Sấu Đỏ Mũi (Skin Ông Năm Chèo SSS)
-    if (!isSolid && st.crocGauntlets) {
+    // Bao Tay Vảy Cá Sấu Ngọc Bích & Móng Vuốt Thủy Lôi (Ông Năm Chèo V2 — giống ảnh minh họa)
+    if (!isSolid && st.crocGauntlets && st.namCheoV2Armor) {
+      const gs = hScale;
+      const gLen = useOpenPalm ? 8.2 * gs : 8.4 * gs;
+      // Cổ tay giáp vảy viền vàng
+      ctx.fillStyle = '#065f46';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(-3.8 * gs, -3.2 * gs, 7.6 * gs, 4.0 * gs, 1.2);
+      else ctx.rect(-3.8 * gs, -3.2 * gs, 7.6 * gs, 4.0 * gs);
+      ctx.fill(); ctx.stroke();
+
+      // Thân găng vảy cá sấu ngọc bích sáng viền vàng kim
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-3.6 * gs, 0.4);
+      ctx.lineTo(3.6 * gs, 0.4);
+      ctx.quadraticCurveTo(4.2 * gs, gLen * 0.62, 2.8 * gs, gLen + 1.8 * gs);
+      ctx.lineTo(-2.8 * gs, gLen + 1.8 * gs);
+      ctx.quadraticCurveTo(-4.2 * gs, gLen * 0.62, -3.6 * gs, 0.4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 3 hàng vảy cá sấu nổi trên mu bàn tay
+      ctx.fillStyle = '#34d399';
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.ellipse(0, (1.8 + r * 2.2) * gs, (2.3 - r * 0.25) * gs, 1.0 * gs, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3 móng vuốt thủy quang phát sáng cyan-vàng ở đầu nắm đấm
+      ctx.fillStyle = '#67e8f9';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 0.7;
+      for (const cx of [-2.2, 0, 2.2]) {
+        ctx.beginPath();
+        ctx.moveTo((cx - 0.8) * gs, gLen + 1.4 * gs);
+        ctx.lineTo(cx * gs, gLen + 4.4 * gs);
+        ctx.lineTo((cx + 0.8) * gs, gLen + 1.4 * gs);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (!isSolid && st.crocGauntlets) {
       const gs = hScale;
       const gLen = useOpenPalm ? 7.6 * gs : 7.8 * gs;
       // Cổ tay vảy gai cá sấu
@@ -2321,6 +2379,158 @@ class SkeletalRendererRenderBase extends window.SkeletalRendererPose {
   // ==========================================================================
   // ÔNG NĂM CHÈO V2: HÓA THÂN CÁ SẤU 5 CHÂN KHỔNG LỒ (CHIÊU I) & NHẢY XUỐNG BIỂN (CHIẾN THẮNG)
   // ==========================================================================
+  drawNamCheoV2BackRibbons(ctx, jt, st, now) {
+    const H = jt.H || [0, -38];
+    const hx = H[0], hy = H[1];
+    if (!Number.isFinite(hx) || !Number.isFinite(hy)) return;
+    const t = now * 0.0052;
+    ctx.save();
+    // Hào quang thủy lôi mờ phía sau lưng
+    const halo = ctx.createRadialGradient(hx, hy - 18, 4, hx, hy - 18, 46);
+    halo.addColorStop(0, 'rgba(45, 212, 191, 0.30)');
+    halo.addColorStop(0.6, 'rgba(16, 185, 129, 0.14)');
+    halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(hx, hy - 18, 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hai dải lụa ngọc bích viền vàng bay bổng hai bên hông giống ảnh minh họa
+    const drawRibbon = (dirX, yOff, len, waveAmp, phase) => {
+      const s1 = Math.sin(t + phase) * waveAmp;
+      const s2 = Math.cos(t * 1.18 + phase) * (waveAmp * 1.35);
+      const sx = hx + dirX * 4;
+      const sy = hy + yOff;
+      const mx = sx + dirX * (len * 0.52);
+      const my = sy - 6 + s1;
+      const ex = sx + dirX * len;
+      const ey = sy + 8 + s2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 2.8);
+      ctx.quadraticCurveTo(mx, my - 3.8, ex, ey - 1.2);
+      ctx.lineTo(ex - dirX * 4, ey + 3.4);
+      ctx.quadraticCurveTo(mx, my + 2.8, sx, sy + 2.8);
+      ctx.closePath();
+      ctx.fillStyle = '#0d9488';
+      ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    };
+    drawRibbon(-1, -4, 44, 6, 0);
+    drawRibbon(-1, 2, 36, 5, 1.4);
+    drawRibbon(1, -2, 34, 5, 2.3);
+    ctx.restore();
+  }
+
+  drawNamCheoV2ChestAndTabard(ctx, jt, st, now) {
+    const sh = jt.sh || [0, -64];
+    const H = jt.H || [0, -38];
+    const shx = sh[0], shy = sh[1], hx = H[0], hy = H[1];
+    if (!Number.isFinite(shx) || !Number.isFinite(shy) || !Number.isFinite(hx) || !Number.isFinite(hy)) return;
+    const t = now * 0.0045;
+    ctx.save();
+    // Giáp ngực ngọc lục bảo viền vàng cổ điển + 3 khuy áo vàng kim
+    const chestGrad = ctx.createLinearGradient(shx, shy, hx, hy);
+    chestGrad.addColorStop(0, '#10b981');
+    chestGrad.addColorStop(0.55, '#0d9488');
+    chestGrad.addColorStop(1, '#065f46');
+    ctx.fillStyle = chestGrad;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.moveTo(shx - 8.5, shy + 1);
+    ctx.lineTo(shx + 8.5, shy + 1);
+    ctx.lineTo(hx + 6.5, hy - 1);
+    ctx.lineTo(hx - 6.5, hy - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Khuy cài áo cổ điển màu vàng kim giữa ngực
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 3; i++) {
+      const f = 0.25 + i * 0.24;
+      const bx = shx + (hx - shx) * f;
+      const by = shy + (hy - shy) * f;
+      ctx.beginPath();
+      ctx.moveTo(bx - 3.8, by);
+      ctx.lineTo(bx + 3.8, by);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Vạt áo dài phía trước (front emerald-gold tabard) rủ giữa hai chân
+    const sway = Math.sin(t) * 2.5;
+    ctx.fillStyle = '#0d9488';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.moveTo(hx - 5.2, hy + 1);
+    ctx.lineTo(hx + 5.2, hy + 1);
+    ctx.lineTo(hx + 6.6 + sway, hy + 25);
+    ctx.lineTo(hx + sway, hy + 32);
+    ctx.lineTo(hx - 6.6 + sway, hy + 25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawNamCheoV2Pauldrons(ctx, jt, st, now) {
+    const drawScalePauldron = (pt, scale) => {
+      if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return;
+      ctx.save();
+      ctx.translate(pt[0], pt[1]);
+      ctx.scale(scale, scale);
+      // Tấm giáp vai vảy cá sấu 2 tầng ngọc bích viền vàng
+      ctx.fillStyle = '#059669';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-9, -4);
+      ctx.quadraticCurveTo(0, -10, 9.5, -2);
+      ctx.lineTo(8, 6.5);
+      ctx.quadraticCurveTo(0, 9, -8.5, 5.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Vảy cá sấu ngọc sáng nổi trên giáp vai
+      ctx.fillStyle = '#34d399';
+      for (const [sx, sy] of [[-4, -2], [1, -3], [5, -1], [-2, 2.5], [3.5, 2.8]]) {
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 2.4, 1.6, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    drawScalePauldron(jt.fSh, 0.88);
+    drawScalePauldron(jt.nSh, 1.08);
+
+    // Tia sét thủy quang vàng-cyan lấp lánh quanh hai găng tay
+    const phase = now * 0.014;
+    const drawBolt = (hand) => {
+      if (!hand || !Number.isFinite(hand[0]) || !Number.isFinite(hand[1])) return;
+      ctx.save();
+      ctx.strokeStyle = (Math.floor(phase) % 2 === 0) ? '#67e8f9' : '#fde047';
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.moveTo(hand[0] - 7, hand[1] - 5 + Math.sin(phase) * 3);
+      ctx.lineTo(hand[0] - 2, hand[1] - 1);
+      ctx.lineTo(hand[0] + 3, hand[1] - 6);
+      ctx.lineTo(hand[0] + 8, hand[1] + 2 + Math.cos(phase) * 3);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawBolt(jt.nHand);
+    drawBolt(jt.fHand);
+  }
+
   drawNamCheoV2BeastForm(ctx, jt, st, p, now) {
     const spr = window.effectManager && typeof window.effectManager._getEffectSprite === 'function'
       ? window.effectManager._getEffectSprite('namcheo_v2_croc5', 'assets/images/effects/namcheo_v2_croc5.png')

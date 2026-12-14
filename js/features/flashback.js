@@ -49,8 +49,12 @@ class FlashbackMission {
       this.spawnPatrols();
 
       if (window.uiManager) {
-        window.uiManager.hideAllModals();
-        window.uiManager.showHUD();
+        // hideAllModals nằm trên uiCore, không phải UIManager.
+        if (window.uiCore && typeof window.uiCore.hideAllModals === 'function') {
+          window.uiCore.hideAllModals();
+        }
+        // hideTitleScreen() tự gọi showHUD() — đảm bảo không còn lớp màn hình chính phủ lên.
+        window.uiManager.hideTitleScreen();
         window.uiManager.setCharacterHUD(window.game.player);
         window.uiManager.setObjective('HỒI ỨC DUNG HẢI: THÂM NHẬP KHO LƯU TRỮ TRƯỚC KHI TRỜI SÁNG');
         window.uiManager.showToast('BẮT ĐẦU HỒI ỨC: ĐÊM BỊ KHAI TRỪ (7 NĂM TRƯỚC)');

@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 
 const { createOnlineServer, encodeWsFrame, decodeWsFrames } = require('../server.js');
+const { newContactTracker, rememberPose, validateContact, getAuthoritativeMaxHp } = require('../server-pvp.js');
 
 function encodeMaskedClientFrame(text) {
   const data = Buffer.from(text, 'utf8');
@@ -232,7 +233,13 @@ function connectWsClient(port) {
     await c2.waitFor('player_state');
     c1.send({ type: 'pvp_hit', epoch: roundEpoch, hitSeq: 1, damage: 95 });
     assert.strictEqual((await c1.waitFor('pvp_hit_ack')).reason, 'out_of_range');
-    c1.send({ type: 'player_state', epoch: roundEpoch, state: { x: 850, y: 580, state: 'punch_straight' } });
+    // Hai đấu sĩ di chuyển hợp lệ tiến lại gần nhau (tôn trọng Token Bucket chống micro-teleport)
+    c1.send({ type: 'player_state', epoch: roundEpoch, state: { x: 500, y: 580, state: 'run' } });
+    c2.send({ type: 'player_state', epoch: roundEpoch, state: { x: 710, y: 580, state: 'run' } });
+    await c1.waitFor('player_state');
+    await c2.waitFor('player_state');
+    await new Promise((r) => setTimeout(r, 120));
+    c1.send({ type: 'player_state', epoch: roundEpoch, state: { x: 580, y: 580, state: 'punch_straight' } });
     c1.send({ type: 'pvp_hit', epoch: roundEpoch, hitSeq: 2, damage: 95, knockbackX: 8, isKnockdown: true });
     const hit2 = await c2.waitFor('pvp_hit');
     assert.strictEqual(hit2.damage, 95);
@@ -851,10 +858,10 @@ function connectWsClient(port) {
     window.onlineManager.handleServerMessage({ type: 'pvp_hit', damage: 80, knockbackX: 4, isKnockdown: false });
     assert.ok(lp.energy >= enBeforeDmg + 4, `Taking pvp_hit grants revenge Nộ (got ${lp.energy})`);
 
-    // Live PvP passive spirit regen
+    // PvP không tự động hồi Nộ theo giây (người chơi tích Nộ qua đòn đánh, đỡ & phản đòn)
     const enBeforeUpdate = lp.energy;
     lp.update(0.6, [rpPvp]);
-    assert.ok(lp.energy > enBeforeUpdate, `PvP passive spirit regen ticks cleanly (after=${lp.energy})`);
+    assert.strictEqual(lp.energy, enBeforeUpdate, `PvP no longer passively regens Nộ per second (after=${lp.energy})`);
   } finally {
     window.uiManager.updatePlayerEnergy = origUpdateEn;
   }
@@ -1097,7 +1104,7 @@ function connectWsClient(port) {
     assert.strictEqual(badDecoded.error, 'PAYLOAD_TOO_LARGE', 'decodeWsFrames rejects oversized WebSocket payload > 64KB');
 
     // A3 + A5 + D1 + D3 + E4b: Live WS checks
-    const srv14 = createOnlineServer(path.resolve(__dirname, '..'), { heartbeatIntervalMs: 45, maxMissedPongs: 2 });
+    const srv14 = createOnlineServer(path.resolve(__dirname, '..'), { heartbeatIntervalMs: 45, maxMissedPongs: 2, reconnectGraceMs: 30 });
     await new Promise((res) => srv14.server.listen(0, '127.0.0.1', res));
     const port14 = srv14.server.address().port;
     let qa, qb, qReconn;
@@ -1985,6 +1992,325 @@ function connectWsClient(port) {
 
     window.onlineManager.leaveMatch(false);
     console.log('✓ TEST 17: PvP Poise (Định Lực) — Per-Character MaxPoise, Break, Grace, Sync & HUD passed');
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 18 (TASK-073): Authoritative PvP/Co-op Audit, Vinh Tam Object Hit,
+  //         Anti-Teleport, Stale HP Rollback Guard, Reconnect Grace, Forfeit & Skin Ownership
+  // -------------------------------------------------------------------------
+  {
+    const accDir18 = fs.mkdtempSync(path.join(os.tmpdir(), 'vovinam-t18-'));
+    const accFile18 = path.join(accDir18, 'accounts.json');
+    const srv18 = createOnlineServer(path.resolve(__dirname, '..'), {
+      accountsFile: accFile18,
+      pvpRoundMs: 5000,
+      reconnectGraceMs: 250,
+      coopLedger: { bossMinFightMs: 120, burst: 500, maxDps: 2000 }
+    });
+    await new Promise((res) => srv18.server.listen(0, '127.0.0.1', res));
+    const port18 = srv18.server.address().port;
+    let p1, p2, p2Reconn;
+    try {
+      const reg = async (username) => {
+        const r = await fetch(`http://127.0.0.1:${port18}/api/auth/register`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: 'pw123456' })
+        });
+        return (await r.json()).token;
+      };
+      const [tok1, tok2] = await Promise.all([reg('t18_vinh'), reg('t18_foe')]);
+      const saveAcc = async (token, unlockedCharacters) => {
+        await fetch(`http://127.0.0.1:${port18}/api/account/save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ save: { version: 1, currentStage: 1, unlockedCharacters, shopPurchases: [] } })
+        });
+      };
+      await Promise.all([saveAcc(tok1, ['nghi', 'vinhtam']), saveAcc(tok2, ['nghi', 'bichlam'])]);
+
+      p1 = await connectWsClient(port18);
+      await p1.waitFor('welcome');
+      p1.send({ type: 'hello', accountToken: tok1 });
+      p2 = await connectWsClient(port18);
+      const w2 = await p2.waitFor('welcome');
+      p2.send({ type: 'hello', accountToken: tok2 });
+
+      // (7) Skin ownership check: t18_foe does NOT own namcheo_v2 -> rejected on update_lobby
+      p1.send({ type: 'create_room', mode: 'pvp', name: 'VinhTamP1', charId: 'vinhtam', skinId: 'default' });
+      const rj1 = await p1.waitFor('room_joined');
+      const code18 = rj1.room.code;
+      p2.send({ type: 'join_room', code: code18, name: 'FoeP2', charId: 'bichlam', skinId: 'namcheo_v2' });
+      const rj2 = await p2.waitFor('room_joined');
+      assert.strictEqual(rj2.room.players.find(p => p.slot === 2).skinId, 'default', 'Unowned skin namcheo_v2 downgraded to default on join_room');
+      p2.send({ type: 'update_lobby', skinId: 'namcheo_v2' });
+      const skinErr = await p2.waitFor('error_msg');
+      assert.ok(skinErr.message.includes('Trang phục'), 'Unowned skin rejected on update_lobby');
+
+      p1.send({ type: 'toggle_ready', ready: true });
+      await p1.waitFor('room_updated');
+      p2.send({ type: 'toggle_ready', ready: true });
+      await p1.waitFor('room_updated');
+      p1.send({ type: 'start_match' });
+      const st1 = await p1.waitFor('match_started');
+      await p2.waitFor('match_started');
+      const ep = st1.room.matchEpoch;
+
+      // (1) Distant melee hit & 1-packet teleport spoof rejected
+      p1.send({ type: 'player_state', epoch: ep, state: { seq: 1, x: 200, y: 580, hp: 1200, maxHp: 1200, state: 'idle' } });
+      p2.send({ type: 'player_state', epoch: ep, state: { seq: 1, x: 900, y: 580, hp: 1080, maxHp: 1080, state: 'idle' } });
+      await p1.waitFor('player_state');
+      await p2.waitFor('player_state');
+      // Teleport attempt 200 -> 880 via rapid micro-steps in <10ms is blocked by Token Bucket -> melee hit still out_of_range
+      for (let step = 1; step <= 4; step++) {
+        p1.send({ type: 'player_state', epoch: ep, state: { seq: 1 + step, x: 200 + step * 170, y: 580, hp: 1200, maxHp: 1200, state: 'punch_straight' } });
+        await p2.waitFor('player_state');
+      }
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 1, damage: 58 });
+      const teleAck = await p1.waitFor('pvp_hit_ack');
+      assert.strictEqual(teleAck.accepted, false, 'Rapid micro-step teleport spoof hit rejected');
+      assert.strictEqual(teleAck.reason, 'out_of_range', 'Token Bucket clamped rapid micro-steps as out_of_range');
+      assert.strictEqual(teleAck.newHp, 1080, 'Rejection ACK returns authoritative enemy HP');
+
+      // (1b) Vinh Tam suitcase object (vfx_event vinhtam_obj) spawns near Vinh Tam & hits opponent at range without fake heal!
+      await new Promise(r => setTimeout(r, 250));
+      p1.send({ type: 'player_state', epoch: ep, state: { seq: 10, x: 600, y: 580, hp: 1200, maxHp: 1200, state: 'punch_straight' } });
+      await p2.waitFor('player_state');
+      p1.send({ type: 'vfx_event', epoch: ep, kind: 'vinhtam_obj', objKind: 'case', x: 635, y: 580, facing: 1, vx: 420 });
+      await p2.waitFor('vfx_event');
+      // Wait 550ms for suitcase trajectory (635 + 420*0.55 = 866) to reach opponent at x=900
+      await new Promise(r => setTimeout(r, 550));
+      p1.send({ type: 'player_state', epoch: ep, state: { seq: 11, x: 600, y: 580, hp: 1200, maxHp: 1200, state: 'idle' } });
+      p2.send({ type: 'player_state', epoch: ep, state: { seq: 2, x: 900, y: 580, hp: 1080, maxHp: 1080, state: 'idle' } });
+      await p1.waitFor('player_state');
+      await p2.waitFor('player_state');
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 2, damage: 58, weight: 'light' });
+      const vtHit = await p2.waitFor('pvp_hit');
+      assert.strictEqual(vtHit.damage, 58, 'Vinh Tam suitcase hit accepted by server');
+      p2.send({ type: 'pvp_hit_ack', epoch: ep, hitSeq: 2, accepted: true, appliedDmg: 58, newHp: 1022, isDead: false, reason: 'ok' });
+      const vtAck = await p1.waitFor('pvp_hit_ack');
+      assert.strictEqual(vtAck.accepted, true, 'Vinh Tam hit ACK accepted');
+      assert.strictEqual(vtAck.newHp, 1022, 'Authoritative HP reduced cleanly to 1022');
+
+      // (2) Stale player_state + micro-heal spam cannot inflate HP beyond 35 HP / 1.5s budget
+      p2.send({ type: 'player_state', epoch: ep, state: { seq: 3, x: 900, y: 580, hp: 1080, maxHp: 9999, ackHitSeq: 1, state: 'idle' } });
+      const clampedState = await p1.waitFor('player_state');
+      assert.strictEqual(clampedState.state.hp, 1022, 'Stale ackHitSeq HP jump clamped to authoritative 1022');
+      assert.strictEqual(clampedState.state.maxHp, 1080, 'Server enforces character authoritative maxHp=1080');
+      let lastMicroHp = 1022;
+      for (let h = 1; h <= 5; h++) {
+        p2.send({ type: 'player_state', epoch: ep, state: { seq: 3 + h, x: 900, y: 580, hp: 1022 + h * 20, maxHp: 1080, ackHitSeq: 2, state: 'idle' } });
+        const hs = await p1.waitFor('player_state');
+        lastMicroHp = hs.state.hp;
+      }
+      assert.strictEqual(lastMicroHp, 1057, 'Micro-heal spam capped at +35 HP per 1.5s window (1022 + 35 = 1057)');
+
+      // (3) Duplicate hitSeq, unused lower hitSeq, spoofed ultimate weight & spoofed dodge ACK blocked
+      p1.send({ type: 'pvp_hit', epoch: ep - 1, hitSeq: 3, damage: 58 });
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 2, damage: 58 }); // retry within window returns cached packet once, doesn't double-count
+      await p2.waitFor('pvp_hit');
+      // Unused lower hitSeq=1 rejected after lastSeq=2 -> dup
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 1, damage: 58 });
+      assert.strictEqual((await p1.waitFor('pvp_hit_ack')).reason, 'dup', 'Unused lower hitSeq rejected when <= lastSeq');
+      // Spoofed bypassInvincible without recentContact or ultimate -> rejected as invalid_hit
+      await new Promise(r => setTimeout(r, 480));
+      p1.send({ type: 'player_state', epoch: ep, state: { seq: 12, x: 855, y: 580, hp: 1200, maxHp: 1200, state: 'punch_straight' } });
+      p2.send({ type: 'player_state', epoch: ep, state: { seq: 9, x: 900, y: 580, hp: 1057, maxHp: 1080, state: 'idle' } });
+      await p1.waitFor('player_state');
+      await p2.waitFor('player_state');
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 4, damage: 340, weight: 'ultimate', bypassInvincible: true });
+      assert.strictEqual((await p1.waitFor('pvp_hit_ack')).reason, 'invalid_hit', 'Spoofed bypassInvincible on punch_straight rejected');
+      // Spoofed weight='ultimate' & damage=340 on punch_straight -> server ignores spoofed 'ultimate' weight & caps by authoritative move profile!
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 5, damage: 340, weight: 'ultimate' });
+      const spoofedHit = await p2.waitFor('pvp_hit');
+      assert.strictEqual(spoofedHit.weight, 'light', 'Server derives weight=light from punch_straight instead of spoofed ultimate');
+      assert.strictEqual(spoofedHit.damage, 180, 'Server caps Vinh Tam punch_straight+object to 180 (rejecting spoofed 340 ultimate)');
+      // For non-VinhTam fighter, punch_straight with spoofed weight='ultimate' & damage=340 is capped at 135 ('light')
+      {
+        const trSpoof = newContactTracker();
+        const ts0 = 20000;
+        rememberPose(trSpoof, 1, { seq: 1, x: 500, y: 580, state: 'punch_straight' }, ts0);
+        rememberPose(trSpoof, 2, { seq: 1, x: 560, y: 580, state: 'idle' }, ts0);
+        const resSpoof = validateContact(trSpoof, 1, { epoch: 1, hitSeq: 1, damage: 340, weight: 'ultimate' }, ts0, false);
+        assert.strictEqual(resSpoof.packet.weight, 'light');
+        assert.strictEqual(resSpoof.packet.damage, 135, 'Non-VinhTam punch_straight capped strictly to 135');
+      }
+      p1.send({ type: 'pvp_hit', epoch: ep, hitSeq: 4, damage: 50, weight: 'light' });
+      assert.strictEqual((await p1.waitFor('pvp_hit_ack')).reason, 'dup', 'Unused hitSeq=4 after hitSeq=5 strictly rejected');
+      // Idle defender spoofs dodge ACK claiming no HP loss (newHp=1057) -> server enforces minimum hit damage!
+      p2.send({ type: 'pvp_hit_ack', epoch: ep, hitSeq: 5, accepted: false, appliedDmg: 0, newHp: 1057, isDead: false, reason: 'dodge' });
+      const enforcedAck = await p1.waitFor('pvp_hit_ack');
+      assert.strictEqual(enforcedAck.accepted, true, 'Server overrides spoofed dodge ACK when defender pose was idle');
+      assert.ok(enforcedAck.newHp <= 1057 - Math.round(180 * 0.65), `Server forces HP drop on spoofed dodge (got ${enforcedAck.newHp})`);
+
+      // (6a) Mid-match disconnect enters grace window & resume_session restores EXACT slot & epoch!
+      p2.close();
+      const discNotice = await p1.waitFor('peer_disconnected');
+      assert.strictEqual(discNotice.slot, 2, 'Peer receives peer_disconnected during grace window');
+      p2Reconn = await connectWsClient(port18);
+      await p2Reconn.waitFor('welcome');
+      p2Reconn.send({ type: 'resume_session', sessionToken: w2.sessionToken, roomCode: code18 });
+      const resumed = await p2Reconn.waitFor('session_resumed');
+      assert.strictEqual(resumed.inProgress, true, 'Reconnect within grace resumes active round inProgress=true');
+      assert.strictEqual(resumed.slot, 2, 'Reconnect restores exact original slot 2');
+      assert.strictEqual(resumed.matchEpoch, ep, 'Reconnect preserves active matchEpoch');
+      const reconNotice = await p1.waitFor('peer_reconnected');
+      assert.strictEqual(reconNotice.slot, 2, 'Peer notified of peer_reconnected');
+
+      // (6b) Voluntary leave_room during active PvP awards single forfeit victory
+      p2Reconn.send({ type: 'leave_room' });
+      const forfeitRes = await p1.waitFor('match_result');
+      assert.strictEqual(forfeitRes.winnerSlot, 1, 'Remaining player wins on voluntary forfeit');
+      assert.strictEqual(forfeitRes.reason, 'forfeit', 'Voluntary leave produces forfeit reason');
+      await p1.waitFor('peer_left');
+      await p1.waitFor('room_updated');
+
+      // (5) Co-op Host-only authority: Guest cannot spoof coop_stage_ended victory or coop_enemies_sync
+      p1.send({ type: 'create_room', mode: 'coop', stageId: 1, name: 'CoopHost', charId: 'nghi' });
+      const cj1 = await p1.waitFor('room_joined');
+      p2Reconn.send({ type: 'join_room', code: cj1.room.code, name: 'CoopGuest', charId: 'bichlam' });
+      await p2Reconn.waitFor('room_joined');
+      await p1.waitFor('room_updated');
+      p1.send({ type: 'toggle_ready', ready: true });
+      await p1.waitFor('room_updated');
+      p2Reconn.send({ type: 'toggle_ready', ready: true });
+      await p1.waitFor('room_updated');
+      p1.send({ type: 'start_match' });
+      const cst1 = await p1.waitFor('match_started');
+      await p2Reconn.waitFor('match_started');
+      const cep = cst1.room.matchEpoch;
+      // Guest spoofs victory -> must be ignored
+      p2Reconn.send({ type: 'coop_stage_ended', epoch: cep, result: 'victory', timeSec: 1, rank: 'S' });
+      await new Promise(r => setTimeout(r, 60));
+      assert.strictEqual(srv18.rooms.get(cj1.room.code).status, 'playing', 'Guest cannot spoof Co-op victory');
+      // Character HP parity check: server maxHp matches js/entities/characters/*.js directly
+      const expectedHpParity = {
+        huavudai: 900, vananh: 1140, dinhan: 1080, tiendang: 980,
+        giangmanh: 1040, danhthuan: 1080, hoanganh: 1100, nghi: 1080,
+        bichlam: 1080, dunghai: 950, thienkhanh: 980, daotu: 1180, vinhtam: 1120
+      };
+      for (const [cid, expectedHp] of Object.entries(expectedHpParity)) {
+        assert.strictEqual(getAuthoritativeMaxHp(cid), expectedHp, `Server HP parity matches character file for ${cid}`);
+      }
+
+      // Hit cadence enforcement (MIN_HIT_INTERVAL_MS=90 / MIN_HEAVY_HIT_INTERVAL_MS=200)
+      {
+        const tracker = newContactTracker();
+        const t0 = 10000;
+        rememberPose(tracker, 1, { seq: 1, x: 500, y: 580, state: 'punch_straight' }, t0);
+        rememberPose(tracker, 2, { seq: 1, x: 560, y: 580, state: 'idle' }, t0);
+        const h1 = validateContact(tracker, 1, { epoch: 1, hitSeq: 1, damage: 45, weight: 'light' }, t0, false);
+        assert.ok(h1.packet, 'First normal hit accepted');
+        const h2 = validateContact(tracker, 1, { epoch: 1, hitSeq: 2, damage: 45, weight: 'light' }, t0 + 30, false);
+        assert.strictEqual(h2.reason, 'rate_limit', 'Second normal hit within 30ms rejected by MIN_HIT_INTERVAL_MS');
+
+        const trackerH = newContactTracker();
+        rememberPose(trackerH, 1, { seq: 1, x: 500, y: 580, state: 'kick_roundhouse' }, t0);
+        rememberPose(trackerH, 2, { seq: 1, x: 560, y: 580, state: 'idle' }, t0);
+        const hv1 = validateContact(trackerH, 1, { epoch: 1, hitSeq: 1, damage: 90, weight: 'heavy', isKnockdown: true }, t0, false);
+        assert.ok(hv1.packet, 'First heavy hit accepted');
+        const hv2 = validateContact(trackerH, 1, { epoch: 1, hitSeq: 2, damage: 90, weight: 'heavy', isKnockdown: true }, t0 + 100, false);
+        assert.strictEqual(hv2.reason, 'rate_limit', 'Second heavy hit within 100ms rejected by MIN_HEAVY_HIT_INTERVAL_MS');
+      }
+
+      // Host spoofs instant victory with ZERO enemies/boss synced -> must ALSO be ignored!
+      p1.send({ type: 'coop_stage_ended', epoch: cep, result: 'victory', timeSec: 1, rank: 'S' });
+      await new Promise(r => setTimeout(r, 60));
+      assert.strictEqual(srv18.rooms.get(cj1.room.code).status, 'playing', 'Host cannot spoof Co-op victory without boss/enemy completion evidence');
+      // Idle-wait exploit blocked: sync boss alive (1000 HP, x=600), wait > bossMinFightMs=120ms WITHOUT attacking, then send dead -> ZERO HP drop!
+      p1.send({ type: 'coop_enemies_sync', epoch: cep, syncSeq: 1, enemies: [{ netId: 'boss_1', isBoss: true, x: 600, y: 580, hp: 1000, maxHp: 1000, isDead: false }] });
+      await p2Reconn.waitFor('coop_enemies_sync');
+      await new Promise(r => setTimeout(r, 150));
+      p1.send({ type: 'coop_enemies_sync', epoch: cep, syncSeq: 2, enemies: [{ netId: 'boss_1', isBoss: true, x: 600, y: 580, hp: 0, maxHp: 1000, isDead: true }], cleared: true });
+      const idleCoopSync = await p2Reconn.waitFor('coop_enemies_sync');
+      assert.strictEqual(idleCoopSync.enemies[0].hp, 1000, 'Idle-wait without combat actions grants ZERO boss HP drop');
+      assert.strictEqual(idleCoopSync.enemies[0].isDead, false, 'Boss stays alive when players have not attacked');
+      p1.send({ type: 'coop_stage_ended', epoch: cep, result: 'victory', timeSec: 999, rank: 'C' });
+      await new Promise(r => setTimeout(r, 50));
+      assert.strictEqual(srv18.rooms.get(cj1.room.code).status, 'playing', 'Co-op room stays playing after idle-wait spoof');
+
+      // Real combat actions near boss (attack poses + guest coop_hit_enemy) credit damage bounded by burst=500 -> then refill & finish kill
+      p1.send({ type: 'player_state', epoch: cep, state: { seq: 1, x: 520, y: 580, hp: 1080, maxHp: 1080, state: 'ultimate_barrage' } });
+      p2Reconn.send({ type: 'coop_hit_enemy', epoch: cep, hitSeq: 1, netId: 'boss_1', damage: 220 });
+      await p2Reconn.waitFor('player_state');
+      p1.send({ type: 'coop_enemies_sync', epoch: cep, syncSeq: 3, enemies: [{ netId: 'boss_1', isBoss: true, x: 600, y: 580, hp: 0, maxHp: 1000, isDead: true }], cleared: true });
+      const partialCoopSync = await p2Reconn.waitFor('coop_enemies_sync');
+      assert.strictEqual(partialCoopSync.enemies[0].hp, 500, 'Co-op ledger credits up to burst=500 after real combat actions');
+      assert.strictEqual(partialCoopSync.enemies[0].isDead, false);
+
+      // Refill time budget (320ms at maxDps=2000) + additional real combat actions -> finishes remaining 500 HP & auto-finalizes victory!
+      await new Promise(r => setTimeout(r, 320));
+      p1.send({ type: 'player_state', epoch: cep, state: { seq: 2, x: 520, y: 580, hp: 1080, maxHp: 1080, state: 'kick_roundhouse' } });
+      p2Reconn.send({ type: 'coop_hit_enemy', epoch: cep, hitSeq: 2, netId: 'boss_1', damage: 260 });
+      p2Reconn.send({ type: 'player_state', epoch: cep, state: { seq: 1, x: 640, y: 580, hp: 1080, maxHp: 1080, state: 'punch_straight' } });
+      await p2Reconn.waitFor('player_state');
+      p1.send({ type: 'coop_enemies_sync', epoch: cep, syncSeq: 4, enemies: [{ netId: 'boss_1', isBoss: true, x: 600, y: 580, hp: 0, maxHp: 1000, isDead: true }], cleared: true });
+      const finalCoopSync = await p2Reconn.waitFor('coop_enemies_sync');
+      assert.strictEqual(finalCoopSync.enemies[0].hp, 0);
+      assert.strictEqual(finalCoopSync.enemies[0].isDead, true);
+      const cEnd = await p2Reconn.waitFor('coop_stage_ended');
+      assert.strictEqual(cEnd.result, 'victory');
+      assert.ok(cEnd.timeSec >= 1 && cEnd.timeSec < 15, 'Server computes authoritative Co-op timeSec');
+      assert.strictEqual(cEnd.rank, 'S', 'Server computes authoritative Co-op rank');
+    } finally {
+      if (p1) p1.close();
+      if (p2) p2.close();
+      if (p2Reconn) p2Reconn.close();
+      srv18.server.close();
+      fs.rmSync(accDir18, { recursive: true, force: true });
+    }
+    console.log('✓ TEST 18 (TASK-073): Authoritative PvP/Co-op, Vinh Tam Object Hit, Anti-Teleport, Stale HP Guard, Reconnect Grace, Forfeit & Skin Ownership passed');
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 19: Raid / Co-op Enemy & Boss Targeting Both Host and Guest + Damage Relay
+  // -------------------------------------------------------------------------
+  {
+    const raidPkts = [];
+    window.onlineManager._testTransport = (pkt) => raidPkts.push(pkt);
+    window.onlineManager.slot = 1;
+    window.onlineManager.startCoopMatch({
+      code: 'RD99',
+      mode: 'raid',
+      raidId: 'thuy_cac',
+      diffId: 'normal',
+      stageId: 1,
+      matchEpoch: 5,
+      players: [
+        { id: 1, slot: 1, name: 'HostRaid', charId: 'nghi', skinId: 'default' },
+        { id: 2, slot: 2, name: 'GuestRaid', charId: 'bichlam', skinId: 'default' }
+      ]
+    });
+    window.onlineManager.mode = 'raid';
+    window.onlineManager._introLockTimer = 0;
+    const hostP = window.game.player;
+    const guestP = window.onlineManager.remotePlayer;
+    hostP.x = 180; hostP.y = 580; hostP.isDead = false; hostP.hp = 1000;
+    guestP.x = 760; guestP.y = 580; guestP.isDead = false; guestP.hp = 1000;
+
+    const raidMob = window.game.createEnemyInstance('brawler', 700, 580, 'general');
+    raidMob._netId = 'e_raid_target_1';
+    window.game.enemies = [raidMob];
+
+    // Guest is much closer (60px vs 520px) -> enemy targets Guest!
+    const pickedClose = window.game.resolveCoopEnemyTarget(raidMob, 0.016);
+    assert.strictEqual(pickedClose, guestP, 'Raid/Co-op enemy targets closer Guest instead of always chasing Host');
+
+    // Host is downed -> enemy targets alive Guest even if closer to Host
+    raidMob.x = 200;
+    raidMob._coopTargetSlot = 1;
+    raidMob._coopRetargetTimer = 0.4;
+    hostP.isDead = true; hostP.hp = 0;
+    const pickedDowned = window.game.resolveCoopEnemyTarget(raidMob, 0.016);
+    assert.strictEqual(pickedDowned, guestP, 'Raid/Co-op enemy switches to alive Guest when Host is downed');
+
+    // Enemy hitting Guest in Raid relays pvp_hit with fromCoopProjectile=true
+    raidPkts.length = 0;
+    guestP.invincibleTimer = 0;
+    guestP.takeDamage(42, 8, false);
+    const relayHit = raidPkts.find(p => p.type === 'pvp_hit' && p.fromCoopProjectile === true);
+    assert.ok(relayHit && relayHit.damage === 42, 'Host relays Raid/Co-op enemy hit on Guest via fromCoopProjectile');
+
+    window.onlineManager.leaveMatch(false);
+    console.log('✓ TEST 19: Raid / Co-op Dual-Player Enemy Targeting & Guest Damage Relay passed');
   }
 
   console.log('\n================================================');

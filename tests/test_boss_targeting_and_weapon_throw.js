@@ -554,7 +554,7 @@ function createMockCtx() {
 
   const charMentions = res.rewards.filter((r) => /hứa vũ đại/i.test(r.text));
   assert.strictEqual(charMentions.length, 1, 'Tên nhân vật mở khóa Hứa Vũ Đại chỉ xuất hiện đúng 1 lần trong phần thưởng');
-  assert.ok(res.rewards.some((r) => r.type === 'story' && r.text === 'Mở Hồi II'), 'Phần thưởng cốt truyện giữ lại gọn "Mở Hồi II"');
+  assert.ok(res.rewards.some((r) => r.type === 'story' && r.text === 'Mở Chương II'), 'Phần thưởng cốt truyện giữ lại gọn "Mở Chương II"');
 
   console.log('✓ TEST 4: Bảng xếp hạng chiến thắng tính điểm chuẩn xác và khử sạch phần thưởng trùng lặp');
 }

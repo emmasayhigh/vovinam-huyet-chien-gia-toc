@@ -738,71 +738,94 @@
             fx.createNamCheoV2JawBite?.(gx + dir * 46, gy + gz - 46, dir, 1.12, 0.52, 0.46);
             emitTidalSplash(fx, gx + dir * 32, gy + gz - 20, dir, 10);
           } else if ((st === 'punch_straight' || st === 'punch_hook' || st === 'hook_run') && cross(0.30)) {
-            fx.createWaterSlashArc?.(gx + dir * 38, gy + gz - 58, dir, -0.22, 68);
-            fx.createNamCheoV2JawBite?.(gx + dir * 48, gy + gz - 58, dir, st === 'hook_run' ? 1.14 : 0.90, 0, 0.38);
-            emitTidalSplash(fx, gx + dir * 34, gy + gz - 30, dir, 9);
+            fx.createWaterSlashArc?.(gx + dir * 38, gy + gz - 58, dir, -0.22, 78);
+            fx.createNamCheoV2JawBite?.(gx + dir * 48, gy + gz - 58, dir, st === 'hook_run' ? 1.24 : 0.98, 0, 0.42);
+            fx.createShockRing?.(gx + dir * 56, gy + gz - 42, '#facc15');
+            fx.createHitSparks?.(gx + dir * 56, gy + gz - 56, 10, false, ['#10b981', '#fde047', '#67e8f9']);
+            emitTidalSplash(fx, gx + dir * 34, gy + gz - 30, dir, 12);
           } else if (st === 'dodge' && cross(0.06)) {
-            fx.createNamCheoV2JawBite?.(gx, gy - 48, dir, 0.92, 0, 0.42);
-            emitTidalSplash(fx, gx, gy, dir, 14);
+            fx.createNamCheoV2JawBite?.(gx, gy - 48, dir, 1.0, 0, 0.46);
+            fx.createShockRing?.(gx, gy, '#2dd4bf');
+            fx.createHitSparks?.(gx, gy - 46, 10, false, ['#67e8f9', '#facc15']);
+            emitTidalSplash(fx, gx, gy, dir, 16);
           } else if (st === 'counter_hand_strike' && cross(0.32)) {
-            fx.createNamCheoV2JawBite?.(gx + dir * 54, gy - 60, dir, 1.32, 0, 0.52);
+            fx.createNamCheoV2JawBite?.(gx + dir * 54, gy - 60, dir, 1.42, 0, 0.56);
             fx.createSonicBoomCone?.(gx + dir * 36, gy - 66, dir, '#10b981');
-            emitTidalSplash(fx, gx + dir * 40, gy - 26, dir, 14);
+            fx.createShockRing?.(gx + dir * 54, gy, '#facc15');
+            fx.createGroundCrack?.(gx + dir * 56, gy, 95, '#10b981');
+            fx.createHitSparks?.(gx + dir * 56, gy - 60, 18, true, ['#10b981', '#fde047', '#67e8f9']);
+            emitTidalSplash(fx, gx + dir * 40, gy - 26, dir, 18);
           } else if (st === 'counter_leg_strike' && cross(0.34)) {
-            fx.createNamCheoV2JawBite?.(gx + dir * 52, gy - 54, dir, 1.28, -0.35, 0.5);
-            fx.createNamCheoV2CrocCharge?.(gx, gy, dir, 0.92, 420, 0.85);
+            fx.createNamCheoV2JawBite?.(gx + dir * 52, gy - 54, dir, 1.38, -0.35, 0.54);
+            fx.createNamCheoV2CrocCharge?.(gx, gy, dir, 0.98, 440, 0.90);
             fx.createSonicBoomCone?.(gx + dir * 38, gy - 52, dir, '#34d399');
-            emitTidalSplash(fx, gx + dir * 44, gy - 12, dir, 16);
+            fx.createShockRing?.(gx + dir * 52, gy, '#facc15');
+            fx.createGroundCrack?.(gx + dir * 58, gy, 115, '#2dd4bf');
+            emitTidalSplash(fx, gx + dir * 44, gy - 12, dir, 20);
           } else if (st === 'wk' && cross(0.28)) {
-            fx.createNamCheoV2JawBite?.(gx + dir * 48, gy + gz - 52, dir, 1.14, 0.25, 0.46);
-            fx.createNamCheoV2CrocCharge?.(gx - dir * 32, gy + gz, dir, 0.85, 440, 0.72);
+            fx.createNamCheoV2JawBite?.(gx + dir * 48, gy + gz - 52, dir, 1.24, 0.25, 0.50);
+            fx.createNamCheoV2CrocCharge?.(gx - dir * 32, gy + gz, dir, 0.92, 460, 0.78);
             fx.createSonicBoomCone?.(gx + dir * 36, gy + gz - 58, dir, '#10b981');
-            emitTidalSplash(fx, gx + dir * 36, gy + gz - 18, dir, 14);
+            fx.createShockRing?.(gx + dir * 48, gy, '#facc15');
+            fx.createGroundCrack?.(gx + dir * 48, gy, 92, '#10b981');
+            emitTidalSplash(fx, gx + dir * 36, gy + gz - 18, dir, 18);
           } else if (st === 'kick_roundhouse' && cross(0.32)) {
-            fx.createWaterSlashArc?.(gx + dir * 44, gy + gz - 54, dir, 0.16, 82);
-            fx.createNamCheoV2JawBite?.(gx + dir * 46, gy + gz - 50, dir, 1.04, -0.15, 0.42);
-            emitTidalSplash(fx, gx + dir * 36, gy + gz - 20, dir, 12);
+            fx.createWaterSlashArc?.(gx + dir * 44, gy + gz - 54, dir, 0.16, 92);
+            fx.createNamCheoV2JawBite?.(gx + dir * 46, gy + gz - 50, dir, 1.14, -0.15, 0.46);
+            fx.createShockRing?.(gx + dir * 48, gy, '#2dd4bf');
+            emitTidalSplash(fx, gx + dir * 36, gy + gz - 20, dir, 15);
           } else if (st === 'kick_sweep' && cross(0.34)) {
-            fx.createNamCheoV2JawBite?.(gx + dir * 44, gy - 24, dir, 1.12, 0.16, 0.44);
-            fx.createCrocodileTailSweep?.(gx + dir * 24, gy - 12, dir, 95);
-            emitTidalSplash(fx, gx + dir * 38, gy, dir, 16);
+            fx.createNamCheoV2JawBite?.(gx + dir * 44, gy - 24, dir, 1.20, 0.16, 0.48);
+            fx.createCrocodileTailSweep?.(gx + dir * 24, gy - 12, dir, 112);
+            fx.createGroundCrack?.(gx + dir * 48, gy, 96, '#10b981');
+            emitTidalSplash(fx, gx + dir * 38, gy, dir, 20);
           } else if (st === 'flying_kick') {
             if (cross(0.16)) {
-              fx.createNamCheoV2JawBite?.(gx + dir * 36, gy + gz - 48, dir, 1.14, 0.18, 0.45);
-              emitTidalSplash(fx, gx + dir * 24, gy + gz - 20, dir, 12);
+              fx.createNamCheoV2JawBite?.(gx + dir * 36, gy + gz - 48, dir, 1.24, 0.18, 0.48);
+              fx.createHitSparks?.(gx + dir * 42, gy + gz - 46, 14, true, ['#67e8f9', '#fde047']);
+              emitTidalSplash(fx, gx + dir * 24, gy + gz - 20, dir, 15);
             }
             if (cross(0.42)) {
-              fx.createNamCheoV2CrocCharge?.(gx - dir * 20, gy + gz, dir, 0.86, 480, 0.65);
+              fx.createNamCheoV2CrocCharge?.(gx - dir * 20, gy + gz, dir, 0.94, 500, 0.72);
               fx.createSonicBoomCone?.(gx + dir * 38, gy + gz - 56, dir, '#10b981');
+              fx.createShockRing?.(gx + dir * 40, gy, '#facc15');
             }
           } else if (st === 'ultimate_rush') {
             if (cross(0.02)) {
-              fx.triggerNamCheoV2RiverBackdrop?.(2.55);
-              fx.createNamCheoV2CrocPackWave?.(gx, gy, dir, 1.48);
-              fx.createNamCheoV2MegaTsunami?.(gx, gy, dir, 1.50);
-              emitTidalSplash(fx, gx, gy, dir, 26);
+              fx.triggerNamCheoV2RiverBackdrop?.(2.65);
+              fx.triggerFlash?.('#67e8f9', 0.28);
+              fx.createNamCheoV2CrocPackWave?.(gx, gy, dir, 1.56);
+              fx.createNamCheoV2MegaTsunami?.(gx, gy, dir, 1.60);
+              fx.createShockRing?.(gx + dir * 48, gy, '#facc15');
+              emitTidalSplash(fx, gx, gy, dir, 30);
               fx.addFloatingText?.('🐊 NGŨ TÚC THỦY TÔN — ĐẠI HỒNG THỦY CÁ SẤU!', gx, gy - 180, 'ultimate');
             }
             if (cross(0.32) || cross(0.62) || cross(0.84)) {
-              fx.createNamCheoV2JawBite?.(gx + dir * 74, gy - 58, dir, 1.38, 0, 0.46);
-              fx.createWaterSlashArc?.(gx + dir * 68, gy - 54, dir, 0, 96);
+              fx.createNamCheoV2JawBite?.(gx + dir * 74, gy - 58, dir, 1.46, 0, 0.50);
+              fx.createWaterSlashArc?.(gx + dir * 68, gy - 54, dir, 0, 108);
               fx.createSonicBoomCone?.(gx + dir * 56, gy - 58, dir, '#10b981');
-              emitTidalSplash(fx, gx + dir * 48, gy - 14, dir, 18);
+              fx.createShockRing?.(gx + dir * 74, gy, '#facc15');
+              fx.createHitSparks?.(gx + dir * 74, gy - 58, 16, true, ['#10b981', '#fde047', '#67e8f9']);
+              emitTidalSplash(fx, gx + dir * 48, gy - 14, dir, 22);
             }
           } else if (st === 'victory_namcheo_v2') {
             if (cross(0.04)) {
               fx.triggerNamCheoV2RiverBackdrop?.(4.2);
               fx.createNamCheoV2SeaSplashPool?.(gx, gy, dir, 3.8);
+              fx.createShockRing?.(gx, gy, '#2dd4bf');
               fx.addFloatingText?.('🐊 NGŨ TÚC THỦY TÔN — QUY HẢI!', gx, gy - 175, 'ultimate');
             }
             if (cross(0.24)) {
-              fx.createNamCheoV2JawBite?.(gx + dir * 22, gy - 88, dir, 1.28, -0.58, 0.55);
-              emitTidalSplash(fx, gx + dir * 18, gy - 20, dir, 16);
+              fx.createNamCheoV2JawBite?.(gx + dir * 22, gy - 88, dir, 1.36, -0.58, 0.58);
+              fx.createHitSparks?.(gx + dir * 22, gy - 82, 16, true, ['#67e8f9', '#fde047']);
+              emitTidalSplash(fx, gx + dir * 18, gy - 20, dir, 20);
             }
             if (cross(0.64)) {
-              emitTidalSplash(fx, gx + dir * 62, gy + 4, dir, 28);
+              emitTidalSplash(fx, gx + dir * 62, gy + 4, dir, 32);
               fx.createShockRing?.(gx + dir * 62, gy + 4, '#10b981');
-              fx.triggerScreenShake?.(12, 0.35);
+              fx.createShockRing?.(gx + dir * 62, gy + 4, '#facc15');
+              fx.triggerFlash?.('#67e8f9', 0.22);
+              fx.triggerScreenShake?.(14, 0.38);
               fx.addFloatingText?.('🌊 ÙM!! CÁ SẤU HẠ THỦY!', gx + dir * 62, gy - 135, 'crit');
             }
           }
@@ -927,7 +950,9 @@
           const inReach = (Math.abs(e.x - player.x) < reachX && Math.abs(e.y - player.y) < 75) || player.hitTargets.has(e.id);
           if (inReach) {
             player.hitTargets.add(e.id);
-            e.x = player.x + player.facing * (50 + rushIdx * 12);
+            const desiredX = player.x + player.facing * (50 + rushIdx * 12);
+            if (window.applyPullToTarget) window.applyPullToTarget(player, e, desiredX, { bossPullRatio: 0.55 });
+            else e.x = desiredX;
             e.y = player.y;
             e.vx = player.vx;
             e.vz = 0;

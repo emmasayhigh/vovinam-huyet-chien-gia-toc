@@ -33,8 +33,8 @@ class PlayerDamage extends window.PlayerBase {
 
     const isPvpActive = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
     const poiseWeight = (this._pvpHitMeta && this._pvpHitMeta.weight) || (isKnockdown ? 'heavy' : 'light');
-    // Chủ động Phản Đòn Vovinam (U+J / U+K) trước đòn pvp_hit trực tiếp từ đối thủ Online
-    if (isPvpActive && !this.isRemotePlayer && !this.pendingHit &&
+    // Chủ động Phản Đòn Vovinam (U+J / U+K) trước đòn pvp_hit trực tiếp từ đối thủ Online (tuyệt kỹ không thể phản đòn, chỉ có thể né khỏi vùng hoặc đỡ)
+    if (isPvpActive && !this.isRemotePlayer && !this.pendingHit && poiseWeight !== 'ultimate' &&
         (this.state === 'counter_hand_prep' || this.state === 'counter_leg_prep') &&
         this.activeCounterWindow > 0) {
       const isHand = (this.activeCounterType === 'hand' || this.state === 'counter_hand_prep');

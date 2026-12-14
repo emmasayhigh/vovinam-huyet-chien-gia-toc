@@ -206,6 +206,9 @@
         }
       ],
       unlockTargets: [],
+      unlockSkins: [
+        { charId: 'dinhan', skinId: 'loigiap', cost: 10, label: '⚡ SKIN TỬ LÔI HẮC LÂN (TÍM) — Triệu Đình An', image: 'assets/images/characters/char_dinhan_loigiap.jpg' }
+      ],
       exchangeReward: { cost: 6, gold: 1800, diamonds: 80 }
     }
   ];

@@ -53,9 +53,9 @@
       styleType: 'boss_dunghai',
       portrait: 'boss_dunghai',
       playable: true,
-      role: 'Kẻ bị khai trừ khỏi họ Phó sau 7 năm lưu đày vùng tuyết Hắc Long Giang — liên minh cùng thợ câu Ngô Đào Tử và Thiên Khánh mưu hại Đàn Em Họ Phó.',
+      role: 'Kẻ bị khai trừ khỏi họ Phó sau 7 năm lưu đày vùng tuyết Hắc Long Giang — liên minh cùng thợ câu Ngô Đào Tử và Thiên Khánh mưu hại Phó Mộc Đăng.',
       motive: 'Ôm hận 7 năm lưu đày mất hết danh phận và biết ai đã cố tình ngụy tạo ngày ký lệnh khai trừ; trong nỗi oán hận, hắn câu kết với Ngô Đào Tử dựng bẫy bờ Tây Hồ.',
-      bio: 'Trong những năm bị lưu đày ở Hắc Long Giang, Dung Hải kết thân với Ngô Đào Tử — cao thủ Thái Cực Điếu Pháp từng bắt nạt Đàn Em Họ Phó thuở nhỏ — và nhận sự tiếp tay của Châu Ngọc Thiên Khánh. Hắn dẫn đường cho quân Triệu Vinh Tâm lên Thập Vạn Đại Sơn trước khi bị Hoàng Anh quật ngã, rồi phối hợp kế hoạch phục kích Đàn Em Họ Phó bên hồ Hàng Châu trước khi bị bóc trần và áp giải về gia tộc chuộc tội.',
+      bio: 'Trong những năm bị lưu đày ở Hắc Long Giang, Dung Hải kết thân với Ngô Đào Tử — cao thủ Thái Cực Điếu Pháp từng bắt nạt Phó Mộc Đăng thuở nhỏ — và nhận sự tiếp tay của Châu Ngọc Thiên Khánh. Hắn dẫn đường cho quân Triệu Vinh Tâm lên Thập Vạn Đại Sơn trước khi bị Hoàng Anh quật ngã, rồi phối hợp kế hoạch phục kích Phó Mộc Đăng bên hồ Hàng Châu trước khi bị bóc trần và áp giải về gia tộc chuộc tội.',
       fightingStyle: 'Nhịp bất quy tắc, đánh lừa, thình lình áp sát, dùng môi trường, hội thoại tâm lý giữa trận.',
       strengths: 'Không có rhythm cố định nên khó đọc, có pha cancel, cấu rỉa từ xa bằng đồ vật môi trường.',
       weaknesses: 'Bị lộ quá khứ khi nói nhiều — giai đoạn cuối để lộ động cơ thật sự, cũng là lúc hắn dễ tổn thương nhất.',
@@ -70,7 +70,7 @@
       stats: { power: 3, speed: 4, defense: 2, technique: 5, range: 4 },
       relations: [
         { who: 'Đàn Em Họ Phó', rel: 'Người ký lệnh khai trừ lưu đày 7 năm ở Hắc Long Giang' },
-        { who: 'Ngô Đào Tử', rel: 'Bạn thân thời lưu đày — cùng lập kế hoạch Thái Cực Điếu Pháp bẫy Đàn Em Họ Phó bên Tây Hồ' },
+        { who: 'Ngô Đào Tử', rel: 'Bạn thân thời lưu đày — cùng lập kế hoạch Thái Cực Điếu Pháp bẫy Phó Mộc Đăng bên Tây Hồ' },
         { who: 'Châu Ngọc Thiên Khánh', rel: 'Kẻ cung cấp tin giả và công ty bình phong tiếp tay cho âm mưu Tây Hồ' },
         { who: 'Phó Đặng Hoàng Anh', rel: 'Người gạt phăng cán cuốc đánh gãy vai Dung Hải khi hắn toan đánh lén trên núi' }
       ],

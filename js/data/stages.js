@@ -312,7 +312,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'ĐÀN EM HỌ PHÓ',
         role: 'ĐẶC TRÁCH CÔNG NGHỆ HỌ PHÓ',
         avatar: 'danempho',
-        text: 'Danh sách liên hệ dẫn thẳng tới Hàng Châu. Đình Bích Lâm — bạn sinh tử của em hai Văn Anh — đang giữ phần bản sao bị cắt.'
+        text: 'Danh sách liên hệ dẫn thẳng tới Hàng Châu. Đình Bích Lâm — bạn sinh tử của Anh Hai Văn Anh — đang giữ phần bản sao bị cắt.'
       },
       {
         speaker: 'NGÔ NHẤT NGHỊ',
@@ -727,7 +727,7 @@ const STAGE_DEFINITIONS = {
         speaker: 'NGÔ NHẤT NGHỊ',
         role: 'SÁT THẦN VIỆT VÕ ĐẠO',
         avatar: 'nghi',
-        text: 'Hoa viên Hồ Kim Kê — nơi tình nghĩa năm xưa giữa Đàn Em Họ Phó và Ngô Giang Mạnh vỡ nát. Bão tuyết đang nổi lên...'
+        text: 'Hoa viên Hồ Kim Kê — nơi tình nghĩa năm xưa giữa Phó Mộc Đăng và Ngô Giang Mạnh vỡ nát. Bão tuyết đang nổi lên...'
       }
     ]
   },

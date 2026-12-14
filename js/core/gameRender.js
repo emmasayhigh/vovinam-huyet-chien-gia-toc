@@ -135,6 +135,15 @@ class GameRender extends window.GameStory {
         const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.35)));
         const arc = vp < 0.12 ? 0 : (vp < 0.56 ? Math.sin(((vp - 0.12) / 0.44) * Math.PI) : 0);
         focusOffsetY = 78 + 145 * arc;
+      } else if (w.state === 'victory_quydaxoa') {
+        const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.65)));
+        // Kéo nhẹ góc máy lên cao để thu trọn Cổng Địa Ngục & dáng đứng Chúa Tể Hỏa Ngục
+        const gateReveal = vp < 0.16 ? 0 : Math.min(1, (vp - 0.16) / 0.24);
+        focusOffsetY = 78 + 38 * gateReveal;
+      } else if (w.state === 'victory_daotu_cyberpunk') {
+        const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.55)));
+        const gateReveal = vp < 0.16 ? 0 : Math.min(1, (vp - 0.16) / 0.24);
+        focusOffsetY = 78 + 42 * gateReveal;
       }
       const wx = Math.max(this.width * 0.16, Math.min(this.width * 0.84, targetX - this.camera.x));
       const wy = Math.max(this.height * 0.16, Math.min(this.height * 0.76, (w.y + (w.z || 0)) - focusOffsetY));
@@ -162,6 +171,12 @@ class GameRender extends window.GameStory {
     }
     if (window.effectManager && typeof window.effectManager.renderNamCheoV2RiverBackdrop === 'function' && !inMenu) {
       window.effectManager.renderNamCheoV2RiverBackdrop(this.ctx, this.width, this.height);
+    }
+    if (window.effectManager && typeof window.effectManager.renderOniInfernalBackdrop === 'function' && !inMenu) {
+      window.effectManager.renderOniInfernalBackdrop(this.ctx, this.width, this.height, this.camera);
+    }
+    if (window.effectManager && typeof window.effectManager.renderCyberpunkBackdrop === 'function' && !inMenu) {
+      window.effectManager.renderCyberpunkBackdrop(this.ctx, this.width, this.height, this.camera);
     }
 
     // 1b. Vẽ Vũ khí rơi trên nền đất
@@ -213,6 +228,10 @@ class GameRender extends window.GameStory {
     }
     const replacement = !inMenu && this.player?.getCombatReplacement?.();
     if (replacement) rawList.push(replacement);
+    const extraAllies = !inMenu && this.player?.getExtraAllies?.();
+    if (Array.isArray(extraAllies) && extraAllies.length) {
+      for (const ally of extraAllies) rawList.push(ally);
+    }
     const renderList = rawList.filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.y));
     renderList.sort((a, b) => a.y - b.y);
 
@@ -282,6 +301,14 @@ class GameRender extends window.GameStory {
     }
 
     this.ctx.restore(); // Khôi phục rung màn hình & camera zoom
+
+    // 5h. Lớp Tiền Cảnh Hỏa Ngục Quỷ Dạ Xoa & Đô Thị Cyberpunk (góc viền khung hình, dưới HUD & screen flash)
+    if (window.effectManager && typeof window.effectManager.renderOniInfernalForeground === 'function' && !inMenu) {
+      window.effectManager.renderOniInfernalForeground(this.ctx, this.width, this.height, this.camera);
+    }
+    if (window.effectManager && typeof window.effectManager.renderCyberpunkForeground === 'function' && !inMenu) {
+      window.effectManager.renderCyberpunkForeground(this.ctx, this.width, this.height, this.camera);
+    }
 
     // 6. Vẽ Hiệu Ứng Lớp Phủ Màn Hình (Mưa, chớp flash)
     if (window.effectManager) {

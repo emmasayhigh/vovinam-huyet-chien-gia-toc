@@ -5,6 +5,9 @@
  */
 
 (function () {
+  const isLoiGiapSkin = (e) => !!(e && e.equippedSkin === 'loigiap');
+  const isPvpOnlineMatch = () => !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
+
   window.CharacterRegistry.register({
     id: 'dinhan',
     uiSlotOrder: 3,
@@ -448,34 +451,73 @@
         const cross = (t) => prevP < t && p >= t;
         const dir = e.facing || 1;
         const gx = e.x || 0, gy = e.y || 580;
+        const isLG = isLoiGiapSkin(e);
         if (st === 'dodge' && cross(0.08)) {
           fx.createDust(gx, gy, 10, 42);
-          fx.createPhoenixWingFlare(gx, gy - 55, dir, 0.32);
+          if (isLG) {
+            fx.createShockRing(gx, gy, '#a855f7', 92);
+            fx.createLightningArc?.(gx - dir * 24, gy - 58, gx + dir * 32, gy - 68, '#c084fc');
+          } else {
+            fx.createPhoenixWingFlare(gx, gy - 55, dir, 0.32);
+          }
         } else if (st === 'counter_hand_strike') {
-          if (cross(0.06)) fx.createPhoenixWingFlare(gx, gy - 62, dir, 0.36);
+          if (cross(0.06)) {
+            if (isLG) fx.createLightningArc?.(gx - dir * 18, gy - 72, gx + dir * 48, gy - 52, '#c084fc');
+            else fx.createPhoenixWingFlare(gx, gy - 62, dir, 0.36);
+          }
           if (cross(0.42)) {
-            fx.createSacredDome(gx + dir * 48, gy, 118, 0.42);
-            fx.createGroundCrack(gx + dir * 48, gy, 105, '#f59e0b');
+            if (isLG) {
+              fx.createShockRing(gx + dir * 48, gy, '#a855f7', 128);
+              fx.createGroundCrack(gx + dir * 48, gy, 115, '#c084fc');
+              fx.createThunderStrike?.(gx + dir * 48, gy, '#c084fc');
+            } else {
+              fx.createSacredDome(gx + dir * 48, gy, 118, 0.42);
+              fx.createGroundCrack(gx + dir * 48, gy, 105, '#f59e0b');
+            }
           }
         } else if (st === 'punch_hook' && cross(0.38)) {
-          fx.createEnergySparks(gx + dir * 64, gy - 72, 7);
+          if (isLG) fx.createLightningArc?.(gx + dir * 18, gy - 74, gx + dir * 74, gy - 68, '#c084fc');
+          else fx.createEnergySparks(gx + dir * 64, gy - 72, 7);
         } else if (st === 'wk' && cross(0.34)) {
-          fx.createPhoenixWingFlare(gx, gy - 58, dir, 0.34);
-          fx.createSonicBoomCone(gx + dir * 48, gy - 62, dir, '#f97316');
+          if (isLG) {
+            fx.createLightningArc?.(gx - dir * 16, gy - 66, gx + dir * 56, gy - 56, '#a855f7');
+            fx.createSonicBoomCone(gx + dir * 48, gy - 62, dir, '#a855f7');
+          } else {
+            fx.createPhoenixWingFlare(gx, gy - 58, dir, 0.34);
+            fx.createSonicBoomCone(gx + dir * 48, gy - 62, dir, '#f97316');
+          }
         } else if (st === 'kick_roundhouse' && cross(0.42)) {
-          fx.createGroundCrack(gx + dir * 50, gy, 88, '#f59e0b');
+          fx.createGroundCrack(gx + dir * 50, gy, 88, isLG ? '#a855f7' : '#f59e0b');
         } else if (st === 'kick_sweep' && cross(0.42)) {
-          fx.createGroundCrack(gx + dir * 56, gy, 110, '#f59e0b');
+          fx.createGroundCrack(gx + dir * 56, gy, 110, isLG ? '#a855f7' : '#f59e0b');
           fx.createDust(gx + dir * 42, gy, 12, 48);
         } else if (st === 'boss_bash') {
-          if (cross(0.12)) fx.createPhoenixWingFlare(gx, gy - 58, dir, 0.42);
-          if (cross(0.44)) fx.createSacredDome(gx + dir * 56, gy, 110, 0.38);
+          if (cross(0.12)) {
+            if (isLG) fx.createLightningArc?.(gx - dir * 20, gy - 64, gx + dir * 48, gy - 58, '#c084fc');
+            else fx.createPhoenixWingFlare(gx, gy - 58, dir, 0.42);
+          }
+          if (cross(0.44)) {
+            if (isLG) fx.createShockRing(gx + dir * 56, gy, '#a855f7', 120);
+            else fx.createSacredDome(gx + dir * 56, gy, 110, 0.38);
+          }
         } else if (st === 'ultimate_bash') {
-          if (cross(0.06)) fx.createPhoenixWingFlare(gx, gy - 62, dir, 0.5);
-          if (cross(0.24)) fx.createSonicBoomCone(gx + dir * 42, gy - 60, dir, '#f97316');
+          if (cross(0.06)) {
+            if (isLG) {
+              fx.createShockRing(gx, gy, '#a855f7', 110);
+              fx.createLightningArc?.(gx - dir * 28, gy - 70, gx + dir * 60, gy - 58, '#38bdf8');
+            } else {
+              fx.createPhoenixWingFlare(gx, gy - 62, dir, 0.5);
+            }
+          }
+          if (cross(0.24)) fx.createSonicBoomCone(gx + dir * 42, gy - 60, dir, isLG ? '#a855f7' : '#f97316');
           if (cross(0.68)) {
-            fx.createSacredDome(gx + dir * 50, gy, 165, 0.52);
-            fx.createPhoenixWingFlare(gx + dir * 30, gy - 65, dir, 0.55);
+            if (isLG) {
+              fx.createThunderStrike?.(gx + dir * 50, gy, '#c084fc');
+              fx.createShockRing(gx + dir * 50, gy, '#38bdf8', 175);
+            } else {
+              fx.createSacredDome(gx + dir * 50, gy, 165, 0.52);
+              fx.createPhoenixWingFlare(gx + dir * 30, gy - 65, dir, 0.55);
+            }
           }
         }
       }
@@ -620,21 +662,29 @@
         duration: 1.15
       },
       execute(player, st, dt, enemies, { p, hitEnemy }) {
+        const isLG = isLoiGiapSkin(player);
+        const inPvp = isPvpOnlineMatch();
         if (p < 0.6) {
           player.vx = player.facing * 760;
           if (window.effectManager) {
-            if (Math.random() < 0.75) window.effectManager.addGhostTrail(player, 'rgba(250, 204, 21, 0.85)');
-            if (Math.random() < 0.45) window.effectManager.createSonicBoomCone(player.x + player.facing * 40, player.y - 50, player.facing, '#f59e0b');
-            if (Math.random() < 0.4) window.effectManager.createLightningArc(player.x - player.facing * 20, player.y - 45, player.x + player.facing * 55, player.y - 45, '#facc15');
+            if (Math.random() < 0.75) window.effectManager.addGhostTrail(player, isLG ? 'rgba(168, 85, 247, 0.85)' : 'rgba(250, 204, 21, 0.85)');
+            if (Math.random() < 0.45) window.effectManager.createSonicBoomCone(player.x + player.facing * 40, player.y - 50, player.facing, isLG ? '#a855f7' : '#f59e0b');
+            if (Math.random() < 0.4) window.effectManager.createLightningArc(player.x - player.facing * 20, player.y - 45, player.x + player.facing * 55, player.y - 45, isLG ? '#38bdf8' : '#facc15');
           }
           let bashIdx = 0;
           for (const e of enemies) {
             if (e.isDead) continue;
+            if (inPvp && e.isRemotePlayer && player._pvpUltZone && window.PlayerUltimate?.isInsidePvpUltZone &&
+                !window.PlayerUltimate.isInsidePvpUltZone(player._pvpUltZone, e)) {
+              continue;
+            }
             const inReach = (Math.abs(e.x - player.x) < 145 && Math.abs(e.y - player.y) < 70) || player.hitTargets.has(e.id);
             if (inReach) {
               const isFirst = !player.hitTargets.has(e.id);
               player.hitTargets.add(e.id);
-              e.x = player.x + player.facing * (52 + bashIdx * 12);
+              const desiredX = player.x + player.facing * (52 + bashIdx * 12);
+              if (window.applyPullToTarget) window.applyPullToTarget(player, e, desiredX, { bossPullRatio: 0.55 });
+              else e.x = desiredX;
               e.y = player.y;
               e.vx = player.vx;
               e.vz = 0;
@@ -649,7 +699,7 @@
                 if (window.effectManager) {
                   window.effectManager.triggerScreenShake(12, 0.25);
                   window.effectManager.createHitSparks(e.x, e.y - 60, 10, true);
-                  window.effectManager.createShockRing(e.x, e.y, '#f59e0b');
+                  window.effectManager.createShockRing(e.x, e.y, isLG ? '#a855f7' : '#f59e0b');
                 }
                 if (window.audioManager) window.audioManager.playBlock();
               }
@@ -660,13 +710,17 @@
           player.vx = 0;
           const impactX = player.x + player.facing * 50;
           if (window.effectManager) {
-            window.effectManager.createThunderStrike(impactX, player.y, '#facc15');
-            window.effectManager.createUltimateBlast(impactX, player.y - 40, { primary: '#f97316', secondary: '#fef08a', flash: '#facc15' });
-            window.effectManager.createSacredDome(impactX, player.y, 175, 0.52);
-            window.effectManager.createGroundCrack(impactX, player.y, 180, '#f59e0b');
+            window.effectManager.createThunderStrike(impactX, player.y, isLG ? '#c084fc' : '#facc15');
+            window.effectManager.createUltimateBlast(
+              impactX, player.y - 40,
+              isLG ? { primary: '#a855f7', secondary: '#38bdf8', flash: '#f5d0fe' } : { primary: '#f97316', secondary: '#fef08a', flash: '#facc15' }
+            );
+            if (isLG) window.effectManager.createShockRing(impactX, player.y, '#a855f7', 195);
+            else window.effectManager.createSacredDome(impactX, player.y, 175, 0.52);
+            window.effectManager.createGroundCrack(impactX, player.y, 180, isLG ? '#c084fc' : '#f59e0b');
             window.effectManager.createDust(impactX, player.y, 30, 200);
             window.effectManager.triggerScreenShake(26, 0.65);
-            window.effectManager.triggerFlash('#facc15', 0.7);
+            window.effectManager.triggerFlash(isLG ? '#a855f7' : '#facc15', 0.7);
           }
           if (window.audioManager) {
             window.audioManager.playHeavyHit();

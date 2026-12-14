@@ -23,7 +23,9 @@ const catalog = {
     ['skin_dinhan_bachhac', 'Cận Vệ Bạch Hạc — Triệu Đình An'],
     ['skin_dunghai_truongbach', 'Lữ Khách Trường Bạch — Phó Dung Hải'],
     ['skin_giangmanh_macy', 'Mặc Y Đoạn Nghĩa — Ngô Giang Mạnh'],
-    ['skin_danhthuan_thudam', 'Thủ Đầm Tây Hồ — Đình Danh Thuần']
+    ['skin_danhthuan_thudam', 'Thủ Đầm Tây Hồ — Đình Danh Thuần'],
+    ['skin_daotu_cyberpunk', 'Thiên Võng 2099 — Ngô Đào Tử'],
+    ['skin_dinhan_loigiap', 'Tử Lôi Hắc Lân — Triệu Đình An']
   ],
   raidMaterials: [
     ['koi_jade', 'Lệnh Bài Cá Koi (Raid I)'],

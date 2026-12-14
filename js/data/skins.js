@@ -450,29 +450,29 @@
 
   registry.registerRuntimeStyle('bichlam', 'namcheo_v2', {
     style: {
-      gi: '#047857',
-      giD: '#022c22',
-      giL: '#34d399',
-      pants: '#0f172a',
-      pantsD: '#020617',
+      gi: '#11181c',
+      giD: '#070b0e',
+      giL: '#10b981',
+      pants: '#131b21',
+      pantsD: '#090e12',
       belt: '#0d9488',
-      beltD: '#115e59',
+      beltD: '#065f46',
       beltTrim: '#facc15',
-      cuffTrim: '#fbbf24',
-      under: '#022c22',
+      cuffTrim: '#facc15',
+      under: '#0b1318',
+      hair: '#141b20',
+      hairStyle: 'spiky',
       sleeveless: false,
       vest: false,
       bareBiceps: false,
-      crimsonScarf: true,
-      scarfColor: '#14b8a6',
-      stripedWraps: true,
-      wrapColor: '#2dd4bf',
+      crimsonScarf: false,
+      stripedWraps: false,
       crocGauntlets: true,
       namCheoV2Armor: true,
       shoes: 'brawler_boots',
-      shoeColor: '#064e3b',
-      eyeColor: '#22d3ee',
-      aura: '#10b981'
+      shoeColor: '#0f3d36',
+      eyeColor: '#5efce8',
+      aura: '#2dd4bf'
     },
     trailProfile: {
       primary: '#10b981',
@@ -700,11 +700,11 @@
     },
     trailProfile: {
       primary: '#991b1b',
-      secondary: '#facc15',
+      secondary: '#ea580c',
       core: '#fef08a',
       width: 16,
       dual: true,
-      dodgeGhost: 'rgba(220, 38, 38, 0.7)'
+      dodgeGhost: 'rgba(185, 28, 28, 0.72)'
     },
     cinematic: {
       title: 'QUỶ DẠ XOA • CHÂU NGỌC THIÊN KHÁNH',
@@ -1165,6 +1165,100 @@
   });
 
   // =========================================================================
+  // 10. NGÔ ĐÀO TỬ — SKIN THẦN PHẨM (VÀNG): THIÊN VÕNG 2099 — CYBER NGƯ ĐẾ
+  // =========================================================================
+  registry.register('daotu', {
+    id: 'cyberpunk',
+    name: 'Thiên Võng 2099 — Cyber Ngư Đế',
+    shortName: 'Cyber Ngư Đế ⚡',
+    tier: SKIN_TIERS.thien.tier,
+    tierKey: 'thien',
+    badgeClass: SKIN_TIERS.thien.badgeClass,
+    rarity: SKIN_TIERS.thien.rarity,
+    themeClass: SKIN_TIERS.thien.themeClass,
+    image: 'assets/images/characters/char_daotu_cyberpunk.jpg',
+    styleKey: 'daotu_cyberpunk',
+    shopSkin: true,
+    shopKey: 'skin_daotu_cyberpunk',
+    shopCurrency: 'diamond',
+    shopPrice: 150,
+    shopRibbon: '💛 THẦN PHẨM • NGÔ ĐÀO TỬ',
+    shopRoleSub: 'TRANG PHỤC THẦN PHẨM (VÀNG) • CYBERPUNK 2099 • FULL HIỆU ỨNG & CHIẾN THẮNG',
+    quote: '“Thiên võng 2099 buông xuống biển số — một đường cước xung kích, một nhát roi plasma, thu gọn cả cơ giáp vạn cân!”',
+    bio: 'Trang phục Thần Phẩm (Bậc Vàng) Cyberpunk dành riêng cho Ngô Đào Tử: khoác áo giáp công nghệ hắc diện thạch viền neon lam-tím, thắt đai Thái Cực vàng kim, đội nón lá sợi carbon phát sáng vòng quang học và cầm Cần Câu Plasma Thiên Võng. Toàn bộ đòn đấm, đá, né, phản đòn, Tuyệt Kỹ và Chiến Thắng đều chuyển hóa thành trình diễn Cyberpunk 2099!',
+    skillsGrid: [
+      { key: 'J / J→J / S+J', name: 'Roi Plasma & Xung Nổ Glitch EMP' },
+      { key: 'K / K→K / S+K', name: 'Cước Xung Kích Lục Giác & Vòng Holo Bát Quái' },
+      { key: 'L / W+J / W+U', name: 'Thuấn Ảnh Wireframe, Cột Laser & Kéo Mồi Thiên Võng' },
+      { key: 'I & Chiến Thắng', name: 'Đô Thị 2099: Cơ Giáp Cá Vạn Cân & Ngư Đế Thăng Hoa' }
+    ],
+    passiveNote: {
+      icon: '⚡',
+      title: 'Bộ Hiệu Ứng Cyberpunk Toàn Phần (Non-P2W):',
+      desc: 'Đầy đủ hiệu ứng Cyberpunk riêng cho từng đòn đánh tay, đá chân, trên không, né glitch, phản đòn, nội tại EMP Thủy Lôi 3 tầng, Tuyệt Kỹ mở nền Đô Thị Cyberpunk 2099 triệu gọi Cơ Giáp Cá Vạn Cân và màn trình diễn Chiến Thắng riêng cùng Linh Ngư Hologram!'
+    },
+    fx: ['⚡ Nón Lá Carbon & Cần Câu Plasma 2099', '💥 Full VFX Đấm/Đá/Né/Phản Đòn Cyberpunk', '🏙️ Ulti & Chiến Thắng Đô Thị Cyberpunk + Cơ Giáp Cá Vạn Cân'],
+    sub: 'Trang phục Thần Phẩm (Bậc Vàng): Nón lá carbon vòng quang học, Cần Plasma Thiên Võng, full hiệu ứng đấm tay đá chân Cyberpunk, Ulti Đô Thị 2099 + Cơ Giáp Cá Vạn Cân và Victory Emote riêng!',
+    toast: '⚡ Đã trang bị Thần Phẩm: Thiên Võng 2099 — Cyber Ngư Đế!'
+  });
+
+  registry.registerRuntimeStyle('daotu', 'cyberpunk', {
+    style: {
+      archetype: 'taichi_angler',
+      tactical: true,
+      cyberTrench: true,
+      coat: true,
+      coatColor: '#0b1120',
+      coatD: '#050814',
+      coatTrim: '#00f5ff',
+      liningColor: '#d946ef',
+      quantumGauntlets: true,
+      wovenHat: true,
+      cyberHat: true,
+      stripedWraps: true,
+      weapon: 'fishing_rod',
+      cyberRod: true,
+      weaponLen: 56,
+      hair: '#0f172a',
+      hairStyle: 'slicked',
+      jawStyle: 'lean_angular',
+      skin: '#e5b996',
+      gi: '#090e1a',
+      giD: '#04070e',
+      giL: '#00f5ff',
+      pants: '#0b1120',
+      pantsD: '#050814',
+      belt: '#facc15',
+      beltD: '#a16207',
+      beltTrim: '#00f5ff',
+      cuffTrim: '#00f5ff',
+      under: '#020617',
+      shoes: 'cyber_boots',
+      shoeColor: '#090e1a',
+      eyeColor: '#00f5ff',
+      glowingEyes: '#00f5ff',
+      aura: '#00f5ff',
+      glow: true
+    },
+    trailProfile: {
+      primary: '#00f5ff',
+      secondary: '#d946ef',
+      core: '#fef08a',
+      width: 15,
+      dual: true,
+      dodgeGhost: 'rgba(0, 245, 255, 0.72)'
+    },
+    cinematic: {
+      title: 'CYBER NGƯ ĐẾ • NGÔ ĐÀO TỬ',
+      ult: 'THIÊN VÕNG 2099 — CƠ GIÁP CÁ VẠN CÂN',
+      color: '#00f5ff',
+      accent: '#d946ef',
+      style: 'lightning',
+      duration: 1.40
+    }
+  });
+
+  // =========================================================================
   // TRANG PHỤC PHÀM PHẨM (BẬC THẤP): SƠN PHU KHAI HOANG (PHÓ ĐẶNG HOÀNG ANH)
   // =========================================================================
   registry.register('hoanganh', {
@@ -1271,11 +1365,85 @@
       armor: true,
       cape: false,
       helmet: 'silver_guard',
+      armorTheme: 'silver_guard',
       metal: '#94a3b8',
       aura: '#94a3b8',
       under: '#334155',
       shoes: 'general_greaves',
       eyeColor: '#94a3b8'
+    }
+  });
+
+  registry.register('dinhan', {
+    id: 'loigiap',
+    name: 'Tử Lôi Hắc Lân — Lôi Giáp Hộ Vệ',
+    shortName: 'Tử Lôi ⚡',
+    tier: SKIN_TIERS.dia.tier,
+    tierKey: 'dia',
+    badgeClass: SKIN_TIERS.dia.badgeClass,
+    rarity: SKIN_TIERS.dia.rarity,
+    themeClass: SKIN_TIERS.dia.themeClass,
+    image: 'assets/images/characters/char_dinhan_loigiap.jpg',
+    styleKey: 'dinhan_loigiap',
+    shopSkin: false,
+    raidSkin: true,
+    raidId: 'tu_cam_thanh',
+    raidMatId: 'crimson_core',
+    raidMatIcon: '💠',
+    raidCost: 10,
+    shopKey: 'skin_dinhan_loigiap',
+    shopRibbon: '⚡ ĐỊA PHẨM (TÍM) • ĐỔI TẠI RAID IV',
+    shopRoleSub: 'TRANG PHỤC ĐỊA PHẨM • ĐỘC QUYỀN ĐỘT KÍCH RAID IV',
+    quote: '“Thiết giáp đen nhuốm tử lôi — một bước cản vạn quân nơi Tử Cấm Thành!”',
+    bio: 'Trang phục Địa Phẩm (Tím) độc quyền đổi tại Raid IV (10 💠 Mảnh Xích Huyết — không bán trong Shop): Triệu Đình An khoác chiến giáp Hắc Lân tím điện cùng khiên Lục Giáp Lôi Ấn và đại chùy dẫn sét, giữ nguyên 100% chỉ số chuẩn thi đấu PvP.',
+    fx: ['⚡ Địa Phẩm (Tím)', '💠 Đổi tại Raid IV (10 Mảnh Xích Huyết)', '🛡️ Giáp Hắc Lân & Sấm Tím', '✔ Không Bán Trong Shop (Cân Bằng PvP)'],
+    sub: 'Trang phục Địa Phẩm (Đổi 10 💠 Mảnh Xích Huyết ở Raid IV Tử Cấm Thành): ngoại hình Tử Lôi Hắc Lân & hiệu ứng sấm tím đặc trưng — giữ nguyên 100% sát thương gốc.',
+    toast: '⚡ Đã trang bị: Tử Lôi Hắc Lân — Triệu Đình An!'
+  });
+
+  registry.registerRuntimeStyle('dinhan', 'loigiap', {
+    style: {
+      scale: 1.34,
+      archetype: 'phoenix_general',
+      skin: '#d4a179',
+      hair: '#0f172a',
+      hairStyle: 'buzz',
+      jawStyle: 'rugged_square',
+      stubbleJaw: true,
+      gi: '#1e1b4b',
+      giD: '#09071a',
+      giL: '#4c1d95',
+      pants: '#0f0c29',
+      pantsD: '#050411',
+      belt: '#7e22ce',
+      shield: true,
+      weapon: 'mace',
+      weaponLen: 50,
+      armor: true,
+      cape: true,
+      helmet: 'violet_thunder',
+      armorTheme: 'violet_thunder',
+      metal: '#c084fc',
+      aura: '#a855f7',
+      under: '#312e81',
+      shoes: 'general_greaves',
+      eyeColor: '#c084fc'
+    },
+    trailProfile: {
+      primary: '#a855f7',
+      secondary: '#38bdf8',
+      core: '#f5d0fe',
+      width: 12,
+      dual: true,
+      dodgeGhost: 'rgba(168, 85, 247, 0.55)'
+    },
+    cinematic: {
+      title: 'TRIỆU ĐÌNH AN — TỬ LÔI HẮC LÂN',
+      ult: 'TỬ LÔI PHÁ TRẬN — HẮC LÂN XUNG KÍCH',
+      color: '#a855f7',
+      accent: '#38bdf8',
+      style: 'lightning',
+      duration: 1.35
     }
   });
 

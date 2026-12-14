@@ -187,27 +187,45 @@ class MenuManagerBase {
     on('btn-campaign-hub', () => this.showCampaignHub());
     on('btn-campaign-close', () => this.hideCampaignHub());
     on('btn-campaign-close-x', () => this.hideCampaignHub());
+    on('btn-campaign-opening', (e) => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (window.cinematicPlayer) window.cinematicPlayer.play('opening');
+    });
+    on('btn-campaign-ending', (e) => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (window.cinematicPlayer) window.cinematicPlayer.play('ending');
+    });
     const startCampaignStage = (stageNum) => {
       this._returnToCampaignHub = false;
       this._charSelectReturnTarget = null;
       this.hideAll();
       const s = Number(stageNum) || 1;
-      if (s === 1 && window.tutorialManager && typeof window.tutorialManager.isTutorialNeeded === 'function' && window.tutorialManager.isTutorialNeeded()) {
-        window.tutorialManager.showInviteModal(
-          () => {
-            if (window.uiManager) window.uiManager.hideTitleScreen();
-            window.tutorialManager.startTutorial();
-          },
-          () => {
-            if (window.saveManager) window.saveManager.skipTutorial();
-            if (window.uiManager) window.uiManager.hideTitleScreen();
-            if (window.game) window.game.startStage(1);
-          }
-        );
+      const launchStage = () => {
+        if (window.uiManager) window.uiManager.hideTitleScreen();
+        if (window.game) window.game.startStage(s);
+      };
+      const launchAfterOpening = () => {
+        if (s === 1 && window.tutorialManager && typeof window.tutorialManager.isTutorialNeeded === 'function' && window.tutorialManager.isTutorialNeeded()) {
+          window.tutorialManager.showInviteModal(
+            () => {
+              if (window.uiManager) window.uiManager.hideTitleScreen();
+              window.tutorialManager.startTutorial();
+            },
+            () => {
+              if (window.saveManager) window.saveManager.skipTutorial();
+              launchStage();
+            }
+          );
+          return;
+        }
+        launchStage();
+      };
+      if (s === 1 && window.cinematicPlayer && typeof window.cinematicPlayer.hasSeenOpening === 'function' && !window.cinematicPlayer.hasSeenOpening()) {
+        window.cinematicPlayer.markOpeningSeen();
+        window.cinematicPlayer.play('opening', { onDone: launchAfterOpening });
         return;
       }
-      if (window.uiManager) window.uiManager.hideTitleScreen();
-      if (window.game) window.game.startStage(s);
+      launchAfterOpening();
     };
 
     const openChaptersFromCampaignHub = (e) => {
@@ -234,7 +252,15 @@ class MenuManagerBase {
       if (this.newgameModal) this.newgameModal.classList.add('hidden');
     });
     on('btn-newgame-confirm', () => {
+      if (window.cinematicPlayer && typeof window.cinematicPlayer.resetOpeningSeen === 'function') {
+        window.cinematicPlayer.resetOpeningSeen();
+      }
       if (window.saveManager) {
+        window.saveManager.data.currentStage = 1;
+        window.saveManager.data.tutorialCompleted = false;
+        window.saveManager.data.tutorialSkipped = false;
+        window.saveManager.data.completedStages = [];
+        window.saveManager.persist();
         window.saveManager.resetProgress();
         this.selectedChar = 'nghi';
         if (window.allyManager) {
@@ -287,13 +313,13 @@ class MenuManagerBase {
       this._shopReturnTarget = null;
       if (typeof this.showShop === 'function') this.showShop();
     });
-    on('btn-quick-shop', () => {
-      this._shopReturnTarget = null;
-      if (typeof this.showShop === 'function') this.showShop();
-    });
     on('btn-hall-skin-banner', () => {
       this._shopReturnTarget = null;
       if (typeof this.showShop === 'function') this.showShop('banner');
+    });
+    on('btn-quick-shop', () => {
+      this._shopReturnTarget = null;
+      if (typeof this.showShop === 'function') this.showShop();
     });
     on('top-gold-pill', () => {
       this._shopReturnTarget = null;
@@ -301,7 +327,7 @@ class MenuManagerBase {
     });
     on('top-diamond-pill', () => {
       this._shopReturnTarget = null;
-      if (typeof this.showShop === 'function') this.showShop('banner');
+      if (typeof this.showShop === 'function') this.showShop('tiendang');
     });
     on('btn-shop-close', () => this.closeShop());
     on('btn-shop-close-x', () => this.closeShop());
@@ -379,6 +405,12 @@ class MenuManagerBase {
     on('btn-ending-close-x', () => this.hideAll());
     on('btn-chronicles-close', () => this.closeChronicles());
     on('btn-chronicles-close-x', () => this.closeChronicles());
+    on('btn-chron-opening', () => {
+      if (window.cinematicPlayer) window.cinematicPlayer.play('opening');
+    });
+    on('btn-chron-ending', () => {
+      if (window.cinematicPlayer) window.cinematicPlayer.play('ending');
+    });
 
     on('btn-chronicles', () => this.showChronicles('docs', { fromCampaignHub: false }));
     on('btn-quick-chronicles', () => this.showChronicles('docs', { fromCampaignHub: false }));
@@ -695,7 +727,6 @@ class MenuManagerBase {
     if (returnTarget === 'char-select' && this.charModal) {
       this.refreshCharSelect();
       this.charModal.classList.remove('hidden');
-      window.uiCore?.notifyOverlayChange?.();
     }
   }
 
@@ -732,7 +763,6 @@ class MenuManagerBase {
 
     if (!force && dossierReturn === 'char-select' && this.charModal) {
       this.charModal.classList.remove('hidden');
-      window.uiCore?.notifyOverlayChange?.();
       return;
     }
     if (!force && dossierReturn === 'shop' && typeof this.showShop === 'function') {

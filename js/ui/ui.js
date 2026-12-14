@@ -295,6 +295,23 @@ class UIManager {
     if (!this.cdStanceWuText) this.cdStanceWuText = document.getElementById('cd-stance-wu-text');
     this._syncCooldownBadge(this.badgeStanceWu, this.cdStanceWuText, '_lastCdWu', player.stanceSkillCooldown || 0);
 
+    // Đá Bay Trên Không (Space + K — 4.5s) hoặc Triệu Tập Đàn Em (Vinh Tâm W + K — 7.5s)
+    if (!this.badgeFlyingKick) this.badgeFlyingKick = document.getElementById('badge-flying-kick');
+    if (!this.keyFlyingKick) this.keyFlyingKick = document.getElementById('key-flying-kick');
+    if (!this.labelFlyingKick) this.labelFlyingKick = document.getElementById('label-flying-kick');
+    if (!this.cdFlyingKickText) this.cdFlyingKickText = document.getElementById('cd-flying-kick-text');
+    const isVinhTamChar = player.charId === 'vinhtam';
+    if (this.keyFlyingKick) {
+      const nextKey = isVinhTamChar ? 'W+K' : 'SP+K';
+      if (this.keyFlyingKick.textContent !== nextKey) this.keyFlyingKick.textContent = nextKey;
+    }
+    if (this.labelFlyingKick) {
+      const nextLbl = isVinhTamChar ? 'ĐÀN EM' : 'ĐÁ BAY';
+      if (this.labelFlyingKick.textContent !== nextLbl) this.labelFlyingKick.textContent = nextLbl;
+    }
+    const fkCd = isVinhTamChar ? (player._vinhTam?.wkCd || 0) : (player.flyingKickCooldown || 0);
+    this._syncCooldownBadge(this.badgeFlyingKick, this.cdFlyingKickText, '_lastCdFlyingKick', fkCd);
+
     // Đồng bộ Cục Nội Tại & Nhãn chiêu theo từng nhân vật
     this.updatePassiveHUD(player);
 

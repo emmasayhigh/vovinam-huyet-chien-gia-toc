@@ -234,7 +234,7 @@
       name: 'Song Mãnh Lục Gia Chủy',
       icon: '💠',
       color: '#38bdf8',
-      lore: 'Đàn Em Họ Phó điều khiển dòng tiền, Em Ba Tiến Đăng mở đường tiên phong M&A.',
+      lore: 'Phó Mộc Đăng điều khiển dòng tiền, Anh Ba Tiến Đăng mở đường tiên phong M&A.',
       stats: { cooldownMul: 0.85, dmgMulAdd: 0.10 }
     },
     {
@@ -252,7 +252,7 @@
       name: 'Hậu Phương Tầng 88',
       icon: '🪙',
       color: '#fbbf24',
-      lore: 'Anh Hai Văn Anh gác súng bảo vệ Đàn Em Họ Phó — thép bọc hoàng kim.',
+      lore: 'Anh Hai Văn Anh gác súng bảo vệ Phó Mộc Đăng — thép bọc hoàng kim.',
       stats: { dmgReductionAdd: 0.10, poiseDmgMul: 1.15 }
     },
     {

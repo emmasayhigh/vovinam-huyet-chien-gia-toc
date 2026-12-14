@@ -44,6 +44,14 @@ class EffectManager {
     // Mưa môi trường (Màn 1)
     this.isRaining = true;
     this.initRain(150);
+    this._oniDomainTimer = 0;
+    this._oniDomainMax = 0;
+    this._oniDomainMode = null;
+    this._oniDomainParticles = [];
+    this._cyberDomainTimer = 0;
+    this._cyberDomainMax = 0;
+    this._cyberDomainMode = null;
+    this._cyberDomainParticles = [];
     this._spriteCache = {};
     this._getEffectSprite('tieuquy_imp', 'assets/images/effects/tieuquy_imp.png');
     this._getEffectSprite('than_trung_crow', 'assets/images/effects/than_trung_crow.png');
@@ -142,6 +150,83 @@ class EffectManager {
   triggerNamCheoV2RiverBackdrop(duration = 2.6) {
     this._namCheoV2RiverTimer = Math.max(this._namCheoV2RiverTimer || 0, duration);
     this._namCheoV2RiverMax = Math.max(this._namCheoV2RiverMax || 0, duration);
+  }
+
+  triggerOniInfernalDomain(mode = 'ultimate', duration = 2.45) {
+    const resolvedMode = mode === 'victory' ? 'victory' : 'ultimate';
+    this._oniDomainMode = resolvedMode;
+    this._oniDomainTimer = Math.max(this._oniDomainTimer || 0, duration);
+    this._oniDomainMax = Math.max(this._oniDomainMax || 0, duration);
+
+    const reduce = !!(window.fxSettings && window.fxSettings.reduceFlash);
+    const targetCount = reduce ? 26 : (resolvedMode === 'victory' ? 58 : 48);
+    if (!Array.isArray(this._oniDomainParticles)) this._oniDomainParticles = [];
+    while (this._oniDomainParticles.length < targetCount) {
+      const idx = this._oniDomainParticles.length;
+      const isSmoke = (idx % 4 === 0);
+      this._oniDomainParticles.push({
+        kind: isSmoke ? 'smoke' : (idx % 3 === 0 ? 'ash' : 'ember'),
+        nx: Math.random(),
+        ny: Math.random(),
+        vx: (Math.random() - 0.5) * (isSmoke ? 0.015 : 0.035),
+        vy: -(isSmoke ? (0.06 + Math.random() * 0.08) : (0.14 + Math.random() * 0.24)),
+        size: isSmoke ? (22 + Math.random() * 26) : (1.6 + Math.random() * 2.8),
+        color: null,
+        phase: Math.random() * Math.PI * 2,
+        heat: Math.random(),
+        fg: !isSmoke && (idx % 5 === 0)
+      });
+    }
+    if (this._oniDomainParticles.length > targetCount) {
+      this._oniDomainParticles.length = targetCount;
+    }
+  }
+
+  stopOniInfernalDomain() {
+    this._oniDomainTimer = 0;
+    this._oniDomainMax = 0;
+    this._oniDomainMode = null;
+    if (Array.isArray(this._oniDomainParticles)) {
+      this._oniDomainParticles.length = 0;
+    }
+  }
+
+  triggerCyberpunkDomain(mode = 'ultimate', duration = 2.65) {
+    const resolvedMode = mode === 'victory' ? 'victory' : 'ultimate';
+    this._cyberDomainMode = resolvedMode;
+    this._cyberDomainTimer = Math.max(this._cyberDomainTimer || 0, duration);
+    this._cyberDomainMax = Math.max(this._cyberDomainMax || 0, duration);
+
+    const reduce = !!(window.fxSettings && window.fxSettings.reduceFlash);
+    const targetCount = reduce ? 24 : (resolvedMode === 'victory' ? 54 : 46);
+    if (!Array.isArray(this._cyberDomainParticles)) this._cyberDomainParticles = [];
+    while (this._cyberDomainParticles.length < targetCount) {
+      const idx = this._cyberDomainParticles.length;
+      const isRain = (idx % 3 !== 0);
+      this._cyberDomainParticles.push({
+        kind: isRain ? 'rain' : (idx % 6 === 0 ? 'cube' : 'spark'),
+        nx: Math.random(),
+        ny: Math.random(),
+        vx: (Math.random() - 0.5) * 0.02,
+        vy: isRain ? (0.42 + Math.random() * 0.36) : -(0.12 + Math.random() * 0.18),
+        size: isRain ? (12 + Math.random() * 14) : (2.2 + Math.random() * 3.0),
+        tone: idx % 3 === 0 ? '#facc15' : (idx % 2 === 0 ? '#d946ef' : '#00f5ff'),
+        phase: Math.random() * Math.PI * 2,
+        fg: (idx % 5 === 0)
+      });
+    }
+    if (this._cyberDomainParticles.length > targetCount) {
+      this._cyberDomainParticles.length = targetCount;
+    }
+  }
+
+  stopCyberpunkDomain() {
+    this._cyberDomainTimer = 0;
+    this._cyberDomainMax = 0;
+    this._cyberDomainMode = null;
+    if (Array.isArray(this._cyberDomainParticles)) {
+      this._cyberDomainParticles.length = 0;
+    }
   }
 
   createNamCheoV2JawBite(x, y, dir = 1, scale = 1.0, angle = 0, duration = 0.46) {
@@ -1386,6 +1471,15 @@ class EffectManager {
     this.finisherCutIn = null;
     this._phantomCityTimer = 0;
     this._namCheoV2RiverTimer = 0;
+    this._crimsonScreenAlpha = 0;
+    this._crimsonScreenHold = 0;
+    this._crimsonScreenSlice = 0;
+    if (typeof this.stopOniInfernalDomain === 'function') {
+      this.stopOniInfernalDomain();
+    }
+    if (typeof this.stopCyberpunkDomain === 'function') {
+      this.stopCyberpunkDomain();
+    }
   }
 
   // Kích hoạt Trình diễn Điện ảnh Tuyệt Kỹ (Cinematic Ultimate Presentation)
@@ -1832,24 +1926,372 @@ class EffectManager {
     this.createHitSparks(x + d * 20, (y || 580) - 62, 16, true, ['#dc2626', '#facc15']);
   }
 
+  _pushOniParticle(cfg) {
+    if (!Array.isArray(this.particles)) return;
+    const cap = this.maxParticles || 480;
+    if (this.particles.length >= cap) return;
+    this.particles.push(cfg);
+  }
+
   createOniRunEmber(x, y, dir = 1) {
     if (!Array.isArray(this.particles)) return;
     const d = dir || 1;
-    for (let i = 0; i < 4; i++) {
-      const col = i === 0 ? '#09090b' : (i === 1 ? '#dc2626' : (i === 2 ? '#ef4444' : '#facc15'));
-      this.particles.push({
-        x: (x || 0) - d * (8 + Math.random() * 18) + (Math.random() - 0.5) * 14,
-        y: (y || 580) - 12 - Math.random() * 58,
-        vx: -d * (1.2 + Math.random() * 2.2),
-        vy: -1.4 - Math.random() * 2.2,
-        size: 2.5 + Math.random() * 3.0,
+    const count = (window.fxSettings && window.fxSettings.reduceFlash) ? 2 : 4;
+    for (let i = 0; i < count; i++) {
+      const isSmoke = (i === 0);
+      const col = isSmoke ? '#18181b' : (i === 1 ? '#b91c1c' : (i === 2 ? '#f97316' : '#fef08a'));
+      this._pushOniParticle({
+        x: (x || 0) - d * (8 + Math.random() * 20) + (Math.random() - 0.5) * 14,
+        y: (y || 580) - 10 - Math.random() * 62,
+        vx: -d * (1.2 + Math.random() * 2.4),
+        vy: isSmoke ? (-0.9 - Math.random() * 1.4) : (-1.6 - Math.random() * 2.4),
+        size: isSmoke ? (5.5 + Math.random() * 4.5) : (2.4 + Math.random() * 2.8),
         color: col,
-        alpha: 0.92,
-        life: 0.34 + Math.random() * 0.16,
-        maxLife: 0.50,
+        alpha: isSmoke ? 0.55 : 0.92,
+        life: (isSmoke ? 0.42 : 0.34) + Math.random() * 0.16,
+        maxLife: 0.56,
         gravity: -0.04
       });
     }
+  }
+
+  createOniImpactEmber(x, y, dir = 1, heavy = false) {
+    if (!Array.isArray(this.particles)) return;
+    const d = dir || 1;
+    const reduce = !!(window.fxSettings && window.fxSettings.reduceFlash);
+    const count = reduce ? (heavy ? 5 : 3) : (heavy ? 11 : 6);
+    for (let i = 0; i < count; i++) {
+      const sp = 2.4 + Math.random() * (heavy ? 5.6 : 3.8);
+      const ang = (Math.random() - 0.5) * 2.2 + (d > 0 ? 0 : Math.PI);
+      const pal = i % 4 === 0 ? '#18181b' : (i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? '#f97316' : '#dc2626'));
+      this._pushOniParticle({
+        x: (x || 0) + (Math.random() - 0.5) * 14,
+        y: (y || 518) + (Math.random() - 0.5) * 16,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 1.8,
+        size: i % 4 === 0 ? (4.5 + Math.random() * 3.5) : (2.2 + Math.random() * 2.8),
+        color: pal,
+        alpha: i % 4 === 0 ? 0.62 : 0.96,
+        life: (heavy ? 0.40 : 0.28) + Math.random() * 0.14,
+        maxLife: 0.54,
+        gravity: i % 4 === 0 ? -0.03 : 0.16
+      });
+    }
+    if (heavy) {
+      this.createShockRing(x || 0, (y || 518) + 56, '#ea580c');
+    }
+  }
+
+  createOniInfernalSlash(x, y, dir = 1, angle = 0, radius = 104, flip = false, tier = 'light') {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    const isHeavy = tier === 'heavy';
+    this.serpentFx.push({
+      kind: 'oni_infernal_slash',
+      x: x || 0,
+      y: y || 514,
+      dir: d,
+      angle: angle || 0,
+      radius: radius || 104,
+      flip: !!flip,
+      heavy: isHeavy,
+      t: 0,
+      life: isHeavy ? 0.38 : 0.29,
+      maxLife: isHeavy ? 0.38 : 0.29,
+      alpha: 1
+    });
+    this.createOniImpactEmber(x + d * 18, y, d, false);
+  }
+
+  createOniAbyssalCleave(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    this.serpentFx.push({
+      kind: 'oni_abyssal_cleave',
+      x: x || 0,
+      y: y || 580,
+      dir: d,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.46,
+      maxLife: 0.46,
+      alpha: 1
+    });
+    this.createOniImpactEmber(x + d * 24, (y || 580) - 52, d, true);
+  }
+
+  createOniInfernalThrust(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    this.serpentFx.push({
+      kind: 'oni_infernal_thrust',
+      x: x || 0,
+      y: y || 516,
+      dir: d,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.38,
+      maxLife: 0.38,
+      alpha: 1
+    });
+    this.createOniImpactEmber(x + d * 26, y, d, false);
+  }
+
+  createOniHellfireSweep(x, y, dir = 1, radius = 116) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    this.serpentFx.push({
+      kind: 'oni_hellfire_sweep',
+      x: x || 0,
+      y: y || 580,
+      dir: d,
+      radius: radius || 116,
+      t: 0,
+      life: 0.46,
+      maxLife: 0.46,
+      alpha: 1
+    });
+    this.createOniImpactEmber(x + d * 22, (y || 580) - 56, d, true);
+  }
+
+  createOniGuardBreakerBurst(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    this.serpentFx.push({
+      kind: 'oni_guard_breaker',
+      x: x || 0,
+      y: y || 518,
+      dir: d,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.42,
+      maxLife: 0.42,
+      alpha: 1
+    });
+    this.createOniImpactEmber(x + d * 12, y, d, true);
+  }
+
+  createOniSkyRend(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    const d = dir || 1;
+    this.serpentFx.push({
+      kind: 'oni_sky_rend',
+      x: x || 0,
+      y: y || 580,
+      dir: d,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.50,
+      maxLife: 0.50,
+      alpha: 1
+    });
+    if (typeof this.createGroundCrack === 'function') {
+      this.createGroundCrack((x || 0) + d * 36, y || 580, 74, '#ea580c');
+    }
+    this.createOniImpactEmber((x || 0) + d * 32, (y || 580) - 44, d, true);
+  }
+
+  createOniHellGateSummon(x, y, dir = 1) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'oni_hell_gate_summon',
+      x: x || 0,
+      y: y || 580,
+      dir: dir || 1,
+      t: 0,
+      life: 0.76,
+      maxLife: 0.76,
+      alpha: 1
+    });
+    this.createShockRing(x || 0, y || 580, '#dc2626');
+    this.createOniImpactEmber(x || 0, (y || 580) - 36, dir || 1, true);
+  }
+
+  createCyberHitSparks(x, y, dir = 1, heavy = false) {
+    if (!Array.isArray(this.particles)) return;
+    const d = dir || 1;
+    const reduce = !!(window.fxSettings && window.fxSettings.reduceFlash);
+    const count = reduce ? (heavy ? 5 : 3) : (heavy ? 12 : 7);
+    for (let i = 0; i < count; i++) {
+      const sp = 2.6 + Math.random() * (heavy ? 5.8 : 4.0);
+      const ang = (Math.random() - 0.5) * 2.3 + (d > 0 ? 0 : Math.PI);
+      const col = i % 3 === 0 ? '#facc15' : (i % 2 === 0 ? '#d946ef' : '#00f5ff');
+      this._pushOniParticle({
+        x: (x || 0) + (Math.random() - 0.5) * 14,
+        y: (y || 518) + (Math.random() - 0.5) * 16,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 1.5,
+        size: 2.2 + Math.random() * 2.8,
+        color: col,
+        alpha: 0.96,
+        life: (heavy ? 0.36 : 0.25) + Math.random() * 0.14,
+        maxLife: 0.50,
+        gravity: 0.08,
+        isStreak: i % 2 === 0
+      });
+    }
+    if (heavy) this.createShockRing(x || 0, (y || 518) + 56, '#00f5ff');
+  }
+
+  createCyberLaserWhip(x, y, dir = 1, angle = 0, len = 148, color = '#00f5ff', accent = '#d946ef') {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_laser_whip',
+      x: x || 0,
+      y: y || 518,
+      dir: dir || 1,
+      angle: angle || 0,
+      len: len || 148,
+      color: color || '#00f5ff',
+      accent: accent || '#d946ef',
+      t: 0,
+      life: 0.34,
+      maxLife: 0.34,
+      alpha: 1
+    });
+    this.createCyberHitSparks((x || 0) + (dir || 1) * ((len || 148) * 0.58), y || 518, dir || 1, false);
+  }
+
+  createCyberPlasmaArc(x, y, dir = 1, angle = 0, radius = 115, flip = false) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_plasma_arc',
+      x: x || 0,
+      y: y || 518,
+      dir: dir || 1,
+      angle: angle || 0,
+      radius: radius || 115,
+      flip: !!flip,
+      t: 0,
+      life: 0.36,
+      maxLife: 0.36,
+      alpha: 1
+    });
+    this.createCyberHitSparks((x || 0) + (dir || 1) * 42, y || 518, dir || 1, true);
+  }
+
+  createCyberEmpKick(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_emp_kick',
+      x: x || 0,
+      y: y || 518,
+      dir: dir || 1,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.38,
+      maxLife: 0.38,
+      alpha: 1
+    });
+    this.createCyberHitSparks((x || 0) + (dir || 1) * 34, y || 518, dir || 1, false);
+  }
+
+  createCyberHoloRing(x, y, radius = 128, duration = 0.52) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_holo_ring',
+      x: x || 0,
+      y: y || 580,
+      radius: radius || 128,
+      t: 0,
+      life: duration || 0.52,
+      maxLife: duration || 0.52,
+      alpha: 1
+    });
+    this.createShockRing(x || 0, y || 580, '#00f5ff');
+  }
+
+  createCyberDataPillar(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_data_pillar',
+      x: x || 0,
+      y: y || 580,
+      dir: dir || 1,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.54,
+      maxLife: 0.54,
+      alpha: 1
+    });
+    this.createShockRing(x || 0, y || 580, '#facc15');
+    this.createCyberHitSparks(x || 0, (y || 580) - 65, dir || 1, true);
+  }
+
+  createCyberGlitchBurst(x, y, dir = 1, scale = 1.0) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_glitch_burst',
+      x: x || 0,
+      y: y || 520,
+      dir: dir || 1,
+      scale: scale || 1.0,
+      t: 0,
+      life: 0.44,
+      maxLife: 0.44,
+      alpha: 1
+    });
+    this.createCyberHitSparks(x || 0, y || 520, dir || 1, true);
+  }
+
+  createCyberGlitchStep(x, y, dir = 1) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_glitch_step',
+      x: x || 0,
+      y: y || 580,
+      dir: dir || 1,
+      t: 0,
+      life: 0.52,
+      maxLife: 0.52,
+      alpha: 1
+    });
+    this.createShockRing(x || 0, y || 580, '#d946ef');
+  }
+
+  createCyberBaguaMatrix(x, y, radius = 235, duration = 1.45) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_bagua_matrix',
+      x: x || 0,
+      y: y || 580,
+      radius: radius || 235,
+      t: 0,
+      life: duration || 1.45,
+      maxLife: duration || 1.45,
+      alpha: 1
+    });
+  }
+
+  createCyberMechaLeviathan(x, y, dir = 1) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_mecha_leviathan',
+      x: x || 0,
+      y: y || 580,
+      dir: dir || 1,
+      t: 0,
+      life: 1.05,
+      maxLife: 1.05,
+      alpha: 1
+    });
+    this.createCyberHoloRing(x || 0, y || 580, 195, 0.85);
+    this.createCyberHitSparks(x || 0, (y || 580) - 85, dir || 1, true);
+  }
+
+  createCyberVictoryKoi(x, y, dir = 1) {
+    if (!Array.isArray(this.serpentFx)) this.serpentFx = [];
+    this.serpentFx.push({
+      kind: 'cyber_victory_koi',
+      x: x || 0,
+      y: y || 580,
+      dir: dir || 1,
+      t: 0,
+      life: 2.8,
+      maxLife: 2.8,
+      alpha: 1
+    });
+    this.createCyberHoloRing(x || 0, y || 580, 155, 1.8);
   }
 
   createVictoryCelebrationAura(x, y, color = '#facc15') {
@@ -2140,6 +2582,44 @@ class EffectManager {
     }
     if ((this._namCheoV2RiverTimer || 0) > 0) {
       this._namCheoV2RiverTimer = Math.max(0, this._namCheoV2RiverTimer - rawDt);
+    }
+    if ((this._oniDomainTimer || 0) > 0) {
+      this._oniDomainTimer = Math.max(0, this._oniDomainTimer - rawDt);
+      const dp = this._oniDomainParticles;
+      if (Array.isArray(dp) && dp.length > 0) {
+        for (let i = 0; i < dp.length; i++) {
+          const p = dp[i];
+          p.nx += (p.vx + Math.sin(this._oniDomainTimer * 2.5 + p.phase) * 0.012) * rawDt;
+          p.ny += p.vy * rawDt;
+          if (p.ny < -0.08) {
+            p.ny = 1.04;
+            p.nx = Math.random();
+          }
+          if (p.nx < -0.05) p.nx = 1.04;
+          else if (p.nx > 1.05) p.nx = -0.04;
+        }
+      }
+      if (this._oniDomainTimer <= 0) {
+        this.stopOniInfernalDomain();
+      }
+    }
+    if ((this._cyberDomainTimer || 0) > 0) {
+      this._cyberDomainTimer = Math.max(0, this._cyberDomainTimer - rawDt);
+      const cp = this._cyberDomainParticles;
+      if (Array.isArray(cp) && cp.length > 0) {
+        for (let i = 0; i < cp.length; i++) {
+          const p = cp[i];
+          p.nx += p.vx * rawDt;
+          p.ny += p.vy * rawDt;
+          if (p.ny > 1.06) { p.ny = -0.06; p.nx = Math.random(); }
+          else if (p.ny < -0.08) { p.ny = 1.04; p.nx = Math.random(); }
+          if (p.nx < -0.04) p.nx = 1.03;
+          else if (p.nx > 1.04) p.nx = -0.03;
+        }
+      }
+      if (this._cyberDomainTimer <= 0) {
+        this.stopCyberpunkDomain();
+      }
     }
 
     // Bộ đếm kích hoạt VFX theo delta time (thay thế hoàn toàn setTimeout)
@@ -3325,75 +3805,107 @@ class EffectManager {
             ctx.restore();
             ctx.restore();
           } else if (sf.kind === 'oni_aerial_slash') {
-            // [Space+K] Không Trảm Quỷ Ảnh: Bán nguyệt Katana đỏ-vàng & Bóng Quỷ Dạ Xoa lao xuống!
+            // [Space+K] Không Trảm Quỷ Ảnh: Bán nguyệt hỏa diễm nhiều lớp + tà ảnh sừng quỷ Dạ Xoa
             const sc = sf.scale || 1;
-            const swing = Math.min(1, prog * 2.2);
+            const swing = Math.min(1, prog * 2.3);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
             ctx.save();
             ctx.translate(sf.x, sf.y);
             ctx.scale(sf.dir * sc, sc);
 
-            // Hình bóng Hộ Pháp Quỷ Dạ Xoa có cặp sừng đỏ rực hiện mờ sau lưng cú đá/chém
-            ctx.globalAlpha = Math.max(0, 0.52 * (1 - prog * 0.7));
+            // Hình bóng Hộ Pháp Quỷ Dạ Xoa với khói đen và đôi mắt vàng rực
+            ctx.globalAlpha = Math.max(0, 0.58 * (1 - prog * 0.72));
+            ctx.fillStyle = '#090507';
+            ctx.beginPath(); ctx.arc(-20, -24, 21, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#7f1d1d';
-            ctx.beginPath(); ctx.arc(-18, -22, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-18, -22, 16, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath();
-            ctx.moveTo(-28, -32); ctx.quadraticCurveTo(-40, -52, -32, -62); ctx.lineTo(-22, -36);
-            ctx.moveTo(-10, -34); ctx.quadraticCurveTo(2, -56, -6, -66); ctx.lineTo(-15, -36);
+            ctx.moveTo(-28, -32); ctx.quadraticCurveTo(-42, -55, -32, -66); ctx.lineTo(-22, -36);
+            ctx.moveTo(-10, -34); ctx.quadraticCurveTo(4, -58, -6, -70); ctx.lineTo(-15, -36);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.ellipse(-13, -24, 3.2, 1.4, -0.25, 0, Math.PI * 2); ctx.fill();
+
+            // Vòng trảm bán nguyệt Đen-Đỏ-Cam-Vàng có phân cấp nhiệt
+            ctx.globalAlpha = fade;
+            ctx.rotate(0.42);
+            const r = 70 + swing * 24;
+            ctx.fillStyle = `rgba(17, 10, 14, ${0.58 * fade})`;
+            ctx.beginPath();
+            ctx.arc(8, 0, r + 14, -1.05, 1.12, false);
+            ctx.arc(16, 2, r - 20, 1.12, -1.05, true);
+            ctx.closePath();
             ctx.fill();
 
-            // Vòng trảm bán nguyệt Đỏ-Hoàng Kim xé chéo không trung
-            ctx.globalAlpha = sf.alpha;
             ctx.globalCompositeOperation = 'lighter';
-            ctx.rotate(0.42);
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = Math.max(3, (1 - prog) * 14);
-            ctx.beginPath(); ctx.arc(10, 0, 68 + swing * 22, -0.95, 1.05); ctx.stroke();
-            ctx.strokeStyle = '#facc15'; ctx.lineWidth = Math.max(2, (1 - prog) * 6);
-            ctx.beginPath(); ctx.arc(16, 0, 74 + swing * 22, -0.82, 0.92); ctx.stroke();
+            ctx.strokeStyle = `rgba(185, 28, 28, ${0.88 * fade})`;
+            ctx.lineWidth = Math.max(4, (1 - prog) * 16);
+            ctx.beginPath(); ctx.arc(10, 0, r, -0.98, 1.08); ctx.stroke();
+            ctx.strokeStyle = `rgba(249, 115, 22, ${0.92 * fade})`;
+            ctx.lineWidth = Math.max(2.5, (1 - prog) * 9);
+            ctx.beginPath(); ctx.arc(14, 0, r + 4, -0.88, 0.98); ctx.stroke();
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.95 * fade})`;
+            ctx.lineWidth = Math.max(1.5, (1 - prog) * 4.5);
+            ctx.beginPath(); ctx.arc(17, 0, r + 6, -0.75, 0.85); ctx.stroke();
             ctx.restore();
           } else if (sf.kind === 'oni_pinned_slash') {
-            // [I Ulti] Nhát chém phát sáng ghim thẳng lên người kẻ địch cho đến khoảnh khắc tra kiếm vào bao!
+            // [I Ulti] Nhát chém dung nham ghim thẳng lên mục tiêu chờ khoảnh khắc tra kiếm kích nổ!
             ctx.save();
             ctx.translate(sf.x, sf.y);
-            const pulse = sf.detonated ? (1 + (1 - sf.alpha) * 1.4) : (0.92 + Math.sin(sf.t * 28) * 0.14);
+            const pulse = sf.detonated ? (1 + (1 - sf.alpha) * 1.55) : (0.94 + Math.sin(sf.t * 28) * 0.14);
             ctx.rotate(sf.angle);
-            ctx.globalCompositeOperation = 'lighter';
 
-            // Lưỡi ánh sáng đỏ-vàng ghim chặt qua thân mục tiêu
-            const halfLen = 46 * pulse;
-            ctx.strokeStyle = sf.detonated ? '#fef08a' : '#ef4444';
-            ctx.lineWidth = sf.detonated ? 8 : 4.5;
+            // Vết nứt hắc khí tối phía sau làm nổi lõi sáng
+            const halfLen = 50 * pulse;
+            ctx.strokeStyle = 'rgba(15, 5, 8, 0.85)';
+            ctx.lineWidth = sf.detonated ? 12 : 7;
+            ctx.beginPath(); ctx.moveTo(-halfLen * 1.04, 0); ctx.lineTo(halfLen * 1.04, 0); ctx.stroke();
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = sf.detonated ? '#f97316' : '#dc2626';
+            ctx.lineWidth = sf.detonated ? 9 : 5.2;
             ctx.beginPath(); ctx.moveTo(-halfLen, 0); ctx.lineTo(halfLen, 0); ctx.stroke();
 
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = sf.detonated ? 4 : 2.0;
-            ctx.beginPath(); ctx.moveTo(-halfLen * 0.8, 0); ctx.lineTo(halfLen * 0.8, 0); ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = sf.detonated ? 4.5 : 2.2;
+            ctx.beginPath(); ctx.moveTo(-halfLen * 0.82, 0); ctx.lineTo(halfLen * 0.82, 0); ctx.stroke();
 
-            // Ấn Dạ Xoa ở tâm nhát chém chờ nổ
+            // Ấn Dạ Xoa xoay ở tâm nhát chém chờ nổ
             if (!sf.detonated) {
-              ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6;
-              ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(sf.t * 20) * 2.5, 0, Math.PI * 2); ctx.stroke();
+              const ringR = 11 + Math.sin(sf.t * 20) * 2.5;
+              ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 1.8;
+              ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+              ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.2;
+              ctx.rotate(sf.t * 4.5);
+              ctx.strokeRect(-ringR * 0.62, -ringR * 0.62, ringR * 1.24, ringR * 1.24);
             }
             ctx.restore();
           } else if (sf.kind === 'oni_victory_demons') {
             const p = Math.max(0, Math.min(1, prog));
-            // 1. Ấn phong ấn cắm kiếm dưới đất & hào quang huyết khí
+            // 1. Ấn phong ấn hỏa ngục cắm kiếm dưới đất & vết nứt dung nham phát sáng
             ctx.save();
-            const sealAlpha = p < 0.72 ? Math.min(1, p * 4.5) : Math.max(0, (1 - p) / 0.28);
+            const sealAlpha = p < 0.78 ? Math.min(1, p * 4.5) : Math.max(0, (1 - p) / 0.22);
             ctx.globalAlpha *= sealAlpha;
             ctx.translate(sf.x, sf.y + 2);
             ctx.scale(1, 0.34);
+            ctx.fillStyle = 'rgba(12, 4, 6, 0.75)';
+            ctx.beginPath(); ctx.arc(0, 0, 64 + p * 24, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath(); ctx.arc(0, 0, 56 + p * 22, 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.arc(0, 0, 38 + p * 12, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 3.6;
+            ctx.beginPath(); ctx.arc(0, 0, 62 + p * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.arc(0, 0, 44 + p * 14, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.4;
+            ctx.rotate(p * 3.2);
+            ctx.strokeRect(-32, -32, 64, 64);
             ctx.restore();
 
-            // 2. Các con quỷ Dạ Xoa / Ngạ Quỷ trồi lên rồi ngay lập tức tan vào hư không
+            // 2. Các con quỷ Dạ Xoa / Ngạ Quỷ trồi lên giữa tà khí dày đặc rồi tan vào tàn lửa
             const ngaQuySprite = this._getEffectSprite('nga_quy_fiend', 'assets/images/effects/nga_quy_fiend.png');
             for (const d of (sf.demons || [])) {
-              const localP = (p - d.delay) / Math.max(0.2, 0.92 - d.delay);
+              const localP = (p - d.delay) / Math.max(0.2, 0.94 - d.delay);
               if (localP <= 0 || localP >= 1) continue;
               const dx = sf.x + d.ox;
               const dy = sf.y + d.oy;
@@ -3404,62 +3916,77 @@ class EffectManager {
               } else if (localP > d.vanishAt) {
                 vanishT = (localP - d.vanishAt) / Math.max(0.08, 1 - d.vanishAt);
               }
-              const alpha = emergeT * Math.pow(1 - vanishT, 1.35);
+              const alpha = emergeT * Math.pow(1 - vanishT, 1.3);
               if (alpha <= 0.01) continue;
 
-              // Cổng hư không đỏ đen dưới chân quỷ
+              // Cổng hư không đỏ đen + vòng dung nham dưới chân quỷ
               ctx.save();
-              ctx.globalAlpha *= alpha * 0.85;
+              ctx.globalAlpha *= alpha * 0.9;
               ctx.translate(dx, dy);
               ctx.scale(1, 0.3);
-              ctx.fillStyle = '#09090b';
-              ctx.beginPath(); ctx.arc(0, 0, 42 * d.scale * (1 + vanishT * 0.4), 0, Math.PI * 2); ctx.fill();
-              ctx.strokeStyle = '#ef4444';
-              ctx.lineWidth = 2.6;
+              ctx.fillStyle = '#090507';
+              ctx.beginPath(); ctx.arc(0, 0, 44 * d.scale * (1 + vanishT * 0.4), 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ea580c';
+              ctx.lineWidth = 2.8;
               ctx.stroke();
               ctx.restore();
 
-              // Thân ảnh quỷ xuất hiện rồi giãn tan dần vào hư không
+              // Cột tà khí đen mờ sau thân quỷ
+              ctx.save();
+              ctx.globalAlpha *= alpha * 0.55;
+              const mg = ctx.createLinearGradient(dx, dy, dx, dy - 120 * d.scale);
+              mg.addColorStop(0, 'rgba(127, 29, 29, 0.72)');
+              mg.addColorStop(0.55, 'rgba(15, 7, 10, 0.52)');
+              mg.addColorStop(1, 'rgba(9, 5, 7, 0)');
+              ctx.fillStyle = mg;
+              ctx.beginPath();
+              ctx.ellipse(dx, dy - 44 * d.scale, 28 * d.scale, 62 * d.scale, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+
+              // Thân ảnh quỷ xuất hiện rồi tan dần thành hỏa diễm
               ctx.save();
               const riseY = (1 - emergeT) * 58 - vanishT * 34;
-              const stretchX = d.scale * (0.85 + emergeT * 0.15) * (1 - vanishT * 0.35);
-              const stretchY = d.scale * (0.55 + emergeT * 0.45) * (1 + vanishT * 0.28);
+              const stretchX = d.scale * (0.85 + emergeT * 0.15) * (1 - vanishT * 0.32);
+              const stretchY = d.scale * (0.55 + emergeT * 0.45) * (1 + vanishT * 0.25);
               ctx.globalAlpha *= alpha;
               ctx.translate(dx, dy + riseY);
               ctx.scale(d.facing * stretchX, stretchY);
               if (ngaQuySprite) {
-                const sz = 114;
+                const sz = 116;
                 ctx.drawImage(ngaQuySprite, -sz * 0.5, -sz + 8, sz, sz);
                 if (vanishT > 0) {
                   ctx.globalCompositeOperation = 'lighter';
-                  ctx.fillStyle = `rgba(220, 38, 38, ${0.42 * (1 - vanishT)})`;
+                  ctx.fillStyle = `rgba(234, 88, 12, ${0.44 * (1 - vanishT)})`;
                   ctx.beginPath(); ctx.ellipse(0, -sz * 0.48, 36, 52, 0, 0, Math.PI * 2); ctx.fill();
                 }
               } else {
                 // Vector fallback cho môi trường headless
-                ctx.fillStyle = '#111827';
+                ctx.fillStyle = '#09090b';
                 ctx.beginPath();
-                ctx.moveTo(-18, 0); ctx.lineTo(-24, -68); ctx.lineTo(18, -64); ctx.lineTo(20, 0);
+                ctx.moveTo(-20, 0); ctx.lineTo(-26, -70); ctx.lineTo(20, -66); ctx.lineTo(22, 0);
                 ctx.closePath(); ctx.fill();
-                ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath(); ctx.arc(4, -76, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2; ctx.stroke();
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath(); ctx.arc(4, -78, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath(); ctx.arc(8, -80, 2.5, 0, Math.PI * 2); ctx.fill();
               }
               ctx.restore();
             }
 
-            // 3. Mảnh tro hư không & tia lửa huyết quỷ bốc tan lên khoảng không
-            if (p >= 0.32) {
-              const fadeU = Math.min(1, (p - 0.32) / 0.68);
+            // 3. Mảnh tro hư không & tàn lửa dung nham bay bốc lên
+            if (p >= 0.28) {
+              const fadeU = Math.min(1, (p - 0.28) / 0.72);
               ctx.save();
               for (const w of (sf.wisps || [])) {
-                const wx = w.baseX + w.vx * fadeU + Math.sin(fadeU * 8 + w.phase) * 9;
+                const wx = w.baseX + w.vx * fadeU + Math.sin(fadeU * 8 + w.phase) * 10;
                 const wy = w.baseY + w.vy * fadeU;
-                const wa = Math.max(0, (1 - fadeU) * 0.92);
+                const wa = Math.max(0, (1 - fadeU) * 0.94);
                 ctx.globalAlpha = wa;
-                ctx.fillStyle = w.crimson ? '#ef4444' : '#09090b';
+                ctx.fillStyle = w.crimson ? '#f97316' : '#18181b';
                 ctx.beginPath();
-                ctx.ellipse(wx, wy, w.r * (1 - fadeU * 0.5), w.r * (1.4 + fadeU * 1.1), 0, 0, Math.PI * 2);
+                ctx.ellipse(wx, wy, w.r * (1 - fadeU * 0.45), w.r * (1.4 + fadeU * 1.1), 0, 0, Math.PI * 2);
                 ctx.fill();
               }
               ctx.restore();
@@ -3832,53 +4359,61 @@ class EffectManager {
             ctx.restore();
           } else if (sf.kind === 'oni_shadow_step') {
             const tSec = sf.t || 0;
-            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.3));
             ctx.save();
-            // 1. Ấn phong ấn huyết ngục dưới mặt đất
+            // 1. Vết nứt tro tàn & vòng phong ấn hỏa ngục dưới chân
             ctx.save();
             ctx.translate(sf.x, sf.y + 2);
             ctx.scale(1, 0.34);
-            ctx.globalAlpha = fade * 0.9;
+            ctx.globalAlpha = fade * 0.92;
+            ctx.fillStyle = 'rgba(12, 5, 7, 0.72)';
+            ctx.beginPath(); ctx.arc(0, 0, 42 + prog * 28, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 3.4;
-            ctx.beginPath(); ctx.arc(0, 0, 44 + prog * 34, 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(0, 0, 28 + prog * 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 3.6;
+            ctx.beginPath(); ctx.arc(0, 0, 46 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(0, 0, 30 + prog * 24, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
-            // 2. Cột hắc hỏa & Bóng Mặt Nạ Quỷ Dạ Xoa đỏ rực ở vị trí xuất phát
+            // 2. Luồng hắc khí & cột lửa than bốc lên tại điểm xuất phát
             ctx.save();
+            ctx.globalAlpha = fade * 0.75;
+            const darkPlume = ctx.createLinearGradient(sf.x, sf.y, sf.x, sf.y - 155);
+            darkPlume.addColorStop(0, 'rgba(24, 10, 12, 0.88)');
+            darkPlume.addColorStop(0.55, 'rgba(127, 29, 29, 0.45)');
+            darkPlume.addColorStop(1, 'rgba(9, 5, 7, 0)');
+            ctx.fillStyle = darkPlume;
+            ctx.fillRect(sf.x - 28 * (1 - prog * 0.35), sf.y - 150, 56 * (1 - prog * 0.35), 152);
             ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = fade * 0.65;
             const og = ctx.createLinearGradient(sf.x, sf.y, sf.x, sf.y - 135);
-            og.addColorStop(0, 'rgba(220, 38, 38, 0.85)');
-            og.addColorStop(0.55, 'rgba(127, 29, 29, 0.45)');
+            og.addColorStop(0, 'rgba(249, 115, 22, 0.78)');
+            og.addColorStop(0.5, 'rgba(220, 38, 38, 0.45)');
             og.addColorStop(1, 'rgba(9, 9, 11, 0)');
             ctx.fillStyle = og;
-            ctx.fillRect(sf.x - 24 * (1 - prog * 0.35), sf.y - 130, 48 * (1 - prog * 0.35), 132);
+            ctx.fillRect(sf.x - 16 * (1 - prog * 0.35), sf.y - 130, 32 * (1 - prog * 0.35), 132);
             ctx.restore();
-            // Mặt nạ Quỷ Dạ Xoa với sừng cong và mắt vàng lóe sáng
+            // 3. Mặt nạ Dạ Xoa tàn ảnh mờ dần thành tro lửa
             ctx.save();
-            ctx.globalAlpha = fade * 0.85;
-            ctx.translate(sf.x, sf.y - 68 - tSec * 28);
-            ctx.fillStyle = '#7f1d1d';
+            ctx.globalAlpha = fade * 0.90;
+            ctx.translate(sf.x, sf.y - 68 - tSec * 32);
+            ctx.fillStyle = '#450a0a';
             ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#ef4444';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
             ctx.beginPath();
-            ctx.moveTo(-10, -10); ctx.quadraticCurveTo(-22, -26, -13, -34); ctx.lineTo(-4, -13);
-            ctx.moveTo(10, -10); ctx.quadraticCurveTo(22, -26, 13, -34); ctx.lineTo(4, -13);
+            ctx.moveTo(-10, -10); ctx.quadraticCurveTo(-24, -28, -14, -36); ctx.lineTo(-4, -13);
+            ctx.moveTo(10, -10); ctx.quadraticCurveTo(24, -28, 14, -36); ctx.lineTo(4, -13);
             ctx.fill();
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath(); ctx.ellipse(-5.5, -2, 3.2, 1.6, 0.3, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.ellipse(5.5, -2, 3.2, 1.6, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.ellipse(-5.5, -2, 3.4, 1.6, 0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(5.5, -2, 3.4, 1.6, -0.3, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
             ctx.restore();
           } else if (sf.kind === 'oni_cross_claw') {
             const sc = sf.scale || 1.0;
-            const fade = Math.max(0, 1 - Math.pow(prog, 1.4));
-            const snap = Math.min(1, prog * 3.2);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const snap = Math.min(1, prog * 3.4);
             ctx.save();
             // Ấn trận huyết ngục xoay dưới chân
             ctx.save();
@@ -3886,61 +4421,629 @@ class EffectManager {
             ctx.scale(1, 0.34);
             ctx.globalAlpha = fade * 0.92;
             ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 3.5;
-            ctx.beginPath(); ctx.arc(0, 0, 68 * sc * snap, 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(0, 0, 72 * sc * snap, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
             ctx.lineWidth = 1.6;
-            ctx.rotate((sf.t || 0) * 5);
-            ctx.strokeRect(-42 * sc * snap, -42 * sc * snap, 84 * sc * snap, 84 * sc * snap);
+            ctx.rotate((sf.t || 0) * 5.5);
+            ctx.strokeRect(-44 * sc * snap, -44 * sc * snap, 88 * sc * snap, 88 * sc * snap);
             ctx.restore();
-            // Hai vệt vuốt quỷ chữ X khổng lồ (3 móng sắc mỗi bên)
+            // Hai vết xé hắc hỏa chữ X tương phản mạnh (viền đen than + lõi dung nham)
             ctx.save();
             ctx.translate(sf.x, sf.y - 64);
             ctx.scale((sf.dir || 1) * sc, sc);
-            ctx.globalCompositeOperation = 'lighter';
             for (const sgn of [-1, 1]) {
               ctx.save();
               ctx.rotate(sgn * 0.62);
               for (const offset of [-14, 0, 14]) {
-                const len = (95 + (offset === 0 ? 22 : 0)) * snap;
-                ctx.fillStyle = offset === 0 ? `rgba(254, 240, 138, ${fade})` : `rgba(220, 38, 38, ${0.88 * fade})`;
+                const len = (100 + (offset === 0 ? 26 : 0)) * snap;
+                ctx.fillStyle = `rgba(12, 6, 8, ${0.78 * fade})`;
                 ctx.beginPath();
-                ctx.moveTo(-len, offset);
-                ctx.quadraticCurveTo(0, offset - (offset === 0 ? 7 : 5), len, offset);
-                ctx.quadraticCurveTo(0, offset + (offset === 0 ? 7 : 5), -len, offset);
+                ctx.moveTo(-len * 1.04, offset);
+                ctx.quadraticCurveTo(0, offset - (offset === 0 ? 11 : 8), len * 1.04, offset);
+                ctx.quadraticCurveTo(0, offset + (offset === 0 ? 11 : 8), -len * 1.04, offset);
                 ctx.closePath();
                 ctx.fill();
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = offset === 0 ? `rgba(254, 240, 138, ${fade})` : `rgba(234, 88, 12, ${0.90 * fade})`;
+                ctx.beginPath();
+                ctx.moveTo(-len, offset);
+                ctx.quadraticCurveTo(0, offset - (offset === 0 ? 6.5 : 4.2), len, offset);
+                ctx.quadraticCurveTo(0, offset + (offset === 0 ? 6.5 : 4.2), -len, offset);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
               }
               ctx.restore();
             }
             ctx.restore();
             ctx.restore();
           } else if (sf.kind === 'oni_hell_wheel') {
-            const r = (sf.radius || 98) * (0.72 + prog * 0.36);
+            const r = (sf.radius || 98) * (0.72 + prog * 0.38);
             const fade = Math.max(0, 1 - Math.pow(prog, 1.3));
             ctx.save();
             ctx.translate(sf.x, sf.y - 56);
-            ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = fade;
-            ctx.rotate((sf.t || 0) * 10 * (sf.dir || 1));
-            // Vòng Xích Hỏa Quỷ Luân
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 6.5;
+            ctx.rotate((sf.t || 0) * 11 * (sf.dir || 1));
+            // Vành khói đen tạo chiều sâu cho bánh xe lửa
+            ctx.strokeStyle = 'rgba(15, 6, 8, 0.78)';
+            ctx.lineWidth = 14;
             ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.stroke();
-            // 6 Lưỡi đao răng cưa hướng ra ngoài + chữ thập huyết diễm bên trong
-            for (let k = 0; k < 6; k++) {
-              const a = (k / 6) * Math.PI * 2;
+            ctx.globalCompositeOperation = 'lighter';
+            // Vòng Xích Hỏa Quỷ Luân 3 tầng nhiệt
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 7.2;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+            // 8 Lưỡi đao răng cưa hướng ra ngoài + nan hoa huyết diễm bên trong
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2;
               const cx = Math.cos(a), sy = Math.sin(a);
               ctx.fillStyle = k % 2 === 0 ? '#ef4444' : '#fef08a';
               ctx.beginPath();
-              ctx.moveTo(cx * r * 0.85 - sy * 8, sy * r * 0.85 + cx * 8);
-              ctx.lineTo(cx * (r + 24), sy * (r + 24));
-              ctx.lineTo(cx * r * 0.85 + sy * 8, sy * r * 0.85 - cx * 8);
+              ctx.moveTo(cx * r * 0.86 - sy * 8, sy * r * 0.86 + cx * 8);
+              ctx.lineTo(cx * (r + 26), sy * (r + 26));
+              ctx.lineTo(cx * r * 0.86 + sy * 8, sy * r * 0.86 - cx * 8);
               ctx.closePath();
               ctx.fill();
+              if (k % 2 === 0) {
+                ctx.strokeStyle = 'rgba(234, 88, 12, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx * r * 0.74, sy * r * 0.74); ctx.stroke();
+              }
+            }
+            ctx.restore();
+          } else if (sf.kind === 'oni_infernal_slash') {
+            // [J] / [Space+J] Vệt trảm hỏa ngục sắc lẹm: viền khói than + dải đỏ máu + lõi nóng trắng vàng
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale(sf.dir || 1, sf.flip ? -1 : 1);
+            ctx.rotate(sf.angle || 0);
+            const r = (sf.radius || 104) * (0.86 + prog * 0.28);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const sweepStart = -1.32 + prog * 0.38;
+            const sweepEnd = 1.06;
+
+            // 1. Vành tà khí than đen làm nổi rực lõi lửa
+            ctx.fillStyle = `rgba(14, 7, 10, ${0.72 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.18, sweepStart - 0.08, sweepEnd + 0.04, false);
+            ctx.arc(r * 0.14, r * 0.04, r * 0.62, sweepEnd + 0.04, sweepStart - 0.08, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // 2. Lớp lửa đỏ máu & dung nham cam phân cấp
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(185, 28, 28, ${0.84 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.11, sweepStart, sweepEnd, false);
+            ctx.arc(r * 0.14, r * 0.04, r * 0.68, sweepEnd, sweepStart, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(249, 115, 22, ${0.86 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.05, sweepStart + 0.12, sweepEnd, false);
+            ctx.arc(r * 0.13, r * 0.03, r * 0.78, sweepEnd, sweepStart + 0.12, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. Lõi lưỡi kiếm nóng trắng-vàng bén ngót
+            ctx.fillStyle = `rgba(254, 249, 195, ${0.96 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.00, sweepStart + 0.22, sweepEnd, false);
+            ctx.arc(r * 0.12, r * 0.02, r * 0.88, sweepEnd, sweepStart + 0.22, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // 4. Tia tàn lửa kéo dọc mép chém
+            ctx.strokeStyle = `rgba(250, 204, 21, ${0.85 * fade})`;
+            ctx.lineWidth = sf.heavy ? 2.6 : 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.14, sweepStart + 0.34, sweepEnd + 0.06);
+            ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'oni_abyssal_cleave') {
+            // [J->J] / [Ulti] Chém bổ Kesa-giri hạng nặng xé nền hắc hỏa
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.4));
+            const snap = Math.min(1, prog * 3.0);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale((sf.dir || 1) * sc, sc);
+
+            // Vết cháy xém dưới mặt đất
+            ctx.save();
+            ctx.scale(1, 0.32);
+            ctx.fillStyle = `rgba(10, 4, 6, ${0.65 * fade})`;
+            ctx.beginPath(); ctx.ellipse(46, 0, 74 * snap, 28 * snap, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(234, 88, 12, ${0.85 * fade})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-22, -4); ctx.lineTo(116 * snap, 4); ctx.stroke();
+            ctx.restore();
+
+            // Đường chém chéo từ trên cao xuống đất
+            ctx.translate(38, -62);
+            ctx.rotate(0.72);
+            ctx.fillStyle = `rgba(12, 6, 8, ${0.8 * fade})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 118 * snap, 18 * (1 - prog * 0.4), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(220, 38, 38, ${0.88 * fade})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 114 * snap, 11 * (1 - prog * 0.4), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(254, 240, 138, ${0.95 * fade})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 108 * snap, 4.5 * (1 - prog * 0.3), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (sf.kind === 'oni_infernal_thrust') {
+            // [K] Sóng xung kích cước đá thẳng nung chảy không khí
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const stretch = Math.min(1, prog * 2.8);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale((sf.dir || 1) * sc, sc);
+
+            // Lõi nén khí đen-đỏ
+            ctx.fillStyle = `rgba(15, 6, 8, ${0.65 * fade})`;
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(115 * stretch, -34 * stretch);
+            ctx.lineTo(132 * stretch, 0);
+            ctx.lineTo(115 * stretch, 34 * stretch);
+            ctx.lineTo(0, 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(239, 68, 68, ${0.92 * fade})`;
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.ellipse(34 + stretch * 62, 0, 14, 34 * stretch, 0, -1.25, 1.25);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.95 * fade})`;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.ellipse(42 + stretch * 68, 0, 10, 22 * stretch, 0, -1.15, 1.15);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(249, 115, 22, ${0.85 * fade})`;
+            ctx.beginPath();
+            ctx.ellipse(22 + stretch * 46, 0, 38 * stretch, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (sf.kind === 'oni_hellfire_sweep') {
+            // [K->K] Vòng quét hỏa ngục 270 độ + tro tàn sát mặt đất
+            const r = (sf.radius || 116) * (0.78 + prog * 0.34);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.3));
+            ctx.save();
+            ctx.translate(sf.x, sf.y - 44);
+            ctx.scale(sf.dir || 1, 0.56);
+            ctx.rotate(prog * 1.4);
+
+            ctx.strokeStyle = `rgba(12, 5, 7, ${0.78 * fade})`;
+            ctx.lineWidth = 24;
+            ctx.beginPath(); ctx.arc(0, 0, r, -2.2, 2.2); ctx.stroke();
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(220, 38, 38, ${0.90 * fade})`;
+            ctx.lineWidth = 14;
+            ctx.beginPath(); ctx.arc(0, 0, r, -2.05, 2.05); ctx.stroke();
+
+            ctx.strokeStyle = `rgba(249, 115, 22, ${0.92 * fade})`;
+            ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.96, -1.9, 1.9); ctx.stroke();
+
+            ctx.strokeStyle = `rgba(254, 249, 195, ${0.95 * fade})`;
+            ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -1.7, 1.7); ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'oni_guard_breaker') {
+            // [S+J] Đòn phá thủ thúc chuôi kiếm + nổ ấn quỷ gọn gàng đầy uy lực
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const expand = Math.min(1, prog * 2.6);
+            ctx.save();
+            ctx.translate(sf.x + (sf.dir || 1) * 28, sf.y);
+            ctx.scale(sc, sc);
+
+            ctx.fillStyle = `rgba(10, 4, 6, ${0.75 * fade})`;
+            ctx.beginPath(); ctx.arc(0, 0, 42 * expand, 0, Math.PI * 2); ctx.fill();
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(220, 38, 38, ${0.94 * fade})`;
+            ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(0, 0, 48 * expand, 0, Math.PI * 2); ctx.stroke();
+
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.96 * fade})`;
+            ctx.lineWidth = 2.4;
+            ctx.rotate(prog * 2.2);
+            ctx.strokeRect(-26 * expand, -26 * expand, 52 * expand, 52 * expand);
+
+            // 6 tia nứt xung kích tỏa ra từ điểm phá giáp
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2;
+              ctx.strokeStyle = k % 2 === 0 ? `rgba(249, 115, 22, ${fade})` : `rgba(254, 249, 195, ${fade})`;
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 18 * expand, Math.sin(a) * 18 * expand);
+              ctx.lineTo(Math.cos(a) * 62 * expand, Math.sin(a) * 62 * expand);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (sf.kind === 'oni_sky_rend') {
+            // [W+K] Bổ dọc từ không trung chẻ đôi mặt đất bằng hỏa diễm dung nham
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const snap = Math.min(1, prog * 3.0);
+            ctx.save();
+            ctx.translate(sf.x + (sf.dir || 1) * 34, sf.y);
+            ctx.scale((sf.dir || 1) * sc, sc);
+
+            // Miệng nứt dung nham tại điểm tiếp đất
+            ctx.save();
+            ctx.scale(1, 0.34);
+            ctx.fillStyle = `rgba(10, 4, 6, ${0.82 * fade})`;
+            ctx.beginPath(); ctx.arc(0, 0, 62 * snap, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(249, 115, 22, ${0.95 * fade})`;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+
+            // Lưỡi trảm đứng giáng từ trên cao xuống đất
+            ctx.fillStyle = `rgba(14, 6, 8, ${0.78 * fade})`;
+            ctx.beginPath();
+            ctx.moveTo(-16, -185 * snap);
+            ctx.quadraticCurveTo(28, -95, 14, 4);
+            ctx.quadraticCurveTo(-24, -85, -16, -185 * snap);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.globalCompositeOperation = 'lighter';
+            const sg = ctx.createLinearGradient(0, 6, 0, -195 * snap);
+            sg.addColorStop(0, `rgba(254, 240, 138, ${0.96 * fade})`);
+            sg.addColorStop(0.45, `rgba(234, 88, 12, ${0.90 * fade})`);
+            sg.addColorStop(1, `rgba(185, 28, 28, ${0.15 * fade})`);
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.moveTo(-6, -185 * snap);
+            ctx.quadraticCurveTo(18, -92, 6, 4);
+            ctx.quadraticCurveTo(-12, -88, -6, -185 * snap);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          } else if (sf.kind === 'oni_hell_gate_summon') {
+            // [W+U] Triệu Hồi Ấn Địa Ngục: Vòng phong ấn nứt dung nham & cột lửa triệu hồi Ngạ Quỷ
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.45));
+            const open = Math.min(1, prog * 3.2);
+            const sx = sf.x + (sf.dir || 1) * 40;
+            ctx.save();
+            // 1. Vòng tròn triệu hồi nứt sáng dưới nền đất
+            ctx.save();
+            ctx.translate(sx, sf.y + 3);
+            ctx.scale(1, 0.34);
+            ctx.globalAlpha = fade;
+            ctx.fillStyle = 'rgba(12, 4, 6, 0.84)';
+            ctx.beginPath(); ctx.arc(0, 0, 58 * open, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 3.8;
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.6;
+            ctx.rotate(prog * 4.5);
+            ctx.strokeRect(-34 * open, -34 * open, 68 * open, 68 * open);
+            ctx.restore();
+
+            // 2. Cột lửa triệu hồi bốc thẳng lên rồi tan
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade * 0.78;
+            const colH = 175 * open;
+            const pg = ctx.createLinearGradient(sx, sf.y, sx, sf.y - colH);
+            pg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+            pg.addColorStop(0.35, 'rgba(234, 88, 12, 0.65)');
+            pg.addColorStop(0.75, 'rgba(185, 28, 28, 0.32)');
+            pg.addColorStop(1, 'rgba(15, 5, 8, 0)');
+            ctx.fillStyle = pg;
+            ctx.fillRect(sx - 26 * (1 - prog * 0.35), sf.y - colH, 52 * (1 - prog * 0.35), colH);
+            ctx.restore();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_laser_whip') {
+            const d = sf.dir || 1;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const reach = (sf.len || 148) * Math.min(1, prog * 3.1);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale(d, 1);
+            ctx.rotate(sf.angle || 0);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            // Sóng plasma điện cyan & magenta gợn theo đường roi
+            for (const [lw, col, amp] of [[9, sf.accent || '#d946ef', 12], [4.5, sf.color || '#00f5ff', 8], [2, '#fef08a', 4]]) {
+              ctx.strokeStyle = col;
+              ctx.lineWidth = lw;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              for (let s = 1; s <= 5; s++) {
+                const sx = (reach / 5) * s;
+                const sy = Math.sin(s * 2.1 + (sf.t || 0) * 32) * amp * (1 - s / 7);
+                ctx.lineTo(sx, sy);
+              }
+              ctx.stroke();
+            }
+            // Mũi móc laser vàng ở đầu roi
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.arc(reach + 6, 0, 10, -0.8, 1.8);
+            ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_plasma_arc') {
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const r = (sf.radius || 115) * (0.88 + prog * 0.28);
+            const s0 = -1.32 + prog * 0.40, s1 = 1.08;
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale(sf.dir || 1, sf.flip ? -1 : 1);
+            ctx.rotate(sf.angle || 0);
+            // Viền hắc diện thạch tối làm nổi neon
+            ctx.fillStyle = `rgba(4, 7, 20, ${0.72 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.16, s0 - 0.06, s1 + 0.04, false);
+            ctx.arc(r * 0.14, 0, r * 0.64, s1 + 0.04, s0 - 0.06, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(217, 70, 239, ${0.78 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.10, s0, s1, false);
+            ctx.arc(r * 0.14, 0, r * 0.72, s1, s0, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(0, 245, 255, ${0.90 * fade})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.03, s0 + 0.14, s1, false);
+            ctx.arc(r * 0.12, 0, r * 0.84, s1, s0 + 0.14, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.92 * fade})`;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.06, s0 + 0.25, s1 + 0.05); ctx.stroke();
+            // Thanh glitch RGB ngang
+            ctx.fillStyle = `rgba(0, 245, 255, ${0.75 * fade})`;
+            ctx.fillRect(r * 0.45, -18, 36, 3);
+            ctx.fillStyle = `rgba(217, 70, 239, ${0.75 * fade})`;
+            ctx.fillRect(r * 0.55, 14, 30, 3);
+            ctx.restore();
+          } else if (sf.kind === 'cyber_emp_kick') {
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const reach = Math.min(1, prog * 2.9);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale((sf.dir || 1) * sc, sc);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            // Nón sóng xung kích EMP lục giác
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.ellipse(28 + reach * 74, 0, 14, 34 * reach, 0, -1.25, 1.25); ctx.stroke();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.ellipse(42 + reach * 82, 0, 10, 22 * reach, 0, -1.1, 1.1); ctx.stroke();
+            // Lục giác năng lượng phóng về trước
+            ctx.strokeStyle = '#d946ef';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            const hx = 48 + reach * 48, hr = 18 * reach;
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2;
+              const px = hx + Math.cos(a) * hr * 0.55, py = Math.sin(a) * hr;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_holo_ring') {
+            const r = (sf.radius || 128) * (0.68 + prog * 0.36);
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            ctx.save();
+            ctx.translate(sf.x, sf.y + 2);
+            ctx.scale(1, 0.36);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.stroke();
+            ctx.rotate((sf.t || 0) * 6.5);
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.0;
+            ctx.strokeRect(-r * 0.52, -r * 0.52, r * 1.04, r * 1.04);
+            // Vòng Thái Cực số giữa tâm
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_data_pillar') {
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const open = Math.min(1, prog * 3.1);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale(sc, sc);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            const h = 230 * open;
+            const pg = ctx.createLinearGradient(0, 0, 0, -h);
+            pg.addColorStop(0, 'rgba(250, 204, 21, 0.92)');
+            pg.addColorStop(0.35, 'rgba(0, 245, 255, 0.78)');
+            pg.addColorStop(0.75, 'rgba(217, 70, 239, 0.42)');
+            pg.addColorStop(1, 'rgba(0, 245, 255, 0)');
+            ctx.fillStyle = pg;
+            ctx.fillRect(-26 * (1 - prog * 0.4), -h, 52 * (1 - prog * 0.4), h);
+            for (let k = 0; k < 3; k++) {
+              ctx.save();
+              ctx.translate(0, -35 - k * 54 * open);
+              ctx.scale(1, 0.32);
+              ctx.strokeStyle = k === 1 ? '#facc15' : '#00f5ff';
+              ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(0, 0, (44 - k * 7) * open, 0, Math.PI * 2); ctx.stroke();
+              ctx.restore();
+            }
+            ctx.restore();
+          } else if (sf.kind === 'cyber_glitch_burst') {
+            const sc = sf.scale || 1.0;
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.35));
+            const ex = Math.min(1, prog * 2.8);
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.scale(sc, sc);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(0, 0, 56 * ex, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(4, -2, 42 * ex, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2 + prog * 1.4;
+              const rx = Math.cos(a) * 58 * ex, ry = Math.sin(a) * 58 * ex;
+              ctx.fillRect(rx - 7, ry - 2, 14, 4);
+            }
+            ctx.restore();
+          } else if (sf.kind === 'cyber_glitch_step') {
+            const fade = Math.max(0, 1 - Math.pow(prog, 1.3));
+            ctx.save();
+            ctx.translate(sf.x, sf.y);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            // Đế lục giác neon + đường glitch RGB cắt ngang bóng người wireframe
+            ctx.save();
+            ctx.scale(1, 0.34);
+            ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(0, 0, 44 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+            ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 2.4;
+            ctx.strokeRect(-14, -108, 28, 102);
+            ctx.fillStyle = 'rgba(217, 70, 239, 0.72)';
+            for (let b = 0; b < 5; b++) {
+              ctx.fillRect(-34 + ((b % 2) * 14), -22 - b * 20, 54, 4);
+            }
+            ctx.restore();
+          } else if (sf.kind === 'cyber_bagua_matrix') {
+            const r = sf.radius || 235;
+            const fade = prog < 0.14 ? (prog / 0.14) : (prog < 0.82 ? 1 : Math.max(0, (1 - prog) / 0.18));
+            ctx.save();
+            ctx.translate(sf.x, sf.y + 4);
+            ctx.scale(1, 0.34);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            ctx.rotate((sf.t || 0) * 1.6);
+            ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2;
+              const px = Math.cos(a) * r * 0.92, py = Math.sin(a) * r * 0.92;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              ctx.moveTo(Math.cos(a) * r * 0.80, Math.sin(a) * r * 0.80);
+              ctx.lineTo(Math.cos(a) * r * 1.04, Math.sin(a) * r * 1.04);
+            }
+            ctx.closePath(); ctx.stroke();
+            // Lõi Âm Dương Hologram
+            ctx.fillStyle = 'rgba(0, 245, 255, 0.35)';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.36, -Math.PI / 2, Math.PI / 2); ctx.fill();
+            ctx.fillStyle = 'rgba(217, 70, 239, 0.35)';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.36, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_mecha_leviathan') {
+            // [I Ulti] Cơ Giáp Cá Vạn Cân khổng lồ phóng vút lên từ mặt trận số!
+            const d = sf.dir || 1;
+            const emerge = Math.min(1, prog * 2.4);
+            const ease = 1 - Math.pow(1 - emerge, 3);
+            const fade = prog < 0.72 ? 1 : Math.max(0, (1 - prog) / 0.28);
+            ctx.save();
+            ctx.translate(sf.x, sf.y + 18 - ease * 145);
+            ctx.scale(d, 1);
+            ctx.globalAlpha = fade;
+            // Thân Cơ Giáp Thủy Quái obsidian-lam + lõi năng lượng tím + vây vàng laser
+            ctx.fillStyle = 'rgba(8, 14, 34, 0.94)';
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-64, 72);
+            ctx.quadraticCurveTo(-82, -26, -24, -108);
+            ctx.lineTo(14, -142);
+            ctx.lineTo(74, -84);
+            ctx.quadraticCurveTo(56, 12, 34, 72);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.globalCompositeOperation = 'lighter';
+            // Đường mạch giáp neon Cyan, Vây lưng Magenta & Mắt Laser Vàng
+            ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-76, -12); ctx.lineTo(-108, -46); ctx.lineTo(-42, -58);
+            ctx.moveTo(46, -34); ctx.lineTo(102, -56); ctx.lineTo(54, 14);
+            ctx.stroke();
+
+            ctx.fillStyle = '#00f5ff';
+            ctx.beginPath(); ctx.arc(10, -40, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.ellipse(26, -88, 12, 5, -0.35, 0, Math.PI * 2); ctx.fill();
+            // Râu rồng năng lượng vàng
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(52, -72); ctx.quadraticCurveTo(106, -98, 122, -62);
+            ctx.moveTo(-18, -94); ctx.quadraticCurveTo(-72, -132, -94, -92);
+            ctx.stroke();
+            ctx.restore();
+          } else if (sf.kind === 'cyber_victory_koi') {
+            // [Victory Emote] Song Ngư Cyber-Koi Hologram uốn lượn quanh Cyber Ngư Đế
+            const fade = prog < 0.14 ? (prog / 0.14) : (prog < 0.80 ? 1 : Math.max(0, (1 - prog) / 0.20));
+            const spin = (sf.t || 0) * 3.1;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fade;
+            for (const idx of [0, 1]) {
+              const ang = spin + idx * Math.PI;
+              const kx = sf.x + Math.cos(ang) * 76;
+              const ky = (sf.y || 580) - 96 + Math.sin(ang * 1.4) * 32;
+              const faceDir = Math.sin(ang) >= 0 ? -1 : 1;
+              ctx.save();
+              ctx.translate(kx, ky);
+              ctx.scale(faceDir, 1);
+              ctx.rotate(-0.22);
+              const col = idx === 0 ? '#00f5ff' : '#d946ef';
+              ctx.fillStyle = idx === 0 ? 'rgba(0, 245, 255, 0.38)' : 'rgba(217, 70, 239, 0.38)';
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(-26, 0);
+              ctx.quadraticCurveTo(0, -18, 28, -2);
+              ctx.quadraticCurveTo(0, 16, -26, 0);
+              ctx.fill(); ctx.stroke();
+              // Đuôi cá holo phát sáng vàng-lam
+              ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.moveTo(-24, 0); ctx.lineTo(-42, -14);
+              ctx.moveTo(-24, 0); ctx.lineTo(-40, 13);
+              ctx.stroke();
+              ctx.restore();
             }
             ctx.restore();
           } else if (sf.kind === 'namcheo_v2_jaw') {
@@ -5491,6 +6594,580 @@ class EffectManager {
     overlay.addColorStop(0.65, `rgba(6, 78, 59, ${0.14 * alpha})`);
     overlay.addColorStop(1, `rgba(2, 6, 23, ${0.42 * alpha})`);
     ctx.fillStyle = overlay;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // Vẽ một cụm lửa địa ngục uốn lượn tự nhiên nhiều lưỡi lửa & nhiều tầng nhiệt độ
+  _drawOniFlameTongue(ctx, x, baseY, w, h, alpha, now, seed) {
+    const sway1 = Math.sin(now * 5.6 + seed) * (w * 0.32);
+    const sway2 = Math.cos(now * 7.8 + seed * 1.4) * (w * 0.22);
+    const flicker = 0.88 + 0.16 * Math.sin(now * 9.2 + seed * 1.7);
+    const fh = h * flicker;
+
+    // 0. Quầng nhiệt nền khuếch tán chân lửa
+    const baseGlow = ctx.createRadialGradient(x, baseY - fh * 0.16, 4, x, baseY - fh * 0.16, w * 0.95);
+    baseGlow.addColorStop(0, `rgba(234, 88, 12, ${0.42 * alpha})`);
+    baseGlow.addColorStop(0.55, `rgba(153, 27, 27, ${0.24 * alpha})`);
+    baseGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = baseGlow;
+    ctx.beginPath(); ctx.ellipse(x, baseY - fh * 0.14, w * 0.95, fh * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Helper vẽ một lưỡi lửa hình chữ S mềm mại
+    const drawLick = (ox, lw, lh, sw, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x + ox - lw * 0.5, baseY + 6);
+      ctx.bezierCurveTo(
+        x + ox - lw * 0.58, baseY - lh * 0.32,
+        x + ox + sw * 0.45 - lw * 0.24, baseY - lh * 0.68,
+        x + ox + sw, baseY - lh
+      );
+      ctx.bezierCurveTo(
+        x + ox + sw * 0.55 + lw * 0.28, baseY - lh * 0.62,
+        x + ox + lw * 0.56, baseY - lh * 0.28,
+        x + ox + lw * 0.5, baseY + 6
+      );
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    // 1. Lưỡi lửa phụ hai bên tách nhánh tự nhiên (đỏ máu đậm)
+    drawLick(-w * 0.26, w * 0.56, fh * 0.72, sway2 - w * 0.14, `rgba(127, 29, 29, ${0.62 * alpha})`);
+    drawLick(w * 0.26, w * 0.54, fh * 0.68, sway2 + w * 0.14, `rgba(153, 27, 27, ${0.60 * alpha})`);
+
+    // 2. Thân lửa chính đỏ thẫm -> cam dung nham uốn lượn
+    drawLick(0, w * 0.92, fh, sway1, `rgba(185, 28, 28, ${0.72 * alpha})`);
+    drawLick(sway2 * 0.12, w * 0.64, fh * 0.84, sway1 * 0.88 - sway2 * 0.25, `rgba(234, 88, 12, ${0.84 * alpha})`);
+
+    // 3. Lõi nhiệt độ cao cam vàng & trắng vàng rực
+    drawLick(-w * 0.04, w * 0.34, fh * 0.58, sway1 * 0.55, `rgba(250, 204, 21, ${0.86 * alpha})`);
+    drawLick(0, w * 0.16, fh * 0.36, sway1 * 0.32, `rgba(254, 249, 195, ${0.92 * alpha})`);
+  }
+
+  // HỆ THỐNG BACKGROUND HỎA NGỤC 3 LỚP PARALLAX — CHIÊU CUỐI & VICTORY EMOTE QUỶ DẠ XOA
+  renderOniInfernalBackdrop(ctx, width, height, camera) {
+    if (!this._oniDomainTimer || this._oniDomainTimer <= 0) return;
+    const maxT = Math.max(0.5, this._oniDomainMax || 2.45);
+    const rem = this._oniDomainTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.26);
+    const fadeOut = Math.min(1, rem / 0.55);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+    const camX = (camera && Number.isFinite(camera.x)) ? camera.x : 0;
+    const isVictory = (this._oniDomainMode === 'victory');
+    const horizonY = height * 0.72;
+
+    ctx.save();
+
+    // LỚP 1 (HẬU CẢNH XA — PARALLAX 0.15x): Bầu trời hắc ám, khe dung nham & Nhật Thực / Cổng Địa Ngục
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, `rgba(7, 3, 6, ${0.90 * alpha})`);
+    sky.addColorStop(0.52, `rgba(28, 6, 10, ${0.84 * alpha})`);
+    sky.addColorStop(0.76, `rgba(69, 10, 10, ${0.78 * alpha})`);
+    sky.addColorStop(1, `rgba(18, 5, 7, ${0.88 * alpha})`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    const farShift = -(camX * 0.15) % (width * 0.5);
+    ctx.save();
+    ctx.translate(farShift, 0);
+
+    // Đỉnh núi đá hắc diện thạch xa & miệng núi lửa âm ỉ
+    ctx.fillStyle = `rgba(14, 5, 8, ${0.92 * alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(-width * 0.4, horizonY + 12);
+    const peaks = [
+      [-0.25, 110], [-0.10, 185], [0.08, 125], [0.22, 210],
+      [0.39, 140], [0.56, 195], [0.74, 130], [0.92, 205],
+      [1.12, 145], [1.30, 190]
+    ];
+    for (const [rx, ph] of peaks) {
+      ctx.lineTo(width * rx, horizonY - ph);
+    }
+    ctx.lineTo(width * 1.45, horizonY + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Đường dung nham phát sáng dọc chân núi xa
+    const horizonGlow = ctx.createLinearGradient(0, horizonY - 40, 0, horizonY + 26);
+    horizonGlow.addColorStop(0, 'rgba(234, 88, 12, 0)');
+    horizonGlow.addColorStop(0.55, `rgba(220, 38, 38, ${0.38 * alpha})`);
+    horizonGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = horizonGlow;
+    ctx.fillRect(-width * 0.5, horizonY - 40, width * 2, 66);
+    ctx.restore();
+
+    // Trung tâm Hậu Cảnh: Nhật Thực Máu (Ultimate) hoặc Cổng Địa Ngục Khổng Lồ (Victory)
+    const centerX = width * 0.5 - (camX * 0.08 % 140);
+    if (isVictory) {
+      // CÁNH CỔNG ĐỊA NGỤC KHỔNG LỒ (INFERNAL HELL GATE) — Căn vừa trọn khung hình Victory Zoom
+      const gateY = horizonY + 18;
+      const gateW = Math.min(280, width * 0.23);
+      const gateH = Math.min(228, height * 0.34);
+
+      // Vòng xoáy tà khí đỏ đen bên trong lòng cổng
+      const portalGrad = ctx.createRadialGradient(centerX, gateY - gateH * 0.48, 14, centerX, gateY - gateH * 0.48, gateW * 0.62);
+      portalGrad.addColorStop(0, `rgba(254, 240, 138, ${0.38 * alpha})`);
+      portalGrad.addColorStop(0.32, `rgba(220, 38, 38, ${0.58 * alpha})`);
+      portalGrad.addColorStop(0.70, `rgba(69, 10, 10, ${0.72 * alpha})`);
+      portalGrad.addColorStop(1, 'rgba(9, 4, 6, 0)');
+      ctx.fillStyle = portalGrad;
+      ctx.beginPath();
+      ctx.ellipse(centerX, gateY - gateH * 0.48, gateW * 0.52, gateH * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hai trụ đá Quỷ Môn khắc cổ tự dung nham
+      ctx.fillStyle = `rgba(10, 4, 7, ${0.95 * alpha})`;
+      ctx.strokeStyle = `rgba(185, 28, 28, ${0.78 * alpha})`;
+      ctx.lineWidth = 2.2;
+      const pillarW = 22;
+      ctx.fillRect(centerX - gateW * 0.5 - pillarW * 0.5, gateY - gateH, pillarW, gateH);
+      ctx.strokeRect(centerX - gateW * 0.5 - pillarW * 0.5, gateY - gateH, pillarW, gateH);
+      ctx.fillRect(centerX + gateW * 0.5 - pillarW * 0.5, gateY - gateH, pillarW, gateH);
+      ctx.strokeRect(centerX + gateW * 0.5 - pillarW * 0.5, gateY - gateH, pillarW, gateH);
+
+      // Xà phụ (Nuki) nối 2 trụ
+      ctx.fillRect(centerX - gateW * 0.60, gateY - gateH + 34, gateW * 1.20, 14);
+      ctx.strokeRect(centerX - gateW * 0.60, gateY - gateH + 34, gateW * 1.20, 14);
+
+      // Cổ tự dung nham phát sáng khắc dọc hai trụ cổng
+      ctx.strokeStyle = `rgba(249, 115, 22, ${0.78 * alpha * (0.8 + 0.2 * Math.sin(now * 4))})`;
+      ctx.lineWidth = 2.0;
+      for (const side of [-1, 1]) {
+        const px = centerX + side * gateW * 0.5;
+        for (let r = 0; r < 4; r++) {
+          const ry = gateY - gateH + 62 + r * 38;
+          ctx.beginPath();
+          ctx.moveTo(px - 5, ry); ctx.lineTo(px + 5, ry + 7);
+          ctx.moveTo(px + 4, ry); ctx.lineTo(px - 4, ry + 11);
+          ctx.stroke();
+        }
+      }
+
+      // Mái xà ngang Torii cong vút + ấn sừng quỷ ở đỉnh
+      ctx.fillStyle = `rgba(10, 4, 7, ${0.96 * alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(centerX - gateW * 0.74, gateY - gateH - 16);
+      ctx.quadraticCurveTo(centerX, gateY - gateH + 10, centerX + gateW * 0.74, gateY - gateH - 16);
+      ctx.lineTo(centerX + gateW * 0.64, gateY - gateH + 10);
+      ctx.quadraticCurveTo(centerX, gateY - gateH + 28, centerX - gateW * 0.64, gateY - gateH + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = `rgba(234, 88, 12, ${0.78 * alpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Ấn Quỷ Vương & cặp sừng ở đỉnh cổng
+      ctx.fillStyle = `rgba(220, 38, 38, ${0.92 * alpha})`;
+      ctx.beginPath();
+      ctx.arc(centerX, gateY - gateH + 8, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(254, 240, 138, ${0.88 * alpha})`;
+      ctx.beginPath(); ctx.arc(centerX, gateY - gateH + 8, 7.5, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      // CHIÊU CUỐI: NHẬT THỰC HỎA NGỤC & VẾT RẠCH KHÔNG GIAN DUNG NHAM
+      const sunY = height * 0.28;
+      const eclipseHalo = ctx.createRadialGradient(centerX, sunY, 34, centerX, sunY, 220);
+      eclipseHalo.addColorStop(0, `rgba(254, 240, 138, ${0.52 * alpha})`);
+      eclipseHalo.addColorStop(0.28, `rgba(234, 88, 12, ${0.44 * alpha})`);
+      eclipseHalo.addColorStop(0.62, `rgba(153, 27, 27, ${0.24 * alpha})`);
+      eclipseHalo.addColorStop(1, 'rgba(69, 10, 10, 0)');
+      ctx.fillStyle = eclipseHalo;
+      ctx.beginPath(); ctx.arc(centerX, sunY, 220, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = `rgba(10, 4, 7, ${0.95 * alpha})`;
+      ctx.beginPath(); ctx.arc(centerX, sunY, 64, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(249, 115, 22, ${0.92 * alpha})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(centerX, sunY, 67, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // LỚP 2 (TRUNG CẢNH — PARALLAX 0.45x): Mặt đất nứt dung nham + Cột lửa lớn hai bên khung hình
+    const midShift = -(camX * 0.45);
+    const floorGrad = ctx.createLinearGradient(0, horizonY - 12, 0, height);
+    floorGrad.addColorStop(0, `rgba(30, 8, 10, ${0.72 * alpha})`);
+    floorGrad.addColorStop(0.45, `rgba(18, 6, 8, ${0.55 * alpha})`);
+    floorGrad.addColorStop(1, `rgba(9, 4, 6, ${0.80 * alpha})`);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY - 12, width, height - horizonY + 12);
+
+    // Các vết nứt dung nham phát sáng uốn lượn dưới mặt đất
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const crackPulse = 0.72 + 0.28 * Math.sin(now * 4.5);
+    const crackBaseX = (midShift % 320);
+    for (let c = -1; c <= Math.ceil(width / 320) + 1; c++) {
+      const cx0 = crackBaseX + c * 320 + 60;
+      const cy0 = horizonY + 34 + ((c & 1) * 28);
+      ctx.strokeStyle = `rgba(220, 38, 38, ${0.65 * alpha * crackPulse})`;
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0 + 68, cy0 + 18);
+      ctx.lineTo(cx0 + 145, cy0 - 6);
+      ctx.lineTo(cx0 + 220, cy0 + 24);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(254, 240, 138, ${0.75 * alpha * crackPulse})`;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Hai cụm cột lửa khổng lồ chuyển động sống động hai bên rìa sân đấu (giữ thoáng vùng trung tâm)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const pillars = isVictory ? [
+      [width * 0.25, 86, 215, 1.1],
+      [width * 0.32, 64, 165, 2.4],
+      [width * 0.68, 64, 165, 3.8],
+      [width * 0.75, 86, 215, 5.1]
+    ] : [
+      [width * 0.08, 96, 260, 1.1],
+      [width * 0.16, 70, 210, 2.4],
+      [width * 0.84, 70, 210, 3.8],
+      [width * 0.92, 96, 260, 5.1]
+    ];
+    for (const [px, pw, ph, seed] of pillars) {
+      this._drawOniFlameTongue(ctx, px, horizonY + 52, pw, ph, alpha * 0.92, now, seed);
+    }
+    ctx.restore();
+
+    // Ánh sáng hỏa ngục phản chiếu ấm lên nhân vật & trung tâm sàn đấu
+    const floorReflect = ctx.createRadialGradient(width * 0.5, horizonY + 40, 40, width * 0.5, horizonY + 40, width * 0.55);
+    floorReflect.addColorStop(0, `rgba(234, 88, 12, ${0.18 * alpha})`);
+    floorReflect.addColorStop(0.65, `rgba(185, 28, 28, ${0.10 * alpha})`);
+    floorReflect.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = floorReflect;
+    ctx.fillRect(0, horizonY - 110, width, height - horizonY + 110);
+
+    // Tàn lửa, tro bay & khói đen hậu cảnh (pooled, capped, radial smoke feathering)
+    const dp = this._oniDomainParticles;
+    if (Array.isArray(dp)) {
+      for (let i = 0; i < dp.length; i++) {
+        const pt = dp[i];
+        if (pt.fg) continue;
+        const px = pt.nx * width;
+        const py = pt.ny * height;
+        if (pt.kind === 'smoke') {
+          const sg = ctx.createRadialGradient(px, py, 2, px, py, pt.size);
+          sg.addColorStop(0, `rgba(12, 5, 8, ${0.32 * alpha})`);
+          sg.addColorStop(1, 'rgba(12, 5, 8, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.arc(px, py, pt.size, 0, Math.PI * 2); ctx.fill();
+        } else if (pt.kind === 'ash') {
+          ctx.fillStyle = `rgba(161, 161, 170, ${0.42 * alpha})`;
+          ctx.fillRect(px, py, pt.size, pt.size * 0.6);
+        } else {
+          const glow = pt.heat > 0.66 ? '#fef08a' : (pt.heat > 0.33 ? '#f97316' : '#ef4444');
+          ctx.fillStyle = glow;
+          ctx.globalAlpha = alpha * (0.55 + 0.45 * Math.sin(now * 7 + pt.phase));
+          ctx.beginPath(); ctx.arc(px, py, pt.size, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // LỚP 3 (TIỀN CẢNH — PARALLAX 1.25x): Lửa góc viền, tàn lửa & nhiệt quang biên không che trung tâm
+  renderOniInfernalForeground(ctx, width, height, camera) {
+    if (!this._oniDomainTimer || this._oniDomainTimer <= 0) return;
+    const maxT = Math.max(0.5, this._oniDomainMax || 2.45);
+    const rem = this._oniDomainTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.26);
+    const fadeOut = Math.min(1, rem / 0.55);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+    const camX = (camera && Number.isFinite(camera.x)) ? camera.x : 0;
+    const fgShift = -((camX * 0.25) % 80);
+
+    ctx.save();
+    // Ngọn lửa tiền cảnh ép sát 2 góc dưới trái/phải (tạo khung điện ảnh, không che nhân vật & HUD)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    this._drawOniFlameTongue(ctx, width * 0.04 + fgShift * 0.2, height + 10, 76, 145, alpha * 0.72, now * 1.15, 7.2);
+    this._drawOniFlameTongue(ctx, width * 0.96 + fgShift * 0.2, height + 10, 76, 145, alpha * 0.72, now * 1.15, 9.4);
+    ctx.restore();
+
+    // Hạt tàn lửa tiền cảnh bay lướt nhanh hơn
+    const dp = this._oniDomainParticles;
+    if (Array.isArray(dp)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < dp.length; i++) {
+        const pt = dp[i];
+        if (!pt.fg) continue;
+        const px = ((pt.nx * width + fgShift) % width + width) % width;
+        const py = pt.ny * height;
+        ctx.fillStyle = pt.heat > 0.5 ? `rgba(254, 240, 138, ${0.85 * alpha})` : `rgba(249, 115, 22, ${0.8 * alpha})`;
+        ctx.beginPath(); ctx.arc(px, py, pt.size * 1.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Viền nhiệt đỏ sẫm nhẹ quanh mép khung hình (không phủ đỏ giữa màn hình)
+    const rim = ctx.createRadialGradient(width * 0.5, height * 0.48, height * 0.34, width * 0.5, height * 0.48, width * 0.74);
+    rim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    rim.addColorStop(0.75, `rgba(127, 29, 29, ${0.14 * alpha})`);
+    rim.addColorStop(1, `rgba(69, 10, 10, ${0.42 * alpha})`);
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // HỆ THỐNG BACKGROUND ĐÔ THỊ CYBERPUNK 2099 3 LỚP PARALLAX — CHIÊU CUỐI & VICTORY EMOTE NGÔ ĐÀO TỬ
+  renderCyberpunkBackdrop(ctx, width, height, camera) {
+    if (!this._cyberDomainTimer || this._cyberDomainTimer <= 0) return;
+    const maxT = Math.max(0.5, this._cyberDomainMax || 2.65);
+    const rem = this._cyberDomainTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.24);
+    const fadeOut = Math.min(1, rem / 0.52);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+    const camX = (camera && Number.isFinite(camera.x)) ? camera.x : 0;
+    const isVictory = (this._cyberDomainMode === 'victory');
+    const horizonY = height * 0.72;
+
+    ctx.save();
+
+    // LỚP 1 (0.15x PARALLAX): Bầu trời đêm Synthwave & Thành phố Cao Ốc Neon 2099
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, `rgba(4, 7, 20, ${0.92 * alpha})`);
+    sky.addColorStop(0.54, `rgba(18, 9, 44, ${0.86 * alpha})`);
+    sky.addColorStop(0.76, `rgba(30, 17, 69, ${0.80 * alpha})`);
+    sky.addColorStop(1, `rgba(6, 10, 26, ${0.90 * alpha})`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    const farShift = -(camX * 0.15) % (width * 0.5);
+    ctx.save();
+    ctx.translate(farShift, 0);
+    const towers = [
+      [-0.18, 0.08, 175], [-0.06, 0.09, 235], [0.08, 0.07, 155], [0.19, 0.08, 250],
+      [0.32, 0.09, 190], [0.46, 0.07, 215], [0.60, 0.08, 240], [0.74, 0.09, 175],
+      [0.88, 0.08, 245], [1.02, 0.09, 195], [1.18, 0.08, 220]
+    ];
+    for (let i = 0; i < towers.length; i++) {
+      const [rx, rw, bh] = towers[i];
+      const bx = width * rx, bw = width * rw;
+      ctx.fillStyle = `rgba(9, 13, 30, ${0.94 * alpha})`;
+      ctx.fillRect(bx, horizonY - bh, bw, bh + 18);
+      ctx.strokeStyle = i % 2 === 0 ? `rgba(0, 245, 255, ${0.34 * alpha})` : `rgba(217, 70, 239, ${0.34 * alpha})`;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx, horizonY - bh, bw, bh + 18);
+      // Cửa sổ đèn neon lưới
+      ctx.fillStyle = i % 3 === 0 ? `rgba(250, 204, 21, ${0.36 * alpha})` : `rgba(0, 245, 255, ${0.28 * alpha})`;
+      for (let wy = horizonY - bh + 16; wy < horizonY - 14; wy += 18) {
+        for (let wx = bx + 8; wx < bx + bw - 10; wx += 14) {
+          if (((Math.floor(wx + wy) + i) % 4) === 0) ctx.fillRect(wx, wy, 5, 7);
+        }
+      }
+    }
+    ctx.restore();
+
+    // Trung tâm Hậu Cảnh: Nhật Thực Thái Cực Hologram (Ultimate) hoặc Cổng Torii Neon 2099 (Victory)
+    const centerX = width * 0.5 - (camX * 0.08 % 140);
+    if (isVictory) {
+      const gateY = horizonY + 16;
+      const gateW = Math.min(285, width * 0.24);
+      const gateH = Math.min(230, height * 0.34);
+
+      const portalGlow = ctx.createRadialGradient(centerX, gateY - gateH * 0.48, 12, centerX, gateY - gateH * 0.48, gateW * 0.65);
+      portalGlow.addColorStop(0, `rgba(250, 204, 21, ${0.32 * alpha})`);
+      portalGlow.addColorStop(0.38, `rgba(0, 245, 255, ${0.42 * alpha})`);
+      portalGlow.addColorStop(0.75, `rgba(217, 70, 239, ${0.24 * alpha})`);
+      portalGlow.addColorStop(1, 'rgba(4, 7, 20, 0)');
+      ctx.fillStyle = portalGlow;
+      ctx.beginPath(); ctx.ellipse(centerX, gateY - gateH * 0.48, gateW * 0.54, gateH * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Trụ Cổng Neon Cyber Torii
+      ctx.fillStyle = `rgba(8, 12, 28, ${0.95 * alpha})`;
+      ctx.strokeStyle = `rgba(0, 245, 255, ${0.88 * alpha})`;
+      ctx.lineWidth = 2.4;
+      const pw = 20;
+      ctx.fillRect(centerX - gateW * 0.5 - pw * 0.5, gateY - gateH, pw, gateH);
+      ctx.strokeRect(centerX - gateW * 0.5 - pw * 0.5, gateY - gateH, pw, gateH);
+      ctx.fillRect(centerX + gateW * 0.5 - pw * 0.5, gateY - gateH, pw, gateH);
+      ctx.strokeRect(centerX + gateW * 0.5 - pw * 0.5, gateY - gateH, pw, gateH);
+
+      // Xà phụ & Mái Torii Neon Magenta-Gold
+      ctx.fillRect(centerX - gateW * 0.60, gateY - gateH + 34, gateW * 1.20, 12);
+      ctx.strokeStyle = `rgba(217, 70, 239, ${0.85 * alpha})`;
+      ctx.strokeRect(centerX - gateW * 0.60, gateY - gateH + 34, gateW * 1.20, 12);
+
+      ctx.fillStyle = `rgba(8, 12, 28, ${0.96 * alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(centerX - gateW * 0.72, gateY - gateH - 14);
+      ctx.quadraticCurveTo(centerX, gateY - gateH + 10, centerX + gateW * 0.72, gateY - gateH - 14);
+      ctx.lineTo(centerX + gateW * 0.62, gateY - gateH + 10);
+      ctx.quadraticCurveTo(centerX, gateY - gateH + 26, centerX - gateW * 0.62, gateY - gateH + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = `rgba(0, 245, 255, ${0.92 * alpha})`;
+      ctx.stroke();
+
+      // Huy hiệu Thái Cực Vàng-Lam ở đỉnh cổng
+      ctx.fillStyle = `rgba(250, 204, 21, ${0.92 * alpha})`;
+      ctx.beginPath(); ctx.arc(centerX, gateY - gateH + 8, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(0, 245, 255, ${0.92 * alpha})`;
+      ctx.beginPath(); ctx.arc(centerX, gateY - gateH + 8, 11, 0, Math.PI); ctx.fill();
+    } else {
+      // CHIÊU CUỐI: MẶT TRỜI SỐ THÁI CỰC HOLOGRAM XOAY VÒNG
+      const sunY = height * 0.28;
+      const halo = ctx.createRadialGradient(centerX, sunY, 30, centerX, sunY, 210);
+      halo.addColorStop(0, `rgba(0, 245, 255, ${0.52 * alpha})`);
+      halo.addColorStop(0.36, `rgba(217, 70, 239, ${0.34 * alpha})`);
+      halo.addColorStop(0.72, `rgba(56, 189, 248, ${0.14 * alpha})`);
+      halo.addColorStop(1, 'rgba(4, 7, 20, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(centerX, sunY, 210, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.translate(centerX, sunY);
+      ctx.rotate(now * 1.1);
+      ctx.strokeStyle = `rgba(0, 245, 255, ${0.88 * alpha})`; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.82 * alpha})`; ctx.lineWidth = 2.0;
+      ctx.strokeRect(-54, -54, 108, 108);
+      ctx.fillStyle = `rgba(0, 245, 255, ${0.42 * alpha})`;
+      ctx.beginPath(); ctx.arc(0, 0, 44, -Math.PI / 2, Math.PI / 2); ctx.fill();
+      ctx.fillStyle = `rgba(217, 70, 239, ${0.42 * alpha})`;
+      ctx.beginPath(); ctx.arc(0, 0, 44, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+      ctx.restore();
+    }
+
+    // LỚP 2 (0.45x PARALLAX): Sàn lưới Synthwave phát sáng + Cột Plasma Hologram hai bên
+    const midShift = -(camX * 0.45);
+    const floorGrad = ctx.createLinearGradient(0, horizonY - 8, 0, height);
+    floorGrad.addColorStop(0, `rgba(17, 10, 40, ${0.78 * alpha})`);
+    floorGrad.addColorStop(0.5, `rgba(7, 13, 32, ${0.65 * alpha})`);
+    floorGrad.addColorStop(1, `rgba(3, 6, 18, ${0.85 * alpha})`);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY - 8, width, height - horizonY + 8);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // Đường chân trời & các đường lưới phối cảnh Synthwave
+    ctx.strokeStyle = `rgba(217, 70, 239, ${0.58 * alpha})`;
+    ctx.lineWidth = 2.0;
+    for (let row = 0; row < 5; row++) {
+      const gy = horizonY + row * row * 8.5;
+      if (gy <= height) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
+      }
+    }
+    const gridOff = (midShift % 120);
+    ctx.strokeStyle = `rgba(0, 245, 255, ${0.40 * alpha})`;
+    ctx.lineWidth = 1.6;
+    for (let g = -2; g <= Math.ceil(width / 120) + 2; g++) {
+      const topX = width * 0.5 + (g * 120 + gridOff - width * 0.5) * 0.52;
+      const botX = g * 120 + gridOff;
+      ctx.beginPath(); ctx.moveTo(topX, horizonY); ctx.lineTo(botX, height); ctx.stroke();
+    }
+
+    // Cột năng lượng Plasma 2 bên khung hình (căn theo zoomed victory vs full ultimate)
+    const pylons = isVictory ? [width * 0.25, width * 0.75] : [width * 0.10, width * 0.90];
+    for (let i = 0; i < pylons.length; i++) {
+      const px = pylons[i];
+      const pGrad = ctx.createLinearGradient(px, horizonY + 40, px, horizonY - 210);
+      pGrad.addColorStop(0, `rgba(0, 245, 255, ${0.75 * alpha})`);
+      pGrad.addColorStop(0.5, `rgba(217, 70, 239, ${0.42 * alpha})`);
+      pGrad.addColorStop(1, 'rgba(0, 245, 255, 0)');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(px - 14, horizonY - 210, 28, 250);
+    }
+    ctx.restore();
+
+    // Hạt mưa số & đốm sáng neon hậu cảnh (pooled)
+    const cp = this._cyberDomainParticles;
+    if (Array.isArray(cp)) {
+      for (let i = 0; i < cp.length; i++) {
+        const pt = cp[i];
+        if (pt.fg) continue;
+        const px = pt.nx * width;
+        const py = pt.ny * height;
+        ctx.globalAlpha = alpha * (0.55 + 0.35 * Math.sin(now * 6 + pt.phase));
+        if (pt.kind === 'rain') {
+          ctx.strokeStyle = pt.tone;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + pt.size); ctx.stroke();
+        } else if (pt.kind === 'cube') {
+          ctx.strokeStyle = pt.tone;
+          ctx.lineWidth = 1.3;
+          ctx.strokeRect(px - pt.size, py - pt.size, pt.size * 2, pt.size * 2);
+        } else {
+          ctx.fillStyle = pt.tone;
+          ctx.beginPath(); ctx.arc(px, py, pt.size, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  // LỚP 3 (1.25x TIỀN CẢNH): Tia mưa số, ô dữ liệu góc viền & viền sáng Cyberpunk (không che trung tâm/HUD)
+  renderCyberpunkForeground(ctx, width, height, camera) {
+    if (!this._cyberDomainTimer || this._cyberDomainTimer <= 0) return;
+    const maxT = Math.max(0.5, this._cyberDomainMax || 2.65);
+    const rem = this._cyberDomainTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.24);
+    const fadeOut = Math.min(1, rem / 0.52);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const camX = (camera && Number.isFinite(camera.x)) ? camera.x : 0;
+    const fgShift = -((camX * 0.25) % 80);
+
+    ctx.save();
+    const cp = this._cyberDomainParticles;
+    if (Array.isArray(cp)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < cp.length; i++) {
+        const pt = cp[i];
+        if (!pt.fg) continue;
+        const px = ((pt.nx * width + fgShift) % width + width) % width;
+        if (px > width * 0.16 && px < width * 0.84) continue; // Giữ sạch vùng trung tâm giao tranh
+        const py = pt.ny * height;
+        ctx.globalAlpha = alpha * 0.85;
+        if (pt.kind === 'rain') {
+          ctx.strokeStyle = pt.tone; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + pt.size * 1.2); ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.tone;
+          ctx.fillRect(px - pt.size, py - pt.size, pt.size * 2, pt.size * 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    // Khung quét Cyberpunk góc dưới trái/phải
+    ctx.strokeStyle = `rgba(0, 245, 255, ${0.42 * alpha})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(22, height - 64); ctx.lineTo(22, height - 22); ctx.lineTo(74, height - 22);
+    ctx.moveTo(width - 22, height - 64); ctx.lineTo(width - 22, height - 22); ctx.lineTo(width - 74, height - 22);
+    ctx.stroke();
+
+    const rim = ctx.createRadialGradient(width * 0.5, height * 0.48, height * 0.36, width * 0.5, height * 0.48, width * 0.74);
+    rim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    rim.addColorStop(0.78, `rgba(14, 116, 144, ${0.12 * alpha})`);
+    rim.addColorStop(1, `rgba(88, 28, 135, ${0.34 * alpha})`);
+    ctx.fillStyle = rim;
     ctx.fillRect(0, 0, width, height);
     ctx.restore();
   }

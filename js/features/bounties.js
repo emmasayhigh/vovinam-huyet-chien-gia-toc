@@ -212,7 +212,7 @@
       }
 
       if (typeof sm.persist === 'function') sm.persist();
-      this.updateBadge();
+      this.updateBadge(nowMs);
       if (newlyCompleted.length && typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.showToast === 'function') {
         const first = newlyCompleted[0];
         window.uiManager.showToast(`📜 Hoàn thành nhiệm vụ: ${first.title}! Vào NHIỆM VỤ nhận thưởng!`);
@@ -262,7 +262,7 @@
         window.menuManager?.updateCurrencyUI?.();
         window.audioManager?.playAchievementFanfare?.();
       }
-      this.updateBadge();
+      this.updateBadge(nowMs);
       this.renderModal();
       return { ok: true, quest: def, rewards: { ...def.rewards } };
     }
@@ -287,9 +287,9 @@
       return { ok: count > 0, count, gold, diamonds, tickets };
     }
 
-    updateBadge() {
+    updateBadge(nowMs = Date.now()) {
       if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
-      const claimable = this.getClaimableCount();
+      const claimable = this.getClaimableCount(nowMs);
       const topDot = document.getElementById('top-bounty-dot');
       if (topDot) topDot.style.display = claimable > 0 ? '' : 'none';
       const btn = document.getElementById('btn-quick-quests');

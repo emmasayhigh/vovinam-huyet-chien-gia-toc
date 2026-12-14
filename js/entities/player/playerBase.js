@@ -93,7 +93,13 @@ class PlayerBase {
     this.maxStamina = 100;
     this.stamina = 100;          // thể lực: mỗi đòn đánh tiêu hao, đá tốn hơn đấm
     this.kickCooldown = 0;       // hồi chiêu giữa các đòn đá (chống spam K)
+    this.flyingKickCooldown = 0; // hồi chiêu riêng cho Space+K (đá bay), cấm spam liên tục
+    this.maxFlyingKickCooldown = 4.5;
+    this._lastFlyingKickWarnAt = -99;
     this.maxKickCooldown = 0.28;
+    this.hookRunCooldown = 0;    // hồi chiêu 2s sau khi dùng Shift+J (cấm giữ Shift spam lao đấm)
+    this.maxHookRunCooldown = 2.0;
+    this._lastHookRunWarnAt = -99;
     this.kickHasHit = false;     // ghi nhận đòn đá bay đã trúng mục tiêu (để phân biệt tiếp đất chuẩn vs whiff)
     this.airPunchCooldown = 0;   // hồi chiêu giữa các đòn phi quyền Space + J (0.5s chống spam)
     this.airPunchHasHit = false; // ghi nhận phi quyền đã trúng đích
@@ -351,6 +357,8 @@ class PlayerBase {
     this.stamina = this.maxStamina;
     this.exhaustTimer = 0;
     this.kickCooldown = 0;
+    this.flyingKickCooldown = 0;
+    this.hookRunCooldown = 0;
     this.kickHasHit = false;
     this.airPunchCooldown = 0;
     this.airPunchHasHit = false;
@@ -408,6 +416,12 @@ class PlayerBase {
   getCombatReplacement() {
     const bodyguard = this._vinhTam?.bodyguard;
     return !this.isDead && bodyguard && !bodyguard.isDead && bodyguard.hp > 0 ? bodyguard : null;
+  }
+
+  getExtraAllies() {
+    const guards = this._vinhTam?.extraGuards;
+    if (this.isDead || !Array.isArray(guards) || guards.length === 0) return [];
+    return guards.filter((g) => g && !g.isDead && g.hp > 0);
   }
 
   getLowHealthDamageMultiplier() {
@@ -624,6 +638,8 @@ class PlayerBase {
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     if (this.exhaustTimer > 0) this.exhaustTimer = Math.max(0, this.exhaustTimer - dt);
     if (this.kickCooldown > 0) this.kickCooldown = Math.max(0, this.kickCooldown - dt);
+    if (this.flyingKickCooldown > 0) this.flyingKickCooldown = Math.max(0, this.flyingKickCooldown - dt);
+    if (this.hookRunCooldown > 0) this.hookRunCooldown = Math.max(0, this.hookRunCooldown - dt);
     if (this.dodgeCooldown > 0) this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
     if (this.stanceSkillCooldown > 0) this.stanceSkillCooldown = Math.max(0, this.stanceSkillCooldown - dt);
     if (this._dodgeFollowupTimer > 0) this._dodgeFollowupTimer = Math.max(0, this._dodgeFollowupTimer - dt);
@@ -652,16 +668,7 @@ class PlayerBase {
       window.CharacterRegistry.updatePassives(this, dt, enemies);
     }
 
-    // Hồi Nộ (Khí Phách Chiến Đấu) trong PvP 1v1 để bảo đảm người chơi kịp tích đủ Tuyệt Kỹ mỗi hiệp
-    if (!this.isDead && !this.isRemotePlayer && window.onlineManager && window.onlineManager.isActive &&
-        window.onlineManager.mode === 'pvp' && !window.onlineManager._roundOver && (window.onlineManager._introLockTimer || 0) <= 0) {
-      this._pvpRageRegenAcc = (this._pvpRageRegenAcc || 0) + 2.0 * dt;
-      if (this._pvpRageRegenAcc >= 0.5) {
-        const chunk = Math.floor(this._pvpRageRegenAcc * 2) / 2;
-        this._pvpRageRegenAcc -= chunk;
-        this.addEnergy(chunk);
-      }
-    }
+    // PvP: bỏ hồi Nộ thụ động theo giây; người chơi chỉ tích Nộ qua đòn đánh, đỡ đòn và phản đòn chủ động
 
     // Hồi thể lực khi ngừng ra đòn đủ 0.5s (nếu đang kiệt sức thì hồi chậm hơn)
     if (this.stamina < this.maxStamina && this.attackClock - this._lastAtkAt > 0.5) {
@@ -1075,7 +1082,7 @@ class PlayerBase {
       return;
     }
 
-    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom' || st === 'victory_namcheo_v2') {
+    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom' || st === 'victory_namcheo_v2' || st === 'victory_daotu_cyberpunk') {
       this.vx = 0;
       this.vy = 0;
       return;
@@ -1249,4 +1256,41 @@ PlayerBase.pvpPoiseCost = function (weight = 'light', isKnockdown = false, block
 };
 window.PVP_POISE_BY_CHAR = PlayerBase.PVP_POISE_BY_CHAR;
 window.PlayerBase = PlayerBase;
+
+/**
+ * Kéo / dịch chuyển mục tiêu về gần vị trí mong muốn có tôn trọng ranh giới arenaLocked,
+ * cho phép kéo một phần với Boss và đánh dấu đồng bộ mạng cho Co-op / PvP.
+ */
+window.applyPullToTarget = function applyPullToTarget(attacker, target, desiredX, opts = null) {
+  if (!target || target.isDead || !Number.isFinite(desiredX)) return null;
+  const g = window.game;
+  const attackerInArena = !attacker || !Number.isFinite(attacker.x) ||
+    !g || !Number.isFinite(g.arenaMinX) || !Number.isFinite(g.arenaMaxX) ||
+    (attacker.x >= g.arenaMinX - 60 && attacker.x <= g.arenaMaxX + 60);
+  const locked = !!(g && g.arenaLocked && Number.isFinite(g.arenaMinX) && Number.isFinite(g.arenaMaxX) && attackerInArena);
+  const minX = locked ? (g.arenaMinX + 20) : 40;
+  const stageW = (window.stageManager && Number.isFinite(window.stageManager.stageWidth)) ? window.stageManager.stageWidth : 2560;
+  const maxX = locked ? (g.arenaMaxX - 20) : Math.max(minX + 40, stageW - 40);
+  const clampedDesired = Math.max(minX, Math.min(maxX, desiredX));
+
+  let finalX = clampedDesired;
+  if (target.isBoss) {
+    if (opts && opts.skipBoss === true) return null;
+    const ratio = (opts && Number.isFinite(opts.bossPullRatio)) ? Math.max(0, Math.min(1, opts.bossPullRatio)) : 0.55;
+    const maxPull = (opts && Number.isFinite(opts.maxBossPullPx)) ? Math.max(20, opts.maxBossPullPx) : 220;
+    const rawDelta = (clampedDesired - (target.x || 0)) * ratio;
+    const delta = Math.max(-maxPull, Math.min(maxPull, rawDelta));
+    finalX = Math.max(minX, Math.min(maxX, (target.x || 0) + delta));
+  }
+
+  target.x = finalX;
+  if (target.isRemotePlayer) {
+    target.netTargetX = finalX;
+    target._pendingPullToX = Math.round(finalX);
+    target._pullLockTimer = Math.max(target._pullLockTimer || 0, 0.35);
+  } else if (target._coopNetSync || (window.onlineManager && window.onlineManager.isActive && typeof window.onlineManager.isCoopLike === 'function' && window.onlineManager.isCoopLike())) {
+    target._pendingPullToX = Math.round(finalX);
+  }
+  return finalX;
+};
 })();

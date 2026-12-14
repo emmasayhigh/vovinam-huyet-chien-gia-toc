@@ -578,7 +578,7 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
     const gameBaseSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/gameBase.js'), 'utf8');
     const gameSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/game.js'), 'utf8');
     const vananhSrc = fs.readFileSync(path.resolve(__dirname, '../js/entities/characters/vananh.js'), 'utf8');
-    assert.ok(vananhSrc.includes('hitEnemy(target, 22, 0, false)'), 'Pha 1 Ulti Thuồng Luồng dùng knockback = 0');
+    assert.ok(vananhSrc.includes('hitEnemy(target, 15, 0, false)'), 'Pha 1 Ulti Thuồng Luồng dùng knockback = 0');
     assert.ok(gameBaseSrc.includes('isThuongLuongPassThrough'), 'GameBase bỏ qua giãn cách thân người khi Thuồng Luồng lao xuyên qua');
     assert.ok(gameSrc.includes('tlUltSelf') && gameSrc.includes('tlUltPeer'), 'PvP Game bỏ qua giãn cách thân người khi Thuồng Luồng lao xuyên qua');
 
@@ -722,7 +722,8 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
         amRestore.scheduleCloudSync();
         assert.strictEqual(amRestore._syncTimer, null, 'Chặn scheduleCloudSync() ghi đè Cloud trước khi refreshSession() hoàn tất');
 
-        global.window.location = { protocol: 'http:', origin: 'http://127.0.0.1:' + port };
+        global.window.VOVINAM_DEFAULT_SERVER_URL = 'http://127.0.0.1:' + port;
+        global.window.location = { protocol: 'http:', hostname: '127.0.0.1', origin: 'http://127.0.0.1:' + port };
         global.fetch = async (url, init = {}) => {
           if (String(url).includes('/api/auth/me')) {
             return {
@@ -882,6 +883,223 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
       assert.strictEqual(evadedWhileOnCd, null, 'Huyễn Ảnh Xuất Quỷ của Dung Hải không thể kích hoạt liên tiếp khi đang hồi chiêu 3.5s');
 
       console.log('✓ TEST 15: Nam Cheo V2 (4000💎 + full animations/VFX), Training monster leak fix & Dung Hai nerf passed');
+    }
+
+    // TEST 16: Chống lỗi F5 sau khi quay Vòng Quay / tiêu Kim Cương bị hoàn tiền về trạng thái cũ
+    {
+      const prevSm = window.saveManager;
+      const prevAm = window.accountManager;
+      const prevFetch = global.fetch;
+      const prevLoc = global.window.location;
+      const prevRand = Math.random;
+      const prevDefaultSrv = global.window.VOVINAM_DEFAULT_SERVER_URL;
+      try {
+        const regF5 = await httpRequest(port, 'POST', '/api/auth/register', {
+          username: 'f5_gacha_tester',
+          password: 'secret123',
+          displayName: 'Gacha No Rollback',
+          save: {
+            version: 5,
+            currentStage: 4,
+            completedStages: [1, 2, 3],
+            unlockedCharacters: ['nghi'],
+            gold: 600,
+            diamonds: 600,
+            skinBannerRolls: 0,
+            economySeq: 0,
+            economyUpdatedAt: 1000
+          }
+        });
+        assert.strictEqual(regF5.status, 201);
+
+        const localFetch = async (url, init = {}) => {
+          const parsed = new URL(url);
+          const bodyObj = init.body ? JSON.parse(init.body) : null;
+          const tokenHeader = init.headers && init.headers.Authorization ? init.headers.Authorization.replace(/^Bearer\s+/, '') : null;
+          const r = await httpRequest(port, init.method || 'GET', parsed.pathname, bodyObj, tokenHeader);
+          return { status: r.status, text: async () => JSON.stringify(r.data), json: async () => r.data };
+        };
+        global.fetch = localFetch;
+        global.window.VOVINAM_DEFAULT_SERVER_URL = 'http://127.0.0.1:' + port;
+        global.window.location = { protocol: 'http:', hostname: '127.0.0.1', origin: 'http://127.0.0.1:' + port };
+        global.localStorage.setItem('vovinam_auth_token', regF5.data.token);
+        global.localStorage.setItem('vovinam_auth_user', JSON.stringify(regF5.data.user));
+        global.localStorage.removeItem(prevSm.key);
+
+        const sm1 = new window.SaveManager();
+        sm1.didCleanReset = true;
+        window.saveManager = sm1;
+        const am1 = new window.AccountManager();
+        window.accountManager = am1;
+        const r1Ok = await am1.refreshSession();
+        assert.strictEqual(r1Ok, true, `refreshSession failed (apiBase=${am1._apiBase()})`);
+        assert.strictEqual(sm1.getDiamonds(), 600);
+
+        // Chặn request POST /api/auth/save trong khoảnh khắc vừa bấm quay để mô phỏng bấm F5 ngay lập tức
+        let saveRequestsImmediate = 0;
+        global.fetch = async (url, init = {}) => {
+          if (String(url).includes('/api/auth/save')) {
+            saveRequestsImmediate++;
+            return { status: 503, text: async () => JSON.stringify({ ok: false, error: 'Interrupted by F5' }) };
+          }
+          return localFetch(url, init);
+        };
+
+        Math.random = () => 0.15; // Không trúng skin, trúng +300 Vàng => tổng điểm save cũ cao hơn (vì mất 60💎 chỉ +300🪙)
+        const rollRes = sm1.rollSkinBanner();
+        assert.strictEqual(rollRes.ok, true);
+        assert.strictEqual(sm1.getDiamonds(), 540, 'Sau khi quay mất 60 Kim Cương còn 540');
+        assert.strictEqual(sm1.data.skinBannerRolls, 1, 'Pity tăng lên 1');
+        assert.ok(sm1.data.economySeq >= 1, 'economySeq tự tăng ngay khi quay');
+        assert.strictEqual(saveRequestsImmediate, 1, 'rollSkinBanner phải gọi syncNow đẩy lên Cloud ngay lập tức (không chờ 1.2s)');
+
+        // Mô phỏng ấn F5 ngay khi Server vẫn chưa kịp nhận lần quay (vẫn còn 600💎, economySeq=0 trên Server)
+        global.fetch = localFetch;
+        const smReloaded = new window.SaveManager();
+        window.saveManager = smReloaded;
+        const amReloaded = new window.AccountManager();
+        window.accountManager = amReloaded;
+        const reloadedOk = await amReloaded.refreshSession();
+        assert.strictEqual(reloadedOk, true);
+        assert.strictEqual(smReloaded.getDiamonds(), 540, 'Sau F5 giữ nguyên 540 Kim Cương, KHÔNG bị hoàn lại 600');
+        assert.strictEqual(smReloaded.data.skinBannerRolls, 1, 'Sau F5 giữ nguyên pity = 1');
+
+        // Kiểm tra Cloud đã được refreshSession đẩy bù lên 540 Kim Cương
+        const meAfter = await httpRequest(port, 'GET', '/api/auth/me', null, regF5.data.token);
+        assert.strictEqual(meAfter.data.save.diamonds, 540, 'Cloud đã được cập nhật đúng 540 Kim Cương ngay sau F5');
+        assert.strictEqual(meAfter.data.save.skinBannerRolls, 1, 'Cloud đã cập nhật đúng pity = 1');
+
+        // Kiểm tra trường hợp 409 conflict không hoàn ngược save có economySeq lớn hơn
+        await httpRequest(port, 'POST', '/api/auth/save', {
+          force: true,
+          save: { version: 5, gold: 600, diamonds: 600, currentStage: 4, completedStages: [1, 2, 3], unlockedCharacters: ['nghi'], economySeq: 0, economyUpdatedAt: 1000 }
+        }, regF5.data.token);
+        const spendRes = await amReloaded.syncToCloud(true);
+        assert.ok(spendRes && spendRes.ok && !spendRes.mergedFromCloud, 'Khi local có economySeq lớn hơn gặp 409, đẩy save mới lên chứ không roll back');
+        const meAfterConflict = await httpRequest(port, 'GET', '/api/auth/me', null, regF5.data.token);
+        assert.strictEqual(meAfterConflict.data.save.diamonds, 540, 'Sau xử lý 409, Cloud giữ đúng 540 Kim Cương');
+        console.log('✓ TEST 16: Prevent F5 gacha/currency rollback & immediate sync passed');
+
+        // 17. Dinh An (skin_dinhan_loigiap) & Dao Tu (skin_daotu_cyberpunk) atomic purchase & restart survival
+        smReloaded.data.diamonds = 5000;
+        const buyAn = smReloaded.buyShopSkin('skin_dinhan_loigiap', 'dinhan', 'loigiap', 'diamond', 500);
+        const buyTu = smReloaded.buyShopSkin('skin_daotu_cyberpunk', 'daotu', 'cyberpunk', 'diamond', 600);
+        assert.strictEqual(buyAn.ok, true, 'Mua skin Đình An Lôi Giáp thành công');
+        assert.strictEqual(buyTu.ok, true, 'Mua skin Đào Tử Cyberpunk thành công');
+        assert.strictEqual(smReloaded.isSkinUnlocked('dinhan', 'loigiap'), true);
+        assert.strictEqual(smReloaded.isSkinUnlocked('daotu', 'cyberpunk'), true);
+        assert.strictEqual(smReloaded.getEquippedSkin('dinhan'), 'loigiap');
+        assert.strictEqual(smReloaded.getEquippedSkin('daotu'), 'cyberpunk');
+        assert.strictEqual(smReloaded.getDiamonds(), 3900);
+
+        // Even if server restarts or returns a stale save without those skins, reconcile preserves both skins & syncs up!
+        const staleServerSave = {
+          version: 5,
+          gold: 600,
+          diamonds: 3900,
+          currentStage: 4,
+          completedStages: [1, 2, 3],
+          unlockedCharacters: ['nghi', 'dinhan', 'daotu'],
+          shopPurchases: [],
+          equippedSkins: {},
+          economySeq: smReloaded.data.economySeq + 1,
+          economyUpdatedAt: Date.now()
+        };
+        const recSkins = amReloaded._reconcileSaveFromAuth(staleServerSave, regF5.data.user.username, { cloudUpdatedAt: Date.now() });
+        assert.strictEqual(smReloaded.isSkinUnlocked('dinhan', 'loigiap'), true, 'Reconcile preserves Dinh An skin');
+        assert.strictEqual(smReloaded.isSkinUnlocked('daotu', 'cyberpunk'), true, 'Reconcile preserves Dao Tu skin');
+        assert.strictEqual(smReloaded.getEquippedSkin('dinhan'), 'loigiap', 'Reconcile preserves equipped Dinh An skin');
+        assert.strictEqual(smReloaded.getEquippedSkin('daotu'), 'cyberpunk', 'Reconcile preserves equipped Dao Tu skin');
+        assert.strictEqual(recSkins.syncUpNeeded, true, 'Preserved local skins queue re-upload to restarted server');
+        console.log('✓ TEST 17: Atomic Dinh An & Dao Tu skin purchase & restart survival passed');
+
+        // 18. Strict per-account save isolation across logout -> register, direct register switch, and direct login switch
+        const smIso = new window.SaveManager();
+        window.saveManager = smIso;
+        const amIso = new window.AccountManager();
+        amIso._saveSession(null, null);
+        amIso._setSaveOwner('');
+        window.accountManager = amIso;
+
+        const regAccA = await amIso.register('acc_rich_a', '123456', 'Dai Gia A');
+        assert.strictEqual(regAccA.ok, true);
+        smIso.data.gold = 50000;
+        smIso.data.diamonds = 5000;
+        smIso.data.currentStage = 6;
+        smIso.data.completedStages = [1, 2, 3, 4, 5];
+        smIso.data.unlockedCharacters = ['nghi', 'dinhan'];
+        smIso.data.shopPurchases = ['skin_dinhan_loigiap'];
+        smIso.data.equippedSkins = { dinhan: 'loigiap' };
+        smIso.persist(true);
+        await amIso.syncToCloud(true, { force: true });
+
+        // Path 1: Logout resets SaveManager to default, then register Acc B -> fresh progress
+        amIso.logout();
+        assert.strictEqual(smIso.getGold(), 600, 'Logout resets gold to default 600');
+        assert.strictEqual(smIso.getDiamonds(), 25, 'Logout resets diamonds to default 25');
+        assert.strictEqual(smIso.data.currentStage, 1, 'Logout resets stage to 1');
+        assert.strictEqual(smIso.data.shopPurchases.length, 0, 'Logout clears previous account skins');
+
+        const regAccB = await amIso.register('acc_fresh_b', '123456', 'Tan Thu B');
+        assert.strictEqual(regAccB.ok, true);
+        assert.strictEqual(smIso.getGold(), 600, 'Acc B after logout starts with 600 gold (no leak from Acc A)');
+        assert.strictEqual(smIso.getDiamonds(), 25, 'Acc B after logout starts with 25 diamonds');
+        assert.strictEqual(smIso.data.currentStage, 1, 'Acc B starts at stage 1');
+        assert.strictEqual(smIso.isSkinUnlocked('dinhan', 'loigiap'), false, 'Acc B does NOT inherit Acc A skin');
+
+        // Path 2: Login back to Acc A -> restores Acc A, then register Acc C directly WITHOUT logout -> Acc C STILL starts fresh
+        await amIso.login('acc_rich_a', '123456');
+        assert.strictEqual(smIso.getGold(), 50000, 'Acc A keeps its own 50000 gold');
+        assert.strictEqual(smIso.isSkinUnlocked('dinhan', 'loigiap'), true, 'Acc A keeps Dinh An skin');
+
+        const regAccC = await amIso.register('acc_fresh_c', '123456', 'Tan Thu C');
+        assert.strictEqual(regAccC.ok, true);
+        assert.strictEqual(smIso.getGold(), 600, 'Direct register Acc C without logout starts fresh at 600 gold');
+        assert.strictEqual(smIso.getDiamonds(), 25, 'Direct register Acc C starts fresh at 25 diamonds');
+        assert.strictEqual(smIso.data.currentStage, 1, 'Direct register Acc C starts at stage 1');
+        assert.strictEqual(smIso.isSkinUnlocked('dinhan', 'loigiap'), false, 'Direct register Acc C does NOT inherit Acc A skin');
+
+        // Path 3: Direct login switch from rich Acc A -> poor Acc B WITHOUT logout -> loads Acc B fresh progress
+        await amIso.login('acc_rich_a', '123456');
+        assert.strictEqual(smIso.getGold(), 50000);
+        await amIso.login('acc_fresh_b', '123456');
+        assert.strictEqual(smIso.getGold(), 600, 'Direct login switch to Acc B loads Acc B 600 gold (never overwrites with Acc A gold)');
+        assert.strictEqual(smIso.getDiamonds(), 25, 'Direct login switch to Acc B loads 25 diamonds');
+        assert.strictEqual(smIso.isSkinUnlocked('dinhan', 'loigiap'), false, 'Direct login switch to Acc B does NOT inherit Acc A skin');
+        console.log('✓ TEST 18: Strict per-account save isolation on logout, register & login switch passed');
+
+        // 19. Ông Năm Chèo V2 (skin_bichlam_namcheo_v2) & Thiên Võng 2099 (skin_daotu_cyberpunk) survive purchase before hydration + reload
+        await amIso.login('acc_rich_a', '123456');
+        smIso.data.diamonds = 6000;
+        smIso.persist(true);
+        await amIso.syncToCloud(true, { force: true });
+
+        amIso._sessionHydrated = false; // Simulate Render cold-start wake-up in progress
+        const buyV2 = smIso.buyShopSkin('skin_bichlam_namcheo_v2', 'bichlam', 'namcheo_v2', 'diamond', 4000);
+        const buyCyb = smIso.buyShopSkin('skin_daotu_cyberpunk', 'daotu', 'cyberpunk', 'diamond', 150);
+        assert.strictEqual(buyV2.ok, true);
+        assert.strictEqual(buyCyb.ok, true);
+        assert.strictEqual(amIso._hasPendingEconomySync, true, 'Pending economy sync flag is set even before hydration');
+
+        await amIso.refreshSession();
+        assert.strictEqual(smIso.isSkinUnlocked('bichlam', 'namcheo_v2'), true, 'Nam Cheo V2 survives refreshSession');
+        assert.strictEqual(smIso.isSkinUnlocked('daotu', 'cyberpunk'), true, 'Thien Vong 2099 survives refreshSession');
+        assert.strictEqual(smIso.getEquippedSkin('bichlam'), 'namcheo_v2');
+        assert.strictEqual(smIso.getEquippedSkin('daotu'), 'cyberpunk');
+        const cloudA = await httpRequest(port, 'GET', '/api/auth/me', null, amIso.token);
+        assert.ok(cloudA.data.save.shopPurchases.includes('skin_bichlam_namcheo_v2'), 'Nam Cheo V2 synced to Cloud after hydration');
+        assert.ok(cloudA.data.save.shopPurchases.includes('skin_daotu_cyberpunk'), 'Thien Vong 2099 synced to Cloud after hydration');
+        console.log('✓ TEST 19: Nam Cheo V2 & Thien Vong 2099 pre-hydration purchase & cloud survival passed');
+      } finally {
+        Math.random = prevRand;
+        global.fetch = prevFetch;
+        if (prevLoc === undefined) delete global.window.location;
+        else global.window.location = prevLoc;
+        if (prevDefaultSrv === undefined) delete global.window.VOVINAM_DEFAULT_SERVER_URL;
+        else global.window.VOVINAM_DEFAULT_SERVER_URL = prevDefaultSrv;
+        window.saveManager = prevSm;
+        window.accountManager = prevAm;
+      }
     }
   } finally {
     server.close();

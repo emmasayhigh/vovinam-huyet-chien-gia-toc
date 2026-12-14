@@ -67,8 +67,43 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          this.status = data;
-          return { ok: true, status: data };
+          let finalStatus = data;
+          const localContrib = typeof window !== 'undefined' && window.saveManager?.data?.worldBossContribution
+            ? window.saveManager.data.worldBossContribution[data.weekKey]
+            : null;
+          if (localContrib && localContrib.totalDamage > 0) {
+            const serverDmg = Number(data.myContribution?.totalDamage || 0);
+            const serverClaimedCount = Array.isArray(data.myContribution?.claimedMilestones) ? data.myContribution.claimedMilestones.length : 0;
+            const localClaimedCount = Array.isArray(localContrib.claimedMilestones) ? localContrib.claimedMilestones.length : 0;
+            if ((localContrib.totalDamage > serverDmg || localClaimedCount > serverClaimedCount) && this.hasCloudAuth() && this._restoringWeekKey !== data.weekKey) {
+              this._restoringWeekKey = data.weekKey;
+              try {
+                const rRes = await fetch(`${this._apiBase()}/api/world-boss/restore-contribution`, {
+                  method: 'POST',
+                  headers: this._authHeaders(),
+                  body: JSON.stringify({
+                    weekKey: data.weekKey,
+                    totalDamage: localContrib.totalDamage,
+                    bestRunDamage: localContrib.bestRunDamage,
+                    attempts: localContrib.attempts,
+                    claimedMilestones: localContrib.claimedMilestones || []
+                  })
+                });
+                const rData = await rRes.json();
+                if (rData && rData.ok && rData.status) {
+                  finalStatus = rData.status;
+                }
+              } catch (_) {
+              } finally {
+                this._restoringWeekKey = null;
+              }
+            }
+          }
+          if (finalStatus.myContribution && window.saveManager && typeof window.saveManager.recordWorldBossContribution === 'function') {
+            window.saveManager.recordWorldBossContribution(finalStatus.weekKey, finalStatus.myContribution);
+          }
+          this.status = finalStatus;
+          return { ok: true, status: finalStatus };
         }
         return { ok: false, error: (data && data.error) || 'Không tải được dữ liệu Boss World.' };
       } catch (e) {
@@ -93,7 +128,12 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          if (data.status) this.status = data.status;
+          if (data.status) {
+            this.status = data.status;
+            if (data.status.myContribution && window.saveManager && typeof window.saveManager.recordWorldBossContribution === 'function') {
+              window.saveManager.recordWorldBossContribution(data.status.weekKey, data.status.myContribution);
+            }
+          }
           return data;
         }
         return { ok: false, error: (data && data.error) || 'Chưa ghi nhận được sát thương.' };
@@ -117,7 +157,12 @@
           window.uiManager?.showToast?.((data && data.error) || 'Chưa thể nhận thưởng mốc!');
           return data || { ok: false };
         }
-        if (data.status) this.status = data.status;
+        if (data.status) {
+          this.status = data.status;
+          if (data.status.myContribution && window.saveManager && typeof window.saveManager.recordWorldBossContribution === 'function') {
+            window.saveManager.recordWorldBossContribution(data.status.weekKey, data.status.myContribution);
+          }
+        }
         const sm = window.saveManager;
         if (sm && sm.data && data.granted) {
           if (data.granted.gold > 0) sm.addGold(data.granted.gold);
@@ -225,15 +270,24 @@
       }
 
       if (smStage && typeof smStage.cancelDialogue === 'function') smStage.cancelDialogue();
+      if (typeof g.clearLaterTimers === 'function') g.clearLaterTimers();
+      if (typeof g.cancelGameOverTimer === 'function') g.cancelGameOverTimer();
       g.state = 'PLAYING';
       g.isBossRush = false;
       g.isRaid = false;
       g.isWorldBoss = true;
       g.isBossCutsceneTriggered = true;
       g.stageCompletedPending = false;
+      g._waveVictoryScheduled = false;
       g.stageElapsedTime = 0;
       g.projectiles = [];
       g.activeWaves = [];
+      g.currentWaveIndex = 999;
+      g.currentWaveActive = false;
+      g.currentWaveRequiredEnemies = [];
+      g.currentWaveReinforcements = [];
+      g.escapeTimer = 9999;
+      if (window.propSystem) window.propSystem.props = [];
       g.arenaLocked = true;
       g.arenaMinX = 60;
       g.arenaMaxX = 1220;

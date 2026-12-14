@@ -115,6 +115,8 @@ class SaveManager {
       shopPurchases: [],          // Danh sách vật phẩm / nhân vật đã mua trong Shop
       skinBannerRolls: 0,         // Bộ đếm bảo hiểm vòng quay sự kiện (100 lần)
       skinBannerHistory: [],      // Lịch sử 50 lượt quay sự kiện gần nhất
+      economySeq: 0,              // Số thứ tự biến động tài nguyên (chống F5 hoàn kim cương)
+      economyUpdatedAt: 0,        // Mốc thời gian biến động tài nguyên gần nhất
       bounties: {                 // Nhiệm vụ Ngày & Tuần
         dailyKey: '',
         weeklyKey: '',
@@ -122,6 +124,7 @@ class SaveManager {
         weekly: { progress: {}, claimed: [] }
       },
       worldBossClaimed: {},       // { [weekKey]: [milestonePct, ...] }
+      worldBossContribution: {},  // { [weekKey]: { totalDamage, bestRunDamage, attempts, claimedMilestones } }
       raidMaterials: {            // Vật phẩm rơi từ Khu Vực RAID dùng mở khóa Võ Sĩ
         koi_jade: 0,
         taichi_hook: 0,
@@ -299,6 +302,8 @@ class SaveManager {
     }
     out.bannerTickets = this.clampInt(raw.bannerTickets, 0, 99999, 0);
     out.skinBannerRolls = this.clampInt(raw.skinBannerRolls, 0, SKIN_BANNER_PITY - 1, 0);
+    out.economySeq = this.clampInt(raw.economySeq, 0, 1e9, 0);
+    out.economyUpdatedAt = this.clampInt(raw.economyUpdatedAt, 0, 9e15, 0);
     out.skinBannerHistory = Array.isArray(raw.skinBannerHistory)
       ? raw.skinBannerHistory.filter((item) => item && typeof item === 'object' && typeof item.reward === 'string').slice(0, 50)
       : [];
@@ -325,6 +330,22 @@ class SaveManager {
       Object.entries(raw.worldBossClaimed).slice(-6).forEach(([wk, arr]) => {
         if (typeof wk === 'string' && wk.length <= 24 && Array.isArray(arr)) {
           out.worldBossClaimed[wk] = [...new Set(arr.map((n) => this.clampInt(n, 10, 100, 0)).filter((n) => n >= 10 && n <= 100 && n % 10 === 0))];
+        }
+      });
+    }
+    if (raw.worldBossContribution && typeof raw.worldBossContribution === 'object' && !Array.isArray(raw.worldBossContribution)) {
+      out.worldBossContribution = {};
+      Object.entries(raw.worldBossContribution).slice(-6).forEach(([wk, entry]) => {
+        if (typeof wk === 'string' && wk.length <= 24 && entry && typeof entry === 'object' && !Array.isArray(entry)) {
+          const claimedArr = Array.isArray(entry.claimedMilestones)
+            ? [...new Set(entry.claimedMilestones.map((n) => this.clampInt(n, 10, 100, 0)).filter((n) => n >= 10 && n <= 100 && n % 10 === 0))]
+            : [];
+          out.worldBossContribution[wk] = {
+            totalDamage: this.clampInt(entry.totalDamage, 0, 1e8, 0),
+            bestRunDamage: this.clampInt(entry.bestRunDamage, 0, 120000, 0),
+            attempts: this.clampInt(entry.attempts, 0, 500, 0),
+            claimedMilestones: claimedArr
+          };
         }
       });
     }
@@ -377,7 +398,12 @@ class SaveManager {
     }
   }
 
-  persist(skipCloud = false) {
+  _touchEconomy() {
+    this.data.economySeq = this.clampInt((Number(this.data.economySeq) || 0) + 1, 0, 1e9, 1);
+    this.data.economyUpdatedAt = Date.now();
+  }
+
+  persist(skipCloud = false, opts = null) {
     try {
       this.data.version = SAVE_VERSION;
       if (!skipCloud || !this.data.updatedAt) {
@@ -387,8 +413,12 @@ class SaveManager {
         this.didCleanReset = false;
       }
       localStorage.setItem(this.key, JSON.stringify(this.data));
-      if (!skipCloud && typeof window !== 'undefined' && window.accountManager && typeof window.accountManager.scheduleCloudSync === 'function') {
-        window.accountManager.scheduleCloudSync();
+      if (!skipCloud && typeof window !== 'undefined' && window.accountManager) {
+        if (opts && opts.immediate && typeof window.accountManager.syncNow === 'function') {
+          window.accountManager.syncNow();
+        } else if (typeof window.accountManager.scheduleCloudSync === 'function') {
+          window.accountManager.scheduleCloudSync();
+        }
       }
     } catch (e) {
       console.warn('[Save] Không thể ghi localStorage:', e && e.message);
@@ -529,7 +559,8 @@ class SaveManager {
     }
     const next = this.clampInt((this.data.raidMaterials[matId] || 0) + add, 0, 999999, 0);
     this.data.raidMaterials[matId] = next;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return next;
   }
 
@@ -538,7 +569,8 @@ class SaveManager {
     const cur = this.getRaidMaterial(matId);
     if (cur < cost) return false;
     this.data.raidMaterials[matId] = cur - cost;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return true;
   }
 
@@ -579,7 +611,8 @@ class SaveManager {
     }
     this.data.raidMaterials[matId] = have - need;
     this.unlockCharacter(charId, { raidReward: true });
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return { ok: true, charId, remaining: this.data.raidMaterials[matId] };
   }
 
@@ -600,7 +633,8 @@ class SaveManager {
       this.data.shopPurchases.push(purchaseKey);
     }
     this.setSkinEquipped(charId, skinId);
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return { ok: true, charId, skinId, purchaseKey, remaining: this.data.raidMaterials[matId] };
   }
 
@@ -935,7 +969,8 @@ class SaveManager {
     }
     const result = this._executeSingleBannerRoll(remaining, false);
     if (result && typeof result === 'object') result.usedTickets = usedTickets;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return result;
   }
 
@@ -984,7 +1019,8 @@ class SaveManager {
       totalDiamonds += (res.diamondDelta || 0);
     }
 
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return {
       ok: true,
       isMulti: true,
@@ -998,6 +1034,30 @@ class SaveManager {
       refundedDiamonds,
       skin: skinsWon[0] || null
     };
+  }
+
+  recordWorldBossContribution(weekKey, contrib) {
+    if (!weekKey || !contrib || typeof contrib !== 'object' || !this.data) return;
+    if (!this.data.worldBossContribution || typeof this.data.worldBossContribution !== 'object') {
+      this.data.worldBossContribution = {};
+    }
+    const prev = this.data.worldBossContribution[weekKey] || {
+      totalDamage: 0,
+      bestRunDamage: 0,
+      attempts: 0,
+      claimedMilestones: []
+    };
+    const nextClaimed = Array.isArray(contrib.claimedMilestones) ? contrib.claimedMilestones : [];
+    const mergedClaimed = [...new Set([...(prev.claimedMilestones || []), ...nextClaimed])]
+      .map((n) => this.clampInt(n, 10, 100, 0))
+      .filter((n) => n >= 10 && n <= 100 && n % 10 === 0);
+    this.data.worldBossContribution[weekKey] = {
+      totalDamage: Math.max(prev.totalDamage || 0, this.clampInt(contrib.totalDamage, 0, 1e8, 0)),
+      bestRunDamage: Math.max(prev.bestRunDamage || 0, this.clampInt(contrib.bestRunDamage, 0, 120000, 0)),
+      attempts: Math.max(prev.attempts || 0, this.clampInt(contrib.attempts, 0, 500, 0)),
+      claimedMilestones: mergedClaimed
+    };
+    this.persist(false, { immediate: true });
   }
 
   buyShopSkin(skinPurchaseId, charId, skinId, currency, price) {
@@ -1014,20 +1074,27 @@ class SaveManager {
     const cost = Math.max(0, Math.round(Number(price) || 0));
     const isDiamond = currency === 'diamond' || currency === 'diamonds';
     if (isDiamond) {
-      if (!this.spendDiamonds(cost)) {
+      if (this.getDiamonds() < cost) {
         return { ok: false, reason: 'insufficient_diamonds' };
       }
+      this.data.diamonds = this.getDiamonds() - cost;
     } else {
-      if (!this.spendGold(cost)) {
+      if (this.getGold() < cost) {
         return { ok: false, reason: 'insufficient_gold' };
       }
+      this.data.gold = this.getGold() - cost;
     }
     if (!Array.isArray(this.data.shopPurchases)) this.data.shopPurchases = [];
     if (!this.data.shopPurchases.includes(skinPurchaseId)) {
       this.data.shopPurchases.push(skinPurchaseId);
     }
-    this.setSkinEquipped(charId, skinId);
-    this.persist();
+    if (!this.data.equippedSkins || typeof this.data.equippedSkins !== 'object') {
+      this.data.equippedSkins = {};
+    }
+    const resolvedSkin = (charId === 'nghi' && skinId === 'vovinam') ? 'default' : skinId;
+    this.data.equippedSkins[charId] = resolvedSkin;
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return { ok: true, skinPurchaseId, charId, skinId, currency: isDiamond ? 'diamond' : 'gold', price: cost };
   }
 
@@ -1055,7 +1122,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (n <= 0) return this.getBannerTickets();
     this.data.bannerTickets = this.clampInt(this.getBannerTickets() + n, 0, 99999, 0);
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return this.data.bannerTickets;
   }
 
@@ -1063,7 +1131,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (this.getBannerTickets() < n) return false;
     this.data.bannerTickets = this.getBannerTickets() - n;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return true;
   }
 
@@ -1071,7 +1140,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (n <= 0) return this.getGold();
     this.data.gold = this.clampInt(this.getGold() + n, 0, 1e9, 0);
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return this.data.gold;
   }
 
@@ -1079,7 +1149,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (n <= 0) return this.getDiamonds();
     this.data.diamonds = this.clampInt(this.getDiamonds() + n, 0, 1e9, 0);
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return this.data.diamonds;
   }
 
@@ -1087,7 +1158,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (this.getGold() < n) return false;
     this.data.gold = this.getGold() - n;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return true;
   }
 
@@ -1095,7 +1167,8 @@ class SaveManager {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (this.getDiamonds() < n) return false;
     this.data.diamonds = this.getDiamonds() - n;
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return true;
   }
 
@@ -1128,7 +1201,8 @@ class SaveManager {
       this.data.shopPurchases.push(charId);
     }
     this.unlockCharacter(charId);
-    this.persist();
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
     return { ok: true, charId, currency: isDiamond ? 'diamond' : 'gold', price: cost };
   }
 }

@@ -86,7 +86,7 @@
         { who: 'Ngô Nhất Nghị', rel: 'Đệ tử số 1 & sát thần hộ mệnh gốc Việt giúp Hứa Vũ Đại thanh trừng mọi đối thủ' },
         { who: 'Châu Ngọc Thiên Khánh', rel: 'Tâm phúc thứ hai cầm quỹ bình phong — kẻ lén cắt xén biển thủ chính tiền của ông chủ' },
         { who: 'Phó Văn Anh', rel: 'Người gí súng lục giảm thanh vào trán Hứa Vũ Đại tại hầm ngầm Ma Cao khi hắn đang cạy két USB 200 triệu USD' },
-        { who: 'Đàn Em Họ Phó', rel: 'Gửi ẩn danh bảng kê biển thủ của Thiên Khánh khiến Hứa Vũ Đại sụp đổ hoàn toàn' }
+        { who: 'Phó Mộc Đăng', rel: 'Gửi ẩn danh bảng kê biển thủ của Thiên Khánh khiến Hứa Vũ Đại sụp đổ hoàn toàn' }
       ],
       events: [
         'Hồi I & II: Được Ngô Nhất Nghị giải cứu khỏi căn cứ Long Vương trong khi giấu kín âm mưu',

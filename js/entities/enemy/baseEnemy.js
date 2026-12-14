@@ -587,6 +587,27 @@ class BaseEnemy {
    *       - Kèm cơ chế khóa mục tiêu ngắn chống xoay giật liên tục khi bị kẹp ở giữa.
    *  - Lính thường: Ưu tiên mục tiêu ở gần hơn (có hệ số thu hút với đồng minh hệ Đỡ Đòn).
    */
+  /**
+   * Trả về đồng minh hỗ trợ hoặc đàn em Triệu Vinh Tâm còn sống gần nhất để AI địch chọn mục tiêu.
+   */
+  _resolveClosestFriendlyAlly(player) {
+    const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
+    const extraAllies = (player && typeof player.getExtraAllies === 'function' ? player.getExtraAllies() : null) || [];
+    const friendlyAllies = [rawAlly, ...extraAllies].filter((a) => a && !a.isDead && a.hp > 0);
+    if (friendlyAllies.length === 0) return null;
+    if (friendlyAllies.length === 1) return friendlyAllies[0];
+    let bestAlly = friendlyAllies[0];
+    let bestDist = Infinity;
+    for (const a of friendlyAllies) {
+      const d = Math.hypot((a.x || 0) - this.x, ((a.y || 580) - this.y) * 1.25);
+      if (d < bestDist) {
+        bestDist = d;
+        bestAlly = a;
+      }
+    }
+    return bestAlly;
+  }
+
   selectCombatTarget(player) {
     const replacement = player?.getCombatReplacement?.();
     if (replacement) {
@@ -594,8 +615,7 @@ class BaseEnemy {
       this.currentTarget = replacement;
       return replacement;
     }
-    const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
-    const ally = (rawAlly && !rawAlly.isDead && rawAlly.hp > 0) ? rawAlly : null;
+    const ally = this._resolveClosestFriendlyAlly(player);
     const playerAlive = !!(player && !player.isDead && (player.hp === undefined || player.hp > 0));
 
     if (!ally) {
@@ -689,8 +709,7 @@ class BaseEnemy {
    * Phát hiện tình huống bị kẹp giữa người chơi và đồng minh (Pincer / Sandwich).
    */
   isSandwichedBy(target, player) {
-    const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
-    const ally = (rawAlly && !rawAlly.isDead && rawAlly.hp > 0) ? rawAlly : null;
+    const ally = this._resolveClosestFriendlyAlly(player);
     if (!ally || !player || player.isDead) return false;
     const other = (target === ally) ? player : ally;
     if (!other || other === target || other.isDead) return false;
@@ -707,8 +726,7 @@ class BaseEnemy {
     if (!window.combatSystem) return false;
     const replacement = player?.getCombatReplacement?.();
     if (replacement) return window.combatSystem.checkAttackHit(this, replacement, attackData);
-    const rawAlly = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
-    const ally = (rawAlly && !rawAlly.isDead && rawAlly.hp > 0) ? rawAlly : null;
+    const ally = this._resolveClosestFriendlyAlly(player);
     const primary = (this.targetAlly && ally) ? ally : (this.currentTarget || player);
     let hitAny = false;
     if (primary && !primary.isDead) {

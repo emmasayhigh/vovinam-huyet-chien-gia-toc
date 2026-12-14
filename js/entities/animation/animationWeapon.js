@@ -37,31 +37,33 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
       return;
     }
 
+    const ap = this._phoenixArmorPalette(st);
+
     // Bóng đổ viền ngoài
     ctx.fillStyle = 'rgba(0,0,0,0.72)';
     traceHexShield(rx + 1.8, ry + 1.8);
     ctx.fill();
 
-    // Vành khiên đồng vàng chạm khắc
+    // Vành khiên chạm khắc theo bảng màu giáp
     const rimGrad = ctx.createLinearGradient(-rx, -ry, rx, ry);
-    rimGrad.addColorStop(0, '#fef08a');
-    rimGrad.addColorStop(0.45, '#d97706');
-    rimGrad.addColorStop(1, '#78350f');
+    rimGrad.addColorStop(0, ap.plateHi);
+    rimGrad.addColorStop(0.45, ap.plate);
+    rimGrad.addColorStop(1, ap.plateDark);
     ctx.fillStyle = rimGrad;
     traceHexShield(rx, ry);
     ctx.fill();
 
-    // Lòng khiên thép xám đen chạm vân (giống concept art Triệu Đình An)
+    // Lòng khiên chạm vân
     const coreGrad = ctx.createRadialGradient(-2, -3, 2, 0, 0, ry * 0.88);
-    coreGrad.addColorStop(0, '#475569');
-    coreGrad.addColorStop(0.55, '#334155');
-    coreGrad.addColorStop(1, '#1e293b');
+    coreGrad.addColorStop(0, ap.scale === '#7f1d1d' ? '#475569' : ap.scaleBright);
+    coreGrad.addColorStop(0.55, ap.scale === '#7f1d1d' ? '#334155' : ap.scale);
+    coreGrad.addColorStop(1, ap.scale === '#7f1d1d' ? '#1e293b' : ap.scaleDark);
     ctx.fillStyle = coreGrad;
     traceHexShield(rx - 2.6, ry - 3.0);
     ctx.fill();
 
-    // Thanh gia cố đồng chạy dọc & ngang nối vào tâm khiên
-    ctx.strokeStyle = '#d97706';
+    // Thanh gia cố nối vào tâm khiên
+    ctx.strokeStyle = ap.plate;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(0, -(ry - 3)); ctx.lineTo(0, ry - 3);
@@ -69,8 +71,8 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
     ctx.moveTo((rx - 3) * 0.9, -(ry - 3) * 0.42); ctx.lineTo(-(rx - 3) * 0.9, (ry - 3) * 0.18);
     ctx.stroke();
 
-    // Đinh tán đồng vàng quanh viền ngoài khiên
-    ctx.fillStyle = '#fde047';
+    // Đinh tán quanh viền ngoài khiên
+    ctx.fillStyle = ap.trimBright;
     const rivets = [
       [0, -ry + 1.6], [rx * 0.85, -ry * 0.42], [rx * 0.92, ry * 0.15],
       [0, ry - 1.8], [-rx * 0.92, ry * 0.15], [-rx * 0.85, -ry * 0.42]
@@ -79,25 +81,25 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
       ctx.beginPath(); ctx.arc(rivets[i][0], rivets[i][1], 1.1, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Tâm khiên nhỏ hình lục giác chứa Hỏa Liên (Ngọn lửa hoa sen vàng cam)
-    ctx.fillStyle = '#d97706';
+    // Tâm khiên nhỏ hình lục giác chứa Hỏa Liên / Lôi Ấn
+    ctx.fillStyle = ap.plate;
     ctx.beginPath();
     ctx.moveTo(0, -7.2); ctx.lineTo(5.6, -2.5); ctx.lineTo(4.8, 3.8); ctx.lineTo(0, 7.6);
     ctx.lineTo(-4.8, 3.8); ctx.lineTo(-5.6, -2.5); ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = ap.scale === '#7f1d1d' ? '#1e293b' : ap.scaleDark;
     ctx.beginPath();
     ctx.moveTo(0, -5.8); ctx.lineTo(4.3, -1.8); ctx.lineTo(3.7, 3.0); ctx.lineTo(0, 6.0);
     ctx.lineTo(-3.7, 3.0); ctx.lineTo(-4.3, -1.8); ctx.closePath();
     ctx.fill();
 
-    // Ngọn lửa hoa sen vàng cam phát sáng nhẹ ở tâm
-    ctx.fillStyle = '#f97316';
+    // Ngọn lửa / ấn ký phát sáng ở tâm khiên
+    ctx.fillStyle = ap.gem === '#b91c1c' ? '#f97316' : ap.gem;
     ctx.beginPath();
     ctx.moveTo(0, -4.6); ctx.quadraticCurveTo(3.2, -0.5, 2.2, 3.2);
     ctx.quadraticCurveTo(0, 4.4, -2.2, 3.2); ctx.quadraticCurveTo(-3.2, -0.5, 0, -4.6);
     ctx.fill();
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = ap.gem === '#b91c1c' ? '#fef08a' : ap.gemGlow;
     ctx.beginPath();
     ctx.moveTo(0, -2.6); ctx.quadraticCurveTo(1.5, 0.2, 0.9, 2.6);
     ctx.lineTo(-0.9, 2.6); ctx.quadraticCurveTo(-1.5, 0.2, 0, -2.6);
@@ -583,26 +585,28 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
         return;
       }
 
-      // Tua đỏ rủ từ đốc chùy (secondary visual accent)
-      ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+      const ap = this._phoenixArmorPalette(st);
+
+      // Tua rủ từ đốc chùy (secondary visual accent)
+      ctx.strokeStyle = ap.scaleBright; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(pommel[0], pommel[1]);
       ctx.quadraticCurveTo(pommel[0] - dir[0] * 5 + 3, pommel[1] - dir[1] * 5 + 4, pommel[0] - dir[0] * 9 + 1, pommel[1] - dir[1] * 9 + 7);
       ctx.stroke();
 
-      // Cán thép rèn tối có gân ánh kim + quấn da đỏ hoàng gia
+      // Cán thép rèn tối có gân ánh kim + quấn tay cầm
       this.capsule(ctx, pommel, shaftTop, 5.6, 4.9, 'rgba(0,0,0,0.74)');
       this.capsule(ctx, pommel, shaftTop, 4.1, 3.6, '#1e293b');
       this.capsule(ctx, [pommel[0] - perp[0] * 0.9, pommel[1] - perp[1] * 0.9], [shaftTop[0] - perp[0] * 0.7, shaftTop[1] - perp[1] * 0.7], 1.1, 0.9, '#64748b');
 
-      // Đốc chùy vòng vàng + quấn tay cầm đỏ đô
-      ctx.fillStyle = '#d97706';
+      // Đốc chùy + quấn tay cầm theo bảng màu giáp
+      ctx.fillStyle = ap.plate;
       ctx.beginPath(); ctx.arc(pommel[0], pommel[1], 3.8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef08a';
+      ctx.fillStyle = ap.plateHi;
       ctx.beginPath(); ctx.arc(pommel[0], pommel[1], 1.6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 3.2;
+      ctx.strokeStyle = ap.scaleBright; ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.moveTo(hand[0] - dir[0] * 5, hand[1] - dir[1] * 5); ctx.lineTo(hand[0] + dir[0] * 6, hand[1] + dir[1] * 6); ctx.stroke();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.1;
+      ctx.strokeStyle = ap.trimBright; ctx.lineWidth = 1.1;
       for (let k = -1; k <= 2; k++) {
         const gp = [hand[0] + dir[0] * (k * 3.0), hand[1] + dir[1] * (k * 3.0)];
         ctx.beginPath();
@@ -611,12 +615,12 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
         ctx.stroke();
       }
 
-      // Chắn tay & Cổ chùy chạm trổ 2 tầng đồng vàng
+      // Chắn tay & Cổ chùy chạm trổ 2 tầng
       const guardPt = [hand[0] + dir[0] * 7.2, hand[1] + dir[1] * 7.2];
-      this.capsule(ctx, [guardPt[0] - perp[0] * 4.5, guardPt[1] - perp[1] * 4.5], [guardPt[0] + perp[0] * 4.5, guardPt[1] + perp[1] * 4.5], 3.3, 3.3, '#92400e');
-      this.capsule(ctx, [guardPt[0] - perp[0] * 3.6, guardPt[1] - perp[1] * 3.6], [guardPt[0] + perp[0] * 3.6, guardPt[1] + perp[1] * 3.6], 2.2, 2.2, '#facc15');
-      this.capsule(ctx, [shaftTop[0] - dir[0] * 4, shaftTop[1] - dir[1] * 4], shaftTop, 5.4, 7.8, '#b45309');
-      this.capsule(ctx, [shaftTop[0] - dir[0] * 2.2, shaftTop[1] - dir[1] * 2.2], shaftTop, 6.0, 6.9, '#fde047');
+      this.capsule(ctx, [guardPt[0] - perp[0] * 4.5, guardPt[1] - perp[1] * 4.5], [guardPt[0] + perp[0] * 4.5, guardPt[1] + perp[1] * 4.5], 3.3, 3.3, ap.trimDim);
+      this.capsule(ctx, [guardPt[0] - perp[0] * 3.6, guardPt[1] - perp[1] * 3.6], [guardPt[0] + perp[0] * 3.6, guardPt[1] + perp[1] * 3.6], 2.2, 2.2, ap.trimBright);
+      this.capsule(ctx, [shaftTop[0] - dir[0] * 4, shaftTop[1] - dir[1] * 4], shaftTop, 5.4, 7.8, ap.plateMid);
+      this.capsule(ctx, [shaftTop[0] - dir[0] * 2.2, shaftTop[1] - dir[1] * 2.2], shaftTop, 6.0, 6.9, ap.plateHi);
 
       // 3 tầng gai thép 2 mặt (lưng + mũi) cho đầu chùy uy nghi hơn
       for (const t of [-0.52, 0, 0.52]) {
@@ -649,20 +653,20 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
       ctx.lineTo(crownTip[0] + dir[0] * 1.4, crownTip[1] + dir[1] * 1.4);
       ctx.lineTo(crownBase[0] + perp[0] * 4.4, crownBase[1] + perp[1] * 4.4);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#eab308';
+      ctx.fillStyle = ap.trim;
       ctx.beginPath();
       ctx.moveTo(crownBase[0] - perp[0] * 3.1, crownBase[1] - perp[1] * 3.1);
       ctx.lineTo(crownTip[0], crownTip[1]);
       ctx.lineTo(crownBase[0], crownBase[1]);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fef9c3';
+      ctx.fillStyle = ap.plateHiAlt;
       ctx.beginPath();
       ctx.moveTo(crownBase[0], crownBase[1]);
       ctx.lineTo(crownTip[0], crownTip[1]);
       ctx.lineTo(crownBase[0] + perp[0] * 3.1, crownBase[1] + perp[1] * 3.1);
       ctx.closePath(); ctx.fill();
 
-      // Khối đầu chùy hình bầu dục vát cạnh kim loại 3D + gân vàng chia múi
+      // Khối đầu chùy hình bầu dục vát cạnh kim loại 3D + gân chia múi
       const maceAng = Math.atan2(dir[1], dir[0]);
       ctx.fillStyle = '#090d16';
       ctx.beginPath(); ctx.ellipse(maceCenter[0], maceCenter[1], ry + 1.3, rx + 1.3, maceAng, 0, Math.PI * 2); ctx.fill();
@@ -671,21 +675,21 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
         maceCenter[1] - perp[1] * 3 + dir[1] * 2,
         1.5, maceCenter[0], maceCenter[1], ry
       );
-      headGrad.addColorStop(0, '#94a3b8');
-      headGrad.addColorStop(0.5, '#334155');
-      headGrad.addColorStop(1, '#0f172a');
+      headGrad.addColorStop(0, ap.scale === '#7f1d1d' ? '#94a3b8' : ap.plateLight);
+      headGrad.addColorStop(0.5, ap.scale === '#7f1d1d' ? '#334155' : ap.scaleBright);
+      headGrad.addColorStop(1, ap.scale === '#7f1d1d' ? '#0f172a' : ap.scaleDark);
       ctx.fillStyle = headGrad;
       ctx.beginPath(); ctx.ellipse(maceCenter[0], maceCenter[1], ry, rx, maceAng, 0, Math.PI * 2); ctx.fill();
 
-      // Khung viền dọc và đai ngang bằng vàng kim chạm nổi
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.0;
+      // Khung viền dọc và đai ngang chạm nổi
+      ctx.strokeStyle = ap.plate; ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(maceCenter[0] - dir[0] * (ry - 2), maceCenter[1] - dir[1] * (ry - 2));
       ctx.lineTo(maceCenter[0] + dir[0] * (ry - 2), maceCenter[1] + dir[1] * (ry - 2));
       ctx.moveTo(maceCenter[0] - perp[0] * (rx - 1), maceCenter[1] - perp[1] * (rx - 1));
       ctx.lineTo(maceCenter[0] + perp[0] * (rx - 1), maceCenter[1] + perp[1] * (rx - 1));
       ctx.stroke();
-      ctx.fillStyle = '#fef08a';
+      ctx.fillStyle = ap.gem === '#b91c1c' ? ap.plateHi : ap.gem;
       ctx.beginPath(); ctx.arc(maceCenter[0], maceCenter[1], 2.7, 0, Math.PI * 2); ctx.fill();
       return;
     }
@@ -924,6 +928,53 @@ class SkeletalRendererWeapon extends window.SkeletalRendererRenderBase {
       if (st && st._solid) {
         this.capsule(ctx, handleEnd, midPt, 3.2, 1.8, st._solid);
         this.capsule(ctx, midPt, rodTip, 1.8, 0.9, st._solid);
+        return;
+      }
+
+      if (st.cyberRod) {
+        // Cần Câu Plasma Thiên Võng 2099: thân hợp kim đen-lam, đốt neon cyan/gold, cuộn từ trường tím & dây plasma điện
+        this.capsule(ctx, handleEnd, midPt, 3.5, 2.1, '#090e1a');
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(midPt[0], midPt[1]);
+        ctx.quadraticCurveTo(b[0] + perp[0] * (1.0 + flexAmt * 0.3), b[1] + perp[1] * (1.0 + flexAmt * 0.3), rodTip[0], rodTip[1]);
+        ctx.stroke();
+
+        // Các vòng tụ điện phát sáng Cyan & Vàng Gold dọc thân cần
+        for (const [idx, t] of [[0, 0.22], [1, 0.48], [2, 0.74]]) {
+          const jx = hand[0] + (rodTip[0] - hand[0]) * t;
+          const jy = hand[1] + (rodTip[1] - hand[1]) * t;
+          ctx.fillStyle = idx === 1 ? '#facc15' : '#00f5ff';
+          ctx.beginPath(); ctx.arc(jx, jy, 1.75, 0, Math.PI * 2); ctx.fill();
+        }
+        // Cuộn cước từ trường Magenta-Cyan
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(reelPt[0] + perp[0] * 3.3, reelPt[1] + perp[1] * 3.3, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#00f5ff';
+        ctx.beginPath(); ctx.arc(reelPt[0] + perp[0] * 3.3, reelPt[1] + perp[1] * 3.3, 1.5, 0, Math.PI * 2); ctx.fill();
+
+        // Dây cước plasma điện từ gợn sóng
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.96)';
+        ctx.lineWidth = 1.65;
+        ctx.beginPath();
+        ctx.moveTo(rodTip[0], rodTip[1]);
+        ctx.quadraticCurveTo((rodTip[0] + hookPt[0]) * 0.5 + sw * 0.45, (rodTip[1] + hookPt[1]) * 0.5 - 2, hookPt[0], hookPt[1]);
+        ctx.stroke();
+
+        // Drone phao Hologram Thái Cực & Móc Laser Vàng
+        const bobX = (rodTip[0] + hookPt[0]) * 0.5 + sw * 0.2;
+        const bobY = (rodTip[1] + hookPt[1]) * 0.5;
+        ctx.fillStyle = '#00f5ff';
+        ctx.beginPath(); ctx.arc(bobX, bobY, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d946ef';
+        ctx.beginPath(); ctx.arc(bobX, bobY, 2.3, 0, Math.PI); ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(hookPt[0], hookPt[1] + 1.8, 2.4, 0, Math.PI * 1.2);
+        ctx.stroke();
         return;
       }
 

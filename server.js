@@ -6,7 +6,7 @@ const os = require('os');
 const saveRules = require('./js/data/saveRules');
 const storyMeta = require('./js/world/story');
 const { catalog: giftCatalog, giftAdminAuthorized, listGiftCodes, redeemGiftCode, updateGiftCodes } = require('./server-gifts');
-const { newContactTracker, rememberPose, rememberProjectile, validateContact } = require('./server-pvp');
+const { newContactTracker, rememberPose, rememberProjectile, validateContact, resolvePvpHitAck, getAuthoritativeMaxHp, newCoopState, recordCoopCombatAction, reconcileCoopEnemies, evaluateCoopVictory } = require('./server-pvp');
 const { createWorldBossStore } = require('./server-world-boss');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -278,7 +278,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   let nextClientId = 1;
   let lastLobbyRoomsSig = '';
   let lastPlayersSig = '';
-  const accountsFile = options.accountsFile || path.join(rootDir, 'data', 'accounts.json');
+  const dataDir = process.env.VOV_DATA_DIR || path.join(rootDir, 'data');
+  const accountsFile = options.accountsFile || path.join(dataDir, 'accounts.json');
   const auth = createAuthHelpers(accountsFile);
   const worldBoss = createWorldBossStore(
     options.worldBossFile || path.join(path.dirname(accountsFile), 'world-boss.json'),
@@ -287,6 +288,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   const giftAdminKey = options.giftAdminKey ?? process.env.VOV_GIFT_ADMIN_KEY;
   const pvpRoundMs = options.pvpRoundMs ?? 99000;
   const tournamentAdvanceMs = options.tournamentAdvanceMs ?? 4000;
+  const reconnectGraceMs = options.reconnectGraceMs ?? 15000;
   const lastCampaignStage = saveRules.lastCampaignStage;
   const knownCharacters = new Set([...giftCatalog.characters.map(([id]) => id), 'danhthuan', 'daotu']);
   const knownPurchases = new Set([
@@ -296,7 +298,9 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     'skin_dinhan_bachhac', 'bachhac',
     'skin_dunghai_truongbach', 'truongbach',
     'skin_giangmanh_macy', 'macy',
-    'skin_danhthuan_thudam', 'thudam'
+    'skin_danhthuan_thudam', 'thudam',
+    'skin_daotu_cyberpunk', 'cyberpunk',
+    'skin_dinhan_loigiap', 'loigiap'
   ]);
   const knownEndings = new Set(storyMeta.endings.map(ending => ending.id));
 
@@ -319,7 +323,14 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     for (const [key, allowed] of Object.entries(allowedIds)) {
       if (!Object.hasOwn(save, key)) continue;
       if (!Array.isArray(save[key]) || save[key].some(value => typeof value !== 'string')) throw new Error(`Danh sách ${key} không hợp lệ.`);
-      save[key] = [...new Set(save[key].filter(id => allowed.has(id)))];
+      save[key] = [...new Set(save[key].filter((id) => {
+        if (allowed.has(id)) return true;
+        if (key === 'shopPurchases') {
+          const skinMatch = /^skin_([a-z0-9]+)_[a-z0-9_]+$/.exec(id);
+          if (skinMatch && knownCharacters.has(skinMatch[1])) return true;
+        }
+        return false;
+      }))];
     }
     if (save.currentStage > 1) {
       const completed = new Set(save.completedStages || []);
@@ -333,6 +344,28 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           save.raidMaterials[matKey] = Math.max(0, Math.min(999999, Math.round(Number(matVal) || 0)));
         }
       }
+    }
+    if (Object.hasOwn(save, 'economySeq')) {
+      save.economySeq = Math.max(0, Math.min(1e9, Math.round(Number(save.economySeq) || 0)));
+    }
+    if (Object.hasOwn(save, 'economyUpdatedAt')) {
+      save.economyUpdatedAt = Math.max(0, Math.min(9e15, Math.round(Number(save.economyUpdatedAt) || 0)));
+    }
+    if (Object.hasOwn(save, 'worldBossContribution') && save.worldBossContribution && typeof save.worldBossContribution === 'object' && !Array.isArray(save.worldBossContribution)) {
+      const cleanedWb = {};
+      for (const [wk, entry] of Object.entries(save.worldBossContribution).slice(-6)) {
+        if (typeof wk !== 'string' || wk.length > 24 || !entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const claimedArr = Array.isArray(entry.claimedMilestones)
+          ? [...new Set(entry.claimedMilestones.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 10 && n <= 100 && n % 10 === 0))]
+          : [];
+        cleanedWb[wk] = {
+          totalDamage: Math.max(0, Math.min(1e8, Math.round(Number(entry.totalDamage) || 0))),
+          bestRunDamage: Math.max(0, Math.min(120000, Math.round(Number(entry.bestRunDamage) || 0))),
+          attempts: Math.max(0, Math.min(500, Math.round(Number(entry.attempts) || 0))),
+          claimedMilestones: claimedArr
+        };
+      }
+      save.worldBossContribution = cleanedWb;
     }
     return save;
   }
@@ -394,6 +427,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   }
 
   function finishPvpRound(room, winnerSlot, reason = 'ko') {
+    if (!room || room.status !== 'playing') return;
     clearTimeout(room.roundTimer);
     room.roundTimer = null;
     room.status = 'round_over';
@@ -470,9 +504,59 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     broadcastRoom(room, { type: 'match_result', winnerSlot, reason, scores: { ...room.scores }, epoch: room.matchEpoch });
   }
 
+  function finalizeCoopStage(room, result, req = {}) {
+    if (!room || room.status !== 'playing') return;
+    if (room.coopState && room.coopState.ended) return;
+    if (room.coopState) {
+      room.coopState.ended = true;
+      room.coopState.victoryReq = null;
+    }
+    room.status = 'round_over';
+    const wantsVictory = result === 'victory';
+    const authTimeSec = room.coopState && room.coopState.startedAt
+      ? Math.max(1, Math.round((Date.now() - room.coopState.startedAt) / 1000))
+      : 1;
+    const authRank = wantsVictory
+      ? (authTimeSec <= 90 ? 'S' : (authTimeSec <= 150 ? 'A' : (authTimeSec <= 240 ? 'B' : 'C')))
+      : null;
+    broadcastRoom(room, {
+      type: 'coop_stage_ended',
+      epoch: room.matchEpoch,
+      result: wantsVictory ? 'victory' : 'defeat',
+      fromSlot: req.fromSlot || 1,
+      raidId: room.raidId || req.raidId || null,
+      diffId: room.diffId || req.diffId || 'normal',
+      timeSec: authTimeSec,
+      rank: authRank
+    });
+  }
+
   function beginRound(room) {
     room.status = 'playing';
     room.latestHp = {};
+    const activeSlotsPre = (room.mode === 'tournament' && Array.isArray(room.activeMatchSlots))
+      ? room.activeMatchSlots
+      : [1, 2];
+    const p1Pre = room.players.find((p) => p.slot === activeSlotsPre[0]);
+    const p2Pre = room.players.find((p) => p.slot === activeSlotsPre[1]);
+    const maxHp1 = getAuthoritativeMaxHp(p1Pre?.charId);
+    const maxHp2 = getAuthoritativeMaxHp(p2Pre?.charId);
+    room.authHp = {
+      1: { hp: maxHp1, maxHp: maxHp1, healWindowStart: 0, healWindowUsed: 0, totalHealed: 0, lastAckSeq: 0, lastStateSeq: 0 },
+      2: { hp: maxHp2, maxHp: maxHp2, healWindowStart: 0, healWindowUsed: 0, totalHealed: 0, lastAckSeq: 0, lastStateSeq: 0 }
+    };
+    room.latestHp[1] = { hp: maxHp1, maxHp: maxHp1 };
+    room.latestHp[2] = { hp: maxHp2, maxHp: maxHp2 };
+    room.coopState = newCoopState(options.coopLedger);
+    room.pendingPvpHits = new Map();
+    if (room.disconnectedHolds) {
+      for (const hold of room.disconnectedHolds.values()) {
+        if (hold && hold.timer) clearTimeout(hold.timer);
+      }
+      room.disconnectedHolds.clear();
+    } else {
+      room.disconnectedHolds = new Map();
+    }
     room.matchEpoch = (room.matchEpoch || 1) + 1;
     if (room.mode !== 'pvp' && room.mode !== 'tournament') return;
     room.pvpContacts = newContactTracker();
@@ -630,31 +714,20 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     return String(Math.floor(1000 + Math.random() * 9000));
   }
 
-  function leaveCurrentRoom(client, reason = 'left') {
-    if (!client || !client.roomCode) return;
-    const room = rooms.get(client.roomCode);
-    const oldCode = client.roomCode;
-    const wasSpectator = !!client.isSpectator;
-    client.roomCode = null;
-    client.slot = 0;
-    client.ready = false;
-    client.rematchReady = false;
-    client.isSpectator = false;
+  function finalizePlayerRemoval(room, oldCode, clientId, reason = 'left') {
     if (!room) return;
-
-    if (wasSpectator) {
-      room.spectators = (room.spectators || []).filter((s) => s.id !== client.id);
-      broadcastRoom(room, { type: 'room_updated', room: serializeRoom(room) });
-      broadcastRoomsToLobby();
-      return;
-    }
-
     clearTimeout(room.roundTimer);
     room.roundTimer = null;
     clearTimeout(room.tournamentTimer);
     room.tournamentTimer = null;
-    room.players = room.players.filter((p) => p.id !== client.id);
+    room.players = room.players.filter((p) => p.id !== clientId);
     if (room.players.length === 0) {
+      if (room.disconnectedHolds) {
+        for (const hold of room.disconnectedHolds.values()) {
+          if (hold && hold.timer) clearTimeout(hold.timer);
+        }
+        room.disconnectedHolds.clear();
+      }
       for (const spec of (room.spectators || [])) {
         spec.roomCode = null;
         spec.isSpectator = false;
@@ -684,6 +757,86 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     broadcastRoomsToLobby();
   }
 
+  function leaveCurrentRoom(client, reason = 'left') {
+    if (!client || !client.roomCode) return;
+    const room = rooms.get(client.roomCode);
+    const oldCode = client.roomCode;
+    const wasSpectator = !!client.isSpectator;
+    const prevSlot = client.slot;
+    const prevFighterSlot = room ? getFighterMatchSlot(room, client) : 0;
+
+    if (wasSpectator) {
+      client.roomCode = null;
+      client.slot = 0;
+      client.ready = false;
+      client.rematchReady = false;
+      client.isSpectator = false;
+      if (!room) return;
+      room.spectators = (room.spectators || []).filter((s) => s.id !== client.id);
+      broadcastRoom(room, { type: 'room_updated', room: serializeRoom(room) });
+      broadcastRoomsToLobby();
+      return;
+    }
+
+    // Mất kết nối tạm thời giữa hiệp đang chơi: giữ slot trong thời gian chờ reconnectGraceMs để người chơi nối lại trọn vẹn hiệp đấu
+    if (reason === 'disconnect' && room && room.status === 'playing' && client.sessionToken && room.players.length >= 2 && reconnectGraceMs > 0) {
+      room.disconnectedHolds = room.disconnectedHolds || new Map();
+      client._disconnected = true;
+      const token = client.sessionToken;
+      const holdEpoch = room.matchEpoch;
+      const holdEntry = {
+        token,
+        clientId: client.id,
+        roomCode: oldCode,
+        slot: prevSlot,
+        fighterSlot: prevFighterSlot,
+        matchEpoch: holdEpoch,
+        name: client.name,
+        charId: client.charId,
+        skinId: client.skinId,
+        allyId: client.allyId,
+        accountUsername: client.accountUsername || null,
+        expiresAt: Date.now() + reconnectGraceMs,
+        timer: null
+      };
+      holdEntry.timer = setTimeout(() => {
+        if (!room.disconnectedHolds || room.disconnectedHolds.get(token) !== holdEntry) return;
+        room.disconnectedHolds.delete(token);
+        disconnectedSessions.delete(token);
+        if (rooms.get(oldCode) !== room) return;
+        if (room.status === 'playing' && room.matchEpoch === holdEpoch && (room.mode === 'pvp' || room.mode === 'tournament') && (prevFighterSlot === 1 || prevFighterSlot === 2)) {
+          finishPvpRound(room, prevFighterSlot === 1 ? 2 : 1, 'disconnect');
+        }
+        finalizePlayerRemoval(room, oldCode, holdEntry.clientId, 'disconnect');
+      }, reconnectGraceMs);
+      if (typeof holdEntry.timer.unref === 'function') holdEntry.timer.unref();
+      room.disconnectedHolds.set(token, holdEntry);
+      broadcastRoom(room, {
+        type: 'peer_disconnected',
+        slot: prevSlot,
+        name: client.name,
+        graceMs: reconnectGraceMs,
+        reason: 'disconnect',
+        epoch: room.matchEpoch
+      }, client.id);
+      return;
+    }
+
+    // Chủ động rời trận hoặc timeout giữa hiệp PvP đang đấu -> xử thắng forfeit/timeout duy nhất 1 lần trước khi dọn phòng
+    if (room && room.status === 'playing' && (room.mode === 'pvp' || room.mode === 'tournament') && (prevFighterSlot === 1 || prevFighterSlot === 2)) {
+      const endReason = reason === 'left' ? 'forfeit' : (reason === 'timeout' ? 'timeout' : 'disconnect');
+      finishPvpRound(room, prevFighterSlot === 1 ? 2 : 1, endReason);
+    }
+
+    client.roomCode = null;
+    client.slot = 0;
+    client.ready = false;
+    client.rematchReady = false;
+    client.isSpectator = false;
+    if (!room) return;
+    finalizePlayerRemoval(room, oldCode, client.id, reason);
+  }
+
   function isCharAllowedForPvp(client, charId) {
     if (!client || !client.accountUsername) return true;
     const accs = auth.loadAccounts();
@@ -692,6 +845,20 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     const cid = String(charId || 'nghi').trim();
     if (cid === 'nghi') return true;
     return acc.save.unlockedCharacters.includes(cid);
+  }
+
+  function isSkinAllowedForAccount(client, charId, skinId) {
+    const sid = String(skinId || 'default').trim();
+    if (!sid || sid === 'default' || sid === 'vovinam') return true;
+    if (!client || !client.accountUsername) return true;
+    const accs = auth.loadAccounts();
+    const acc = accs[client.accountUsername];
+    if (!acc || !acc.save) return false;
+    const cid = String(charId || 'nghi').trim();
+    const purchases = Array.isArray(acc.save.shopPurchases) ? acc.save.shopPurchases : [];
+    const unlockedSkins = Array.isArray(acc.save.unlockedSkins) ? acc.save.unlockedSkins : [];
+    const compositeKey = `skin_${cid}_${sid}`;
+    return purchases.includes(compositeKey) || purchases.includes(sid) || unlockedSkins.includes(sid) || unlockedSkins.includes(compositeKey);
   }
 
   function createRoomForClient(client, msg = {}) {
@@ -712,7 +879,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
 
     client.name = sanitizeDisplayText(msg.name, client.name || 'Võ Sĩ 1', 24);
     client.charId = sanitizeDisplayText(msg.charId, client.charId || 'nghi', 24);
-    client.skinId = sanitizeDisplayText(msg.skinId, client.skinId || 'default', 24);
+    const reqSkin1 = sanitizeDisplayText(msg.skinId, client.skinId || 'default', 24);
+    client.skinId = isSkinAllowedForAccount(client, client.charId, reqSkin1) ? reqSkin1 : 'default';
     client.allyId = sanitizeDisplayText(msg.allyId, client.allyId || 'auto', 24);
     client.roomCode = code;
     client.slot = 1;
@@ -761,7 +929,8 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
     const viaQM = !!msg.fromQuickMatch || !!room.isQuickMatch;
     client.name = sanitizeDisplayText(msg.name, client.name || 'Võ Sĩ 2', 24);
     client.charId = sanitizeDisplayText(msg.charId, client.charId || 'bichlam', 24);
-    client.skinId = sanitizeDisplayText(msg.skinId, client.skinId || 'default', 24);
+    const reqSkin2 = sanitizeDisplayText(msg.skinId, client.skinId || 'default', 24);
+    client.skinId = isSkinAllowedForAccount(client, client.charId, reqSkin2) ? reqSkin2 : 'default';
     client.allyId = sanitizeDisplayText(msg.allyId, client.allyId || 'auto', 24);
     client.roomCode = room.code;
     client.isSpectator = false;
@@ -794,6 +963,14 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
   }
 
   function handleMessage(client, rawText) {
+    const nowMsg = Date.now();
+    if (!client._msgWindowStart || (nowMsg - client._msgWindowStart) > 1000) {
+      client._msgWindowStart = nowMsg;
+      client._msgWindowCount = 0;
+    }
+    client._msgWindowCount += 1;
+    if (client._msgWindowCount > 140) return;
+
     let msg;
     try {
       msg = JSON.parse(rawText);
@@ -808,7 +985,14 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         client.accountUsername = username && Object.hasOwn(auth.loadAccounts(), username) ? username : null;
         if (msg.name) client.name = sanitizeDisplayText(msg.name, client.name, 24);
         if (msg.charId) client.charId = sanitizeDisplayText(msg.charId, client.charId, 24);
-        if (msg.skinId) client.skinId = sanitizeDisplayText(msg.skinId, client.skinId, 24);
+        if (msg.skinId) {
+          const reqSkin = sanitizeDisplayText(msg.skinId, client.skinId, 24);
+          if (!isSkinAllowedForAccount(client, client.charId, reqSkin)) {
+            sendWs(client, { type: 'error_msg', message: '🔒 Trang phục chưa được mở khóa trên tài khoản này!' });
+            return;
+          }
+          client.skinId = reqSkin;
+        }
         if (msg.allyId) client.allyId = sanitizeDisplayText(msg.allyId, client.allyId, 24);
         sendWs(client, {
           type: 'welcome',
@@ -823,6 +1007,49 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
 
       case 'resume_session': {
         const token = typeof msg.sessionToken === 'string' ? msg.sessionToken.trim() : '';
+        // 1. Kiểm tra ghế đang giữ giữa hiệp (reconnectGraceMs) — khôi phục nguyên trạng hiệp đang đấu
+        if (token) {
+          for (const room of rooms.values()) {
+            const hold = room.disconnectedHolds && room.disconnectedHolds.get(token);
+            if (hold && hold.expiresAt > Date.now()) {
+              if (hold.timer) clearTimeout(hold.timer);
+              room.disconnectedHolds.delete(token);
+              disconnectedSessions.delete(token);
+              client.name = hold.name || client.name;
+              client.charId = hold.charId || client.charId;
+              client.skinId = hold.skinId || client.skinId;
+              client.allyId = hold.allyId || client.allyId;
+              client.accountUsername = hold.accountUsername || client.accountUsername || null;
+              client.roomCode = room.code;
+              client.slot = hold.slot;
+              client.isSpectator = false;
+              client.ready = true;
+              client.rematchReady = false;
+              client._disconnected = false;
+              const idx = room.players.findIndex((p) => p.id === hold.clientId || p.slot === hold.slot);
+              if (idx >= 0) room.players[idx] = client;
+              else room.players.push(client);
+              const resumedRoom = serializeRoom(room);
+              sendWs(client, {
+                type: 'session_resumed',
+                room: resumedRoom,
+                slot: client.slot,
+                inProgress: room.status === 'playing',
+                matchEpoch: room.matchEpoch,
+                latestHp: room.latestHp || {}
+              });
+              broadcastRoom(room, {
+                type: 'peer_reconnected',
+                slot: client.slot,
+                name: client.name,
+                room: resumedRoom
+              }, client.id);
+              broadcastOnlinePlayers();
+              return;
+            }
+          }
+        }
+        // 2. Fallback: phiên mất kết nối ở phòng chờ (waiting)
         const prev = token ? disconnectedSessions.get(token) : null;
         if (token) disconnectedSessions.delete(token);
         if (prev && prev.expiresAt > Date.now() && prev.roomCode) {
@@ -834,7 +1061,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
             client.allyId = prev.allyId || client.allyId;
             joinRoomForClient(client, room, { fromQuickMatch: !!room.isQuickMatch, preferredSlot: prev.slot });
             const resumedRoom = serializeRoom(room);
-            sendWs(client, { type: 'session_resumed', room: resumedRoom, slot: client.slot });
+            sendWs(client, { type: 'session_resumed', room: resumedRoom, slot: client.slot, inProgress: false });
             broadcastRoom(room, { type: 'room_updated', room: resumedRoom }, client.id);
             break;
           }
@@ -1023,7 +1250,14 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           }
           client.charId = nextChar;
         }
-        if (msg.skinId) client.skinId = sanitizeDisplayText(msg.skinId, client.skinId, 24);
+        if (msg.skinId) {
+          const reqSkin = sanitizeDisplayText(msg.skinId, client.skinId, 24);
+          if (!isSkinAllowedForAccount(client, client.charId, reqSkin)) {
+            sendWs(client, { type: 'error_msg', message: '🔒 Trang phục chưa được mở khóa trên tài khoản này!' });
+            return;
+          }
+          client.skinId = reqSkin;
+        }
         if (msg.allyId) client.allyId = sanitizeDisplayText(msg.allyId, client.allyId, 24);
         if (typeof msg.ready === 'boolean') client.ready = msg.ready;
         if (!room) {
@@ -1155,19 +1389,25 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
       case 'coop_stage_ended': {
         const room = client.roomCode ? rooms.get(client.roomCode) : null;
         if (!room || room.status !== 'playing') return;
+        if (room.mode !== 'coop' && room.mode !== 'raid') return;
         if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
           return;
         }
-        room.status = 'round_over';
-        broadcastRoom(room, {
-          type: 'coop_stage_ended',
-          result: msg.result === 'victory' ? 'victory' : 'defeat',
-          fromSlot: client.slot,
-          raidId: msg.raidId || room.raidId || null,
-          diffId: msg.diffId || room.diffId || 'normal',
-          timeSec: Number.isFinite(Number(msg.timeSec)) ? Number(msg.timeSec) : null,
-          rank: typeof msg.rank === 'string' ? msg.rank : null
-        });
+        const wantsVictory = msg.result === 'victory';
+        if (room.coopState && room.coopState.ended) return;
+        if (wantsVictory) {
+          // Chỉ Host (slot 1) được yêu cầu báo thắng; kết quả do SỔ CÁI SÁT THƯƠNG của server quyết định, không phải lời khai của Host
+          if (client.slot !== 1) return;
+          const req = { at: Date.now(), raidId: msg.raidId || null, diffId: msg.diffId || null, fromSlot: client.slot };
+          if (!evaluateCoopVictory(room.coopState, Date.now()).ok) {
+            // Chưa đủ bằng chứng (vd. boss chết tức thì / chưa giao chiến đủ lâu): chờ tối đa victoryPendingMs, server tự kết thúc khi sổ cái đạt
+            if (room.coopState) room.coopState.victoryReq = req;
+            return;
+          }
+          finalizeCoopStage(room, 'victory', req);
+          break;
+        }
+        finalizeCoopStage(room, 'defeat', { raidId: msg.raidId || null, diffId: msg.diffId || null, fromSlot: client.slot });
         break;
       }
 
@@ -1234,11 +1474,28 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
           const hit = validateContact(room.pvpContacts, fSlot, msg, now, client.charId === 'vinhtam');
           if (hit.packet) {
             hit.packet.fromSlot = fSlot;
+            if (!hit.isRetry && (hit.packet.damage || 0) > 0 && room.pendingPvpHits) {
+              const enemySlot = fSlot === 1 ? 2 : 1;
+              room.pendingPvpHits.set(`${enemySlot}:${hit.packet.hitSeq}`, { ...hit.packet, at: now });
+              if (room.pendingPvpHits.size > 64) {
+                const oldestKey = room.pendingPvpHits.keys().next().value;
+                room.pendingPvpHits.delete(oldestKey);
+              }
+            }
             broadcastRoom(room, hit.packet, client.id);
-          } else if (Number.isSafeInteger(msg.hitSeq)) sendWs(client, {
-            type: 'pvp_hit_ack', epoch: room.matchEpoch, hitSeq: msg.hitSeq,
-            accepted: false, appliedDmg: 0, reason: hit.reason
-          });
+          } else if (Number.isSafeInteger(msg.hitSeq)) {
+            const enemySlot = fSlot === 1 ? 2 : 1;
+            const enemySnap = room.latestHp && room.latestHp[enemySlot];
+            const rejectAck = {
+              type: 'pvp_hit_ack', epoch: room.matchEpoch, hitSeq: msg.hitSeq,
+              accepted: false, appliedDmg: 0, reason: hit.reason
+            };
+            if (enemySnap && Number.isFinite(enemySnap.hp)) {
+              rejectAck.newHp = enemySnap.hp;
+              rejectAck.isDead = enemySnap.hp <= 0;
+            }
+            sendWs(client, rejectAck);
+          }
           return;
         }
         msg.damage = Math.max(0, Math.min(600, Number(msg.damage) || 0));
@@ -1260,6 +1517,7 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
 
       case 'player_state':
       case 'pvp_hit_ack':
+      case 'pvp_guard_hit':
       case 'coop_hit_enemy':
       case 'coop_hit_ack':
       case 'coop_enemies_sync':
@@ -1272,18 +1530,114 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         if (Number.isFinite(Number(msg.epoch)) && room.matchEpoch && Number(msg.epoch) !== Number(room.matchEpoch)) {
           return;
         }
+        if (msg.type === 'coop_enemies_sync') {
+          if (client.slot !== 1) return;
+          if (room.coopState && Number.isFinite(Number(msg.syncSeq))) {
+            const sSeq = Number(msg.syncSeq);
+            if (sSeq <= room.coopState.lastSyncSeq) return;
+            room.coopState.lastSyncSeq = sSeq;
+            room.coopState.syncCount++;
+          }
+          if (room.coopState && Array.isArray(msg.enemies)) {
+            // Sổ cái sát thương: kẹp HP quái theo ngân sách sát thương khả dĩ & ghi có để xác nhận hạ gục (không tin Host)
+            reconcileCoopEnemies(room.coopState, msg.enemies, Date.now(), msg.cleared === true);
+            msg.cleared = !!(msg.cleared === true && room.coopState.lastAliveCount === 0);
+          }
+          // Host đã yêu cầu báo thắng nhưng chưa đủ bằng chứng: server tự quyết định kết thúc ngay khi sổ cái xác nhận
+          if (room.coopState && room.coopState.victoryReq && !room.coopState.ended) {
+            const req = room.coopState.victoryReq;
+            if (Date.now() - req.at > room.coopState.cfg.victoryPendingMs) {
+              room.coopState.victoryReq = null;
+            } else if (evaluateCoopVictory(room.coopState, Date.now()).ok) {
+              broadcastRoom(room, msg, client.id);
+              finalizeCoopStage(room, 'victory', req);
+              return;
+            }
+          }
+        } else if (msg.type === 'coop_hit_enemy') {
+          if (client.slot !== 2) return;
+          if (room.coopState && Number.isSafeInteger(msg.hitSeq)) {
+            if (room.coopState.seenHitSeqs.has(msg.hitSeq)) return;
+            room.coopState.seenHitSeqs.add(msg.hitSeq);
+            if (room.coopState.seenHitSeqs.size > 256) {
+              const oldest = room.coopState.seenHitSeqs.values().next().value;
+              room.coopState.seenHitSeqs.delete(oldest);
+            }
+          }
+          if ((room.mode === 'coop' || room.mode === 'raid') && room.status === 'playing') {
+            recordCoopCombatAction(room.coopState, client.slot, msg, Date.now(), 'coop_hit');
+          }
+        } else if (msg.type === 'coop_hit_ack') {
+          if (client.slot !== 1) return;
+        } else if ((room.mode === 'coop' || room.mode === 'raid') && room.status === 'playing' &&
+            (msg.type === 'player_state' || msg.type === 'vfx_event')) {
+          recordCoopCombatAction(room.coopState, client.slot, msg, Date.now(), msg.type === 'vfx_event' ? 'vfx' : 'state');
+        }
+
         if ((room.mode === 'pvp' || room.mode === 'tournament') && room.status === 'playing' && msg.epoch === room.matchEpoch) {
           const last = room.latestHp[fSlot];
-          if (msg.type === 'player_state') rememberPose(room.pvpContacts, fSlot, msg.state, Date.now());
+          const authSlot = room.authHp && room.authHp[fSlot];
+          if (msg.type === 'player_state') {
+            if (authSlot && Number.isFinite(msg.state?.seq) && msg.state.seq <= authSlot.lastStateSeq) {
+              return;
+            }
+            if (authSlot && Number.isFinite(msg.state?.seq)) {
+              authSlot.lastStateSeq = msg.state.seq;
+            }
+            rememberPose(room.pvpContacts, fSlot, msg.state, Date.now());
+          }
           if (msg.type === 'vfx_event') rememberProjectile(room.pvpContacts, fSlot, msg, Date.now());
           if (msg.type === 'player_state' && Number.isFinite(msg.state?.hp) && Number.isFinite(msg.state.maxHp)) {
-            const maxHp = Math.max(1, Math.min(10000, msg.state.maxHp));
-            const hp = Math.max(0, Math.min(maxHp, msg.state.hp));
+            const nowHp = Date.now();
+            const maxHp = authSlot ? authSlot.maxHp : Math.max(1, Math.min(2500, Math.round(msg.state.maxHp)));
+            let hp = Math.max(0, Math.min(maxHp, Math.round(msg.state.hp)));
+            if (authSlot) {
+              const ackBehind = Number.isFinite(msg.state.ackHitSeq) && msg.state.ackHitSeq < (authSlot.lastAckSeq || 0);
+              if (ackBehind) {
+                hp = Math.min(hp, authSlot.hp);
+              } else if (hp > authSlot.hp) {
+                // Ngân sách hồi máu theo cửa sổ thời gian (tối đa 35 HP / 1.5s và <= 160 HP cả hiệp) — chặn spam gói tăng máu nhỏ
+                if (!authSlot.healWindowStart || (nowHp - authSlot.healWindowStart) >= 1500) {
+                  authSlot.healWindowStart = nowHp;
+                  authSlot.healWindowUsed = 0;
+                }
+                const delta = hp - authSlot.hp;
+                const remWindow = Math.max(0, 35 - (authSlot.healWindowUsed || 0));
+                const remRound = Math.max(0, 160 - (authSlot.totalHealed || 0));
+                const allowedHeal = Math.min(delta, remWindow, remRound);
+                authSlot.healWindowUsed = (authSlot.healWindowUsed || 0) + allowedHeal;
+                authSlot.totalHealed = (authSlot.totalHealed || 0) + allowedHeal;
+                hp = Math.min(maxHp, authSlot.hp + allowedHeal);
+                authSlot.hp = hp;
+              } else {
+                authSlot.hp = hp;
+              }
+            }
             room.latestHp[fSlot] = { hp, maxHp };
             msg.state.hp = hp;
             msg.state.maxHp = maxHp;
-          } else if (msg.type === 'pvp_hit_ack' && msg.isDead === true && msg.newHp === 0) {
-            room.latestHp[fSlot] = { ...last, hp: 0 };
+          } else if (msg.type === 'pvp_hit_ack') {
+            if (authSlot && Number.isFinite(msg.hitSeq)) {
+              authSlot.lastAckSeq = Math.max(authSlot.lastAckSeq || 0, Number(msg.hitSeq));
+            }
+            const hitKey = Number.isFinite(msg.hitSeq) ? `${fSlot}:${Number(msg.hitSeq)}` : null;
+            const pending = (hitKey && room.pendingPvpHits) ? room.pendingPvpHits.get(hitKey) : null;
+            if (hitKey && room.pendingPvpHits) room.pendingPvpHits.delete(hitKey);
+            if (Number.isFinite(msg.newHp) || pending || (msg.isDead === true && msg.newHp === 0)) {
+              const maxHp = authSlot?.maxHp || last?.maxHp || 1000;
+              const resolved = resolvePvpHitAck(room.pvpContacts, fSlot, authSlot, pending, msg, Date.now());
+              room.latestHp[fSlot] = { hp: resolved.newHp, maxHp };
+              msg.newHp = resolved.newHp;
+              msg.isDead = resolved.isDead;
+              if (pending && resolved.newHp < (authSlot?.maxHp || 1000) && msg.accepted === false && resolved.newHp !== last?.hp) {
+                msg.accepted = true;
+              }
+            }
+          } else if (msg.type === 'pvp_guard_hit') {
+            msg.damage = Math.max(1, Math.min(250, Math.round(Number(msg.damage) || 0)));
+            msg.knockbackX = Math.max(-48, Math.min(48, Number(msg.knockbackX) || 0));
+            msg.isKnockdown = msg.isKnockdown === true;
+            msg.guardId = String(msg.guardId || '').slice(0, 48);
           }
         }
         msg.fromSlot = fSlot;
@@ -1599,6 +1953,40 @@ function createOnlineServer(rootDir = __dirname, options = {}) {
         sendJson(res, 200, { ok: true, ...result });
       } catch (e) {
         sendJson(res, 400, { ok: false, error: e.message || 'Yêu cầu không hợp lệ.' });
+      }
+      return;
+    }
+
+    if (reqPath === '/api/world-boss/restore-contribution' && req.method === 'POST') {
+      const acc = getAuthAccount();
+      if (!acc) { sendJson(res, 401, { ok: false, error: 'Cần đăng nhập tài khoản máy chủ để khôi phục tiến độ Boss World.' }); return; }
+      try {
+        const body = await readJsonBody(req, 4096);
+        const result = worldBoss.restoreContribution(acc, body);
+        if (!result.ok) {
+          sendJson(res, result.status || 400, { ok: false, error: result.error });
+          return;
+        }
+        if (result.restoredDamage > 0 && result.status) {
+          const st = result.status;
+          const wsPayload = JSON.stringify({
+            type: 'world_boss_updated',
+            weekKey: st.weekKey,
+            bossId: st.bossId,
+            currentHp: st.currentHp,
+            maxHp: st.maxHp,
+            percentDefeated: st.percentDefeated
+          });
+          const frame = encodeWsFrame(wsPayload, 0x1);
+          for (const c of clients.values()) {
+            if (c && c.socket && !c.socket.destroyed) {
+              try { c.socket.write(frame); } catch (_) {}
+            }
+          }
+        }
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (e) {
+        sendJson(res, 400, { ok: false, error: e.message || 'Yêu cầu khôi phục Boss World không hợp lệ.' });
       }
       return;
     }

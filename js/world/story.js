@@ -8,29 +8,53 @@
  */
 
 const STORY_META = {
-  // ------------------------------------------------------------------- HỒI CHIẾN DỊCH
+  // ------------------------------------------------------------------- PHÂN CẤP HỒI (VOLUMES)
+  volumes: [
+    {
+      id: 1,
+      code: 'HỒI I',
+      title: 'HUYẾT CHIẾN GIA TỘC',
+      subtitle: '6 Chương • 21 Màn • Từ Đêm Hắc Lang đến Vinh Tâm Đại Báo Thù',
+      themeColor: '#f59e0b',
+      chapterIds: [1, 2, 3, 4, 5, 6],
+      unlocked: true,
+      openingId: 'opening',
+      endingId: 'ending'
+    },
+    {
+      id: 2,
+      code: 'HỒI II',
+      title: 'SẮP RA MẮT',
+      subtitle: 'Chương mới sau đêm trăng tàn…',
+      themeColor: '#6366f1',
+      chapterIds: [],
+      unlocked: false
+    }
+  ],
+
+  // ------------------------------------------------------------------- CHƯƠNG CHIẾN DỊCH (TRONG HỒI I)
   acts: [
-    { id: 1, code: 'HỒI I', title: 'ĐÊM HẮC LANG & KHO NGẦM', stages: [1, 2, 3, 4, 5],
+    { id: 1, volumeId: 1, code: 'CHƯƠNG I', title: 'ĐÊM HẮC LANG & KHO NGẦM', stages: [1, 2, 3, 4, 5],
       themeColor: '#f43f5e',
       worldSub: 'Khu Hẻm Mưa & Boongke Bến Cảng',
       desc: 'Nghị lần lượt phá 3 tuyến phòng thủ cửa ngõ, nhà kho và hành lang boongke trước khi đối đầu Long Vương ở Màn 4 để giải cứu Hứa Vũ Đại.' },
-    { id: 2, code: 'HỒI II', title: 'BẾN CẢNG TÂY HỒ & HỒ SƠ M&A', stages: [6, 7, 8, 9],
+    { id: 2, volumeId: 1, code: 'CHƯƠNG II', title: 'BẾN CẢNG TÂY HỒ & HỒ SƠ M&A', stages: [6, 7, 8, 9],
       themeColor: '#10b981',
       worldSub: 'Trại Cá Koi Thiên Trì — Hàng Châu',
       desc: 'Từ phố cổ đêm mưa qua Trại Cá Koi Thiên Trì và xưởng tàu cũ, từng mảnh hồ sơ bị xóa tên dần hé lộ — chốt hạ bằng cuộc quyết đấu Đình Bích Lâm.' },
-    { id: 3, code: 'HỒI III', title: 'VẾT MÁU HẮC LONG GIANG', stages: [10, 11, 12, 13],
+    { id: 3, volumeId: 1, code: 'CHƯƠNG III', title: 'VẾT MÁU HẮC LONG GIANG', stages: [10, 11, 12, 13],
       themeColor: '#38bdf8',
       worldSub: 'Lục Gia Chủy & Trạm Sát Thủ Ngầm',
       desc: 'Đột nhập ga ngầm bỏ hoang, hành lang máy chủ Đàn Em Họ Phó và tầng hầm Xích Tỏa để bóc trần âm mưu lưu đày 7 năm trước mặt Phó Dung Hải.' },
-    { id: 4, code: 'HỒI IV', title: 'THẬP VẠN ĐẠI SƠN & ĐẠI ĐIỆN TRIỆU GIA', stages: [14, 15, 16, 17],
+    { id: 4, volumeId: 1, code: 'CHƯƠNG IV', title: 'THẬP VẠN ĐẠI SƠN & ĐẠI ĐIỆN TRIỆU GIA', stages: [14, 15, 16, 17],
       themeColor: '#f59e0b',
       worldSub: 'Biên Cương Đại Ngàn — Bắc Kinh',
       desc: 'Giải vây dân sơn cước cùng Hoàng Anh, phá ngoại thành Thiết Bích của Đình An rồi đối chiến Hoàng Bào Triệu Vinh Tâm tại Đại Điện.' },
-    { id: 5, code: 'HỒI V', title: 'ĐOẠN NGHĨA ĐÀI TÔ CHÂU', stages: [18, 19, 20],
+    { id: 5, volumeId: 1, code: 'CHƯƠNG V', title: 'ĐOẠN NGHĨA ĐÀI TÔ CHÂU', stages: [18, 19, 20],
       themeColor: '#818cf8',
       worldSub: 'Hoa Viên Hồ Kim Kê — Bão Tuyết',
       desc: 'Vượt Hoa Viên Hồ Kim Kê và Đàn Tràng Bùa Ngải trong đêm tuyết rơi để bước lên Đoạn Nghĩa Đài phân định ân oán cùng Ngô Giang Mạnh.' },
-    { id: 6, code: 'HỒI VI', title: 'Vinh Tâm đại báo thù', stages: [21],
+    { id: 6, volumeId: 1, code: 'CHƯƠNG VI', title: 'VINH TÂM ĐẠI BÁO THÙ', stages: [21],
       themeColor: '#d8a74c',
       worldSub: 'Nhà kho bí mật của Triệu gia',
       desc: 'Sau trận Đoạn Nghĩa Đài, Triệu Vinh Tâm tập hợp cận vệ tại nhà kho mật và thách đấu để đòi lại Hạch Tâm.' }
@@ -55,9 +79,9 @@ const STORY_META = {
       reward: '+500 Vàng · +25 Kim Cương · Văn Bản Khai Trừ', clue: 'Lệnh khai trừ Dung Hải ký lùi ngày 14/08/2017', next: 4 },
     4: { id: 4, act: 1, faction: 'hua', type: 'main', boss: 'longvuong',
       title: 'MÀN 4: PHÒNG GIAO DỊCH NGẦM',
-      mission: 'BOSS HỒI I — Quyết đấu Long Vương để giải cứu Hứa Vũ Đại khỏi lồng giam',
+      mission: 'BOSS CHƯƠNG I — Quyết đấu Long Vương để giải cứu Hứa Vũ Đại khỏi lồng giam',
       side: 'Đạt hạng S',
-      reward: 'Mở Hồi II + nhân vật Hứa Vũ Đại', clue: 'Thư mật Tô Châu nằm trong két sắt sau lồng giam', next: 6,
+      reward: 'Mở Chương II + nhân vật Hứa Vũ Đại', clue: 'Thư mật Tô Châu nằm trong két sắt sau lồng giam', next: 6,
       unlockChar: 'huavudai', choice: 'rescue' },
     5: { id: 5, act: 1, faction: 'hua', type: 'side', sideOf: 4, boss: null, escape: true,
       title: 'MÀN PHỤ: CHẠY TRỐN HẦM NGẦM',
@@ -83,7 +107,7 @@ const STORY_META = {
       reward: '+550 Vàng · +25 Kim Cương', clue: 'Lệnh hẹn đối chất trực tiếp cùng Đình Bích Lâm', next: 9 },
     9: { id: 9, act: 2, faction: 'doclap', type: 'main', boss: 'bichlam',
       title: 'MÀN 9: BẾN CẢNG HẠ TẦNG',
-      mission: 'BOSS HỒI II — Thử lửa cùng Đình Bích Lâm để giành sự tín nhiệm của du hiệp',
+      mission: 'BOSS CHƯƠNG II — Thử lửa cùng Đình Bích Lâm để giành sự tín nhiệm của du hiệp',
       side: 'Hạ Bích Lâm dưới 30% HP để lập Hiệp Ước',
       reward: '+800 Vàng · +45 Kim Cương · Mở khóa Đình Bích Lâm', clue: 'Đoạn tên bị xóa trong sổ liên lạc hướng về Lục Gia Chủy', next: 10,
       unlockChar: 'bichlam' },
@@ -105,7 +129,7 @@ const STORY_META = {
       reward: '+600 Vàng · +30 Kim Cương', clue: 'Bản đồ cửa Bắc dẫn vào phòng riêng Dung Hải', next: 13 },
     13: { id: 13, act: 3, faction: 'pho', type: 'main', boss: 'dunghai',
       title: 'MÀN 13: TRẠM SÁT THỦ NGẦM',
-      mission: 'BOSS HỒI III — Đối chất 3 ngả hoặc quyết đấu Phó Dung Hải',
+      mission: 'BOSS CHƯƠNG III — Đối chất 3 ngả hoặc quyết đấu Phó Dung Hải',
       side: 'Nghe hết câu thoại giữa trận của Dung Hải',
       reward: '+850 Vàng · +50 Kim Cương · Mở khóa Phó Dung Hải', clue: 'Sự thật về âm mưu bán đứng mạch đất hiếm 7 năm trước', next: 14,
       unlockChar: 'dunghai' },
@@ -129,7 +153,7 @@ const STORY_META = {
       unlockChar: 'dinhan' },
     17: { id: 17, act: 4, faction: 'trieu', type: 'main', boss: 'vinhtam',
       title: 'MÀN 17: ĐẠI ĐIỆN TRIỆU GIA',
-      mission: 'BOSS HỒI IV — Đánh bại Triệu Vinh Tâm 3 giai đoạn & Phiên Đối Chất Ba Sự Thật',
+      mission: 'BOSS CHƯƠNG IV — Đánh bại Triệu Vinh Tâm 3 giai đoạn & Phiên Đối Chất Ba Sự Thật',
       side: 'Trừng phạt 3 sơ hở sau đòn nặng Vinh Tâm',
       reward: '+1000 Vàng · +60 Kim Cương · Hạch Tâm Mật Mã', clue: 'Biên lai 50 triệu USD và cái tên Kiến Trúc Sư Thần Số', next: 18,
       choice: 'danghai' },
@@ -347,6 +371,7 @@ function getActOfStage(id) {
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = STORY_META;
+STORY_META.chapters = STORY_META.acts;
 if (typeof window !== 'undefined') {
   window.STORY_META = STORY_META;
   window.computeEndingId = computeEndingId;

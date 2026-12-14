@@ -353,10 +353,88 @@ function createWorldBossStore(filePath, options = {}) {
     };
   }
 
+  function restoreContribution(acc, body = {}) {
+    if (!acc || !acc.username) return { ok: false, status: 401, error: 'Cần đăng nhập tài khoản máy chủ.' };
+    const st = loadState();
+    if (body.weekKey && body.weekKey !== st.weekKey) {
+      return { ok: true, restoredDamage: 0, ignoredWeekMismatch: true, status: getStatus(acc.username) };
+    }
+
+    const uname = acc.username;
+    const prev = st.contributions[uname] || {
+      username: uname,
+      displayName: acc.displayName || uname,
+      totalDamage: 0,
+      bestRunDamage: 0,
+      attempts: 0,
+      claimedMilestones: [],
+      lastHitAt: 0
+    };
+
+    const prevTotal = Math.max(0, Math.round(Number(prev.totalDamage || 0)));
+    const prevBest = Math.max(0, Math.round(Number(prev.bestRunDamage || 0)));
+    const prevAttempts = Math.max(0, Math.round(Number(prev.attempts || 0)));
+    const targetTotal = Math.min(st.maxHp, Math.max(0, Math.round(Number(body.totalDamage) || 0)));
+    const targetBest = Math.min(MAX_SUBMIT_DAMAGE_PER_RUN, Math.max(0, Math.round(Number(body.bestRunDamage) || 0)));
+    const targetAttempts = Math.min(500, Math.max(targetTotal > 0 ? 1 : 0, Math.round(Number(body.attempts) || 0)));
+    const incomingClaimed = Array.isArray(body.claimedMilestones)
+      ? body.claimedMilestones.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 10 && n <= 100 && n % 10 === 0)
+      : [];
+
+    const delta = Math.max(0, targetTotal - prevTotal);
+    const nowMs = nowFn();
+    let changed = false;
+
+    if (delta > 0) {
+      if (st.currentHp > 0) {
+        const applied = Math.min(st.currentHp, delta);
+        st.currentHp = Math.max(0, st.currentHp - applied);
+        const extra = delta - applied;
+        if (extra > 0) st.overkillDamage = (st.overkillDamage || 0) + extra;
+        if (st.currentHp === 0 && !st.defeatedAt) st.defeatedAt = nowMs;
+      } else {
+        st.overkillDamage = (st.overkillDamage || 0) + delta;
+      }
+      st.totalAttempts = (st.totalAttempts || 0) + Math.max(0, targetAttempts - prevAttempts);
+      prev.totalDamage = prevTotal + delta;
+      prev.lastHitAt = prev.lastHitAt || nowMs;
+      changed = true;
+    }
+
+    if (targetBest > prevBest) {
+      prev.bestRunDamage = targetBest;
+      changed = true;
+    }
+    if (targetAttempts > prevAttempts) {
+      prev.attempts = targetAttempts;
+      changed = true;
+    }
+
+    const prevClaimed = Array.isArray(prev.claimedMilestones) ? prev.claimedMilestones : [];
+    const mergedClaimed = [...new Set([...prevClaimed, ...incomingClaimed])];
+    if (mergedClaimed.length > prevClaimed.length) {
+      prev.claimedMilestones = mergedClaimed;
+      changed = true;
+    }
+
+    if (changed || (targetTotal > 0 && !st.contributions[uname])) {
+      prev.displayName = acc.displayName || prev.displayName || uname;
+      st.contributions[uname] = prev;
+      flushState();
+    }
+
+    return {
+      ok: true,
+      restoredDamage: delta,
+      status: getStatus(uname)
+    };
+  }
+
   return {
     getStatus,
     submitDamage,
     claimMilestone,
+    restoreContribution,
     MIN_DAMAGE_FOR_MILESTONE,
     MILESTONE_REWARDS,
     WORLD_BOSS_ROSTER

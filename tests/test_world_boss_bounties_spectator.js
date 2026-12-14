@@ -392,6 +392,45 @@ function httpJson(port, method, reqPath, body = null, token = null) {
 
       tClients.forEach((c) => c.close());
       console.log('✓ TEST 4: 4-Player Tournament Bracket, Auto-Advance & Champion Trophy passed');
+
+      // -----------------------------------------------------------------------
+      // TEST 5: World Boss Restart Persistence via /api/world-boss/restore-contribution
+      // -----------------------------------------------------------------------
+      const stBeforeRestart = await httpJson(port, 'GET', '/api/world-boss/status', null, tokB);
+      const wbDamageA = stBeforeRestart.data.leaderboard.find((r) => r.username === 'wba').totalDamage;
+      const wbDamageB = stBeforeRestart.data.myContribution.totalDamage;
+      assert.ok(wbDamageA > 0 && wbDamageB >= 1500, 'Expected recorded World Boss damage before server wipe');
+
+      // Simulate server restart wiping world-boss.json
+      if (fs.existsSync(wbPath)) fs.unlinkSync(wbPath);
+      const restartedStore = createWorldBossStore(wbPath, { now: () => fakeNow, minDamageRequired: 1500 });
+      assert.strictEqual(restartedStore.getStatus('wba').myContribution.totalDamage, 0, 'Fresh store starts at 0 after file wipe');
+
+      // Idempotent restore via direct store method + HTTP endpoint on active server instance
+      const wipedStatus = await httpJson(port, 'GET', '/api/world-boss/status', null, tokB);
+      const restoreRes = await httpJson(port, 'POST', '/api/world-boss/restore-contribution', {
+        weekKey: wipedStatus.data.weekKey,
+        totalDamage: wbDamageB + 4200,
+        bestRunDamage: 4200,
+        attempts: 3,
+        claimedMilestones: [10]
+      }, tokB);
+      assert.strictEqual(restoreRes.status, 200);
+      assert.strictEqual(restoreRes.data.ok, true);
+      assert.strictEqual(restoreRes.data.restoredDamage, 4200);
+      assert.strictEqual(restoreRes.data.status.myContribution.totalDamage, wbDamageB + 4200);
+
+      // Calling restore a second time with same data must be idempotent (0 extra damage added)
+      const dupRestore = await httpJson(port, 'POST', '/api/world-boss/restore-contribution', {
+        weekKey: wipedStatus.data.weekKey,
+        totalDamage: wbDamageB + 4200,
+        bestRunDamage: 4200,
+        attempts: 3,
+        claimedMilestones: [10]
+      }, tokB);
+      assert.strictEqual(dupRestore.status, 200);
+      assert.strictEqual(dupRestore.data.restoredDamage, 0, 'Restore endpoint must be idempotent');
+      console.log('✓ TEST 5: World Boss Restore Contribution & Restart Persistence passed');
     } finally {
       if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
       await new Promise((r) => server.close(r));

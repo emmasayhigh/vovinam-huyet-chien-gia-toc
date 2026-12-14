@@ -66,7 +66,7 @@
       playable: true,
       role: 'Thần Binh Đại Ngàn Thập Vạn Đại Sơn — Truyền nhân Thái Cực Bát Quái Cuốc với cây cuốc sắt 38kg thủ hộ mạch đất hiếm chiến lược.',
       motive: 'Bảo vệ Mạch Đất Hiếm Thập Vạn Đại Sơn, gia đình và di nguyện Huyết Thư của bà Cao Thúy Chi — người mẹ thứ hai từng được anh cưu mang.',
-      bio: 'Ẩn sĩ trên dãy Thập Vạn Đại Sơn nơi biên viễn Tây Nam. Ba mươi năm trước anh cưu mang bà Cao Thúy Chi khi bà chạy trốn khỏi Triệu gia và nhận trọn quyền giữ Hạch Tâm lẫn Huyết Thư. Khi Ngô Nhất Nghị tung đòn kẹp cổ số 11 đột kích hầm mỏ, chính Hoàng Anh vung cán cuốc sắt 38kg đánh dội ngược Sát Thần Vovinam và đón Đàn Em Họ Phó, Văn Anh, Tiến Đăng đưa chân tướng về Thượng Hải.',
+      bio: 'Ẩn sĩ trên dãy Thập Vạn Đại Sơn nơi biên viễn Tây Nam. Ba mươi năm trước anh cưu mang bà Cao Thúy Chi khi bà chạy trốn khỏi Triệu gia và nhận trọn quyền giữ Hạch Tâm lẫn Huyết Thư. Khi Ngô Nhất Nghị tung đòn kẹp cổ số 11 đột kích hầm mỏ, chính Hoàng Anh vung cán cuốc sắt 38kg đánh dội ngược Sát Thần Vovinam và đón Phó Mộc Đăng, Văn Anh, Tiến Đăng đưa chân tướng về Thượng Hải.',
       fightingStyle: 'Chậm nhưng mạnh, tầm đánh rộng, đỡ đòn và phản công, đòn nặng rung mặt đất, gián đoạn combo thiếu tính toán. Vũ khí nhận diện: cây cuốc sắt đặc chế.',
       strengths: 'Sức mạnh vượt trội, kiểm soát khoảng cách, super armor với đòn nhẹ, AoE mặt đất bắt buộc phải nhảy.',
       weaknesses: 'Sau mỗi đòn rộng là khoảng trống rõ ràng — đọc nhịp và phản công đúng lúc là con đường thắng.',
@@ -81,7 +81,7 @@
       stats: { power: 5, speed: 2, defense: 5, technique: 3, range: 5 },
       relations: [
         { who: 'Cao Thúy Chi', rel: 'Mẫu hậu Triệu gia được Hoàng Anh cưu mang như mẹ ruột và trao lại Huyết Thư & quyền giữ mỏ' },
-        { who: 'Đàn Em Họ Phó, Văn Anh & Tiến Đăng', rel: 'Phái đoàn họ Phó đích thân mang đoàn xe thiết giáp lên núi nghênh đón' },
+        { who: 'Phó Mộc Đăng, Văn Anh & Tiến Đăng', rel: 'Phái đoàn họ Phó đích thân mang đoàn xe thiết giáp lên núi nghênh đón' },
         { who: 'Ngô Nhất Nghị', rel: 'Từng ăn trọn cú quét cán cuốc sắt 38kg của Hoàng Anh khi tung đòn kẹp cổ số 11' },
         { who: 'Triệu Đình An', rel: 'Bị cuốc sắt Hoàng Anh đánh gãy đôi đại đao trước Đại Điện Triệu gia' }
       ],
@@ -632,7 +632,9 @@
         if (defender && !defender.isDead && defender.type !== 'player') {
           if (hitCtx && hitCtx.isCrossCombo) {
             const pullX = (attacker.x || 0) + (attacker.facing || 1) * 52;
-            defender.x = defender.x + (pullX - defender.x) * 0.45;
+            const targetPull = defender.x + (pullX - defender.x) * 0.45;
+            if (window.applyPullToTarget) window.applyPullToTarget(attacker, defender, targetPull, { bossPullRatio: 0.55 });
+            else defender.x = targetPull;
           }
           if (hitCtx && hitCtx.effectiveMove === 'uppercut') {
             defender.hp = Math.max(0, defender.hp - 22);
@@ -690,7 +692,9 @@
         for (const e of enemies) {
           if (!e || e.isDead) continue;
           if (Math.hypot(e.x - defender.x, e.y - defender.y) <= 230) {
-            e.x = defender.x + (defender.facing || 1) * (58 + idx * 16);
+            const desiredX = defender.x + (defender.facing || 1) * (58 + idx * 16);
+            if (window.applyPullToTarget) window.applyPullToTarget(defender, e, desiredX, { bossPullRatio: 0.50 });
+            else e.x = desiredX;
             e.y = defender.y;
             idx++;
           }

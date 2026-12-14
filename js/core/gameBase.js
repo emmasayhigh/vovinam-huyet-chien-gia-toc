@@ -217,9 +217,18 @@ class GameBase {
   // ==========================================================================
   // KHỞI ĐỘNG HOẶC ĐỔI MÀN CHƠI (STAGE SETUP)
   // ==========================================================================
-  startStage(stageNumber = 1) {
+  startStage(stageNumber = 1, opts = {}) {
     const maxStage = (window.STAGE_DEFINITIONS && Math.max(20, ...Object.keys(window.STAGE_DEFINITIONS).map(Number).filter(Number.isFinite))) || 20;
     const sNum = Math.max(1, Math.min(maxStage, Number(stageNumber) || 1));
+    // Nếu là Màn 1 và chưa xem Opening -> chiếu Opening trước khi vào Luyện tập
+    if (sNum === 1 && !(opts && opts.afterOpening) && window.cinematicPlayer && typeof window.cinematicPlayer.hasSeenOpening === 'function' && !window.cinematicPlayer.hasSeenOpening()) {
+      if (window.menuManager && typeof window.menuManager.hideAll === 'function') {
+        window.menuManager.hideAll();
+      }
+      window.cinematicPlayer.markOpeningSeen();
+      window.cinematicPlayer.play('opening', { onDone: () => this.startStage(1, { afterOpening: true }) });
+      return;
+    }
     // Nếu là Màn 1 và tài khoản mới cần hướng dẫn tân thủ
     if (sNum === 1 && window.tutorialManager && typeof window.tutorialManager.isTutorialNeeded === 'function' && window.tutorialManager.isTutorialNeeded()) {
       if (window.menuManager && typeof window.menuManager.hideAll === 'function') {
@@ -458,8 +467,9 @@ class GameBase {
         this.bossZoom = Math.max(0, this.bossZoom - rawDt * (this.state === 'CUTSCENE' ? 0.35 : 0.8));
         if (this.bossZoom === 0) this.bossIntroTarget = null;
       }
-      // Zoom điện ảnh vào người chiến thắng PvP
-      if (this.pvpVictoryTarget && window.onlineManager?.isActive && window.onlineManager?.mode === 'pvp' && window.onlineManager?._roundOver) {
+      // Zoom điện ảnh vào người chiến thắng PvP hoặc Victory Emote Quỷ Dạ Xoa / Cyber Ngư Đế
+      const keepOniVictoryZoom = (this.state === 'STAGE_CLEAR' && this.pvpVictoryTarget === this.player && this.player && (this.player.state === 'victory_quydaxoa' || this.player.state === 'victory_daotu_cyberpunk'));
+      if (keepOniVictoryZoom || (this.pvpVictoryTarget && window.onlineManager?.isActive && window.onlineManager?.mode === 'pvp' && window.onlineManager?._roundOver)) {
         this.pvpVictoryZoom = Math.min(1, (this.pvpVictoryZoom || 0) + rawDt * 2.5);
       } else if (this.pvpVictoryZoom > 0) {
         this.pvpVictoryZoom = Math.max(0, this.pvpVictoryZoom - rawDt * 3.0);
@@ -525,6 +535,39 @@ class GameBase {
   // ==========================================================================
   // CẬP NHẬT TRONG TRẬN ĐẤU (PLAYING UPDATE)
   // ==========================================================================
+  resolveCoopEnemyTarget(enemy, dt = 0.016) {
+    const host = this.player;
+    const om = window.onlineManager;
+    if (!om || !om.isActive || typeof om.isCoopLike !== 'function' || !om.isCoopLike() || om.slot !== 1) {
+      return host;
+    }
+    const guest = om.remotePlayer;
+    if (!guest) return host;
+    const hostAlive = !!(host && !host.isDead && (host.hp === undefined || host.hp > 0));
+    const guestAlive = !!(!guest.isDead && (guest.hp === undefined || guest.hp > 0));
+    if (!hostAlive && guestAlive) {
+      enemy._coopTargetSlot = 2;
+      return guest;
+    }
+    if (!guestAlive) {
+      enemy._coopTargetSlot = 1;
+      return host;
+    }
+    if (enemy._coopGuestAggroTimer > 0) {
+      enemy._coopGuestAggroTimer = Math.max(0, enemy._coopGuestAggroTimer - dt);
+    }
+    enemy._coopRetargetTimer = Math.max(0, (enemy._coopRetargetTimer || 0) - dt);
+    const dHost = Math.hypot((enemy.x || 0) - (host.x || 0), ((enemy.y || 580) - (host.y || 580)) * 1.4);
+    const dGuest = Math.hypot((enemy.x || 0) - (guest.x || 0), ((enemy.y || 580) - (guest.y || 580)) * 1.4);
+    const effectiveGuestDist = dGuest - (enemy._coopGuestAggroTimer > 0 ? 110 : 0);
+    if (!enemy._coopTargetSlot || enemy._coopRetargetTimer <= 0) {
+      enemy._coopRetargetTimer = 0.45;
+      const hysteresis = enemy._coopTargetSlot === 2 ? -55 : (enemy._coopTargetSlot === 1 ? 55 : 0);
+      enemy._coopTargetSlot = (effectiveGuestDist + hysteresis < dHost) ? 2 : 1;
+    }
+    return enemy._coopTargetSlot === 2 ? guest : host;
+  }
+
   updatePlaying(dt) {
     this.stageElapsedTime += dt;
 
@@ -562,7 +605,8 @@ class GameBase {
         if (enemy.armorBreakTimer > 0) enemy.armorBreakTimer = Math.max(0, enemy.armorBreakTimer - dt);
         continue;
       }
-      enemy.update(dt, this.player, this.enemies);
+      const targetPlayer = this.resolveCoopEnemyTarget(enemy, dt);
+      enemy.update(dt, targetPlayer, this.enemies);
 
       // Đồng bộ trạng thái tử vong nếu HP đã về 0 bởi sát thương cộng thêm/nội tại
       if (!enemy.isDead && typeof enemy.hp === 'number' && enemy.hp <= 0) {
@@ -661,7 +705,7 @@ class GameBase {
     const activeStageNum = Number((window.stageManager && window.stageManager.currentStage) || 0);
     const hasBloodLetter = this._bloodLetterArmed ||
       !!(window.investigationManager && typeof window.investigationManager.hasDecodedBloodLetter === 'function' && window.investigationManager.hasDecodedBloodLetter(window.saveManager));
-    if (!this.isBossRush && !this.isRaid && !(window.onlineManager && window.onlineManager.isActive) &&
+    if (!this.isBossRush && !this.isRaid && !this.isWorldBoss && !(window.onlineManager && window.onlineManager.isActive) &&
         activeStageNum === 21 && hasBloodLetter &&
         this.currentBoss && !this.currentBoss.isDead && !this.currentBoss.bloodLetterTriggered &&
         this.currentBoss.hp <= this.currentBoss.maxHp * 0.35 &&
@@ -813,7 +857,7 @@ class GameBase {
    * Cập nhật đồng hồ đếm ngược nhiệm vụ khẩn và bẫy đàn tràng Bùa Hỏa Ngục theo màn chơi.
    */
   updateStageStoryMechanics(dt) {
-    if (this.isBossRush || this.isRaid || (window.onlineManager && window.onlineManager.isActive)) return;
+    if (this.isBossRush || this.isRaid || this.isWorldBoss || (window.onlineManager && window.onlineManager.isActive)) return;
     if (this.stageCompletedPending || this._waveVictoryScheduled || this.state === 'STAGE_CLEAR') return;
     if (window.trainingManager && window.trainingManager.isActive) return;
 

@@ -391,17 +391,26 @@ class CombatSystem {
     const defCenterX = defender.x;
     const defCenterY = defender.y + (defender.z || 0) - defHeight / 2;
 
-    // Kẻ địch khi ra đòn đồng thời quét trúng cả Đối phương / Đồng Minh nếu đứng trong vùng đánh
+    // Kẻ địch khi ra đòn đồng thời quét trúng cả Đối phương / Đồng Minh / Đàn Em nếu đứng trong vùng đánh
     if (attacker.type !== 'player' && !this._checkingAlly) {
       const ally = (window.allyManager && window.allyManager.activeAlly) || (window.allySystem && window.allySystem.activeAlly);
-      const otherTarget = (defender === ally) ? (window.game && window.game.player) : ally;
-      if (otherTarget && !otherTarget.isDead) {
-        this._checkingAlly = true;
-        try {
-          this.checkAttackHit(attacker, otherTarget, attackData);
-        } finally {
-          this._checkingAlly = false;
+      const mainPlayer = window.game && window.game.player;
+      const candidateTargets = [
+        ally,
+        mainPlayer,
+        mainPlayer && typeof mainPlayer.getCombatReplacement === 'function' ? mainPlayer.getCombatReplacement() : null,
+        ...((mainPlayer && typeof mainPlayer.getExtraAllies === 'function' ? mainPlayer.getExtraAllies() : null) || [])
+      ];
+      const seenTargets = new Set([defender]);
+      this._checkingAlly = true;
+      try {
+        for (const t of candidateTargets) {
+          if (!t || t.isDead || (t.hp !== undefined && t.hp <= 0) || seenTargets.has(t)) continue;
+          seenTargets.add(t);
+          this.checkAttackHit(attacker, t, attackData);
         }
+      } finally {
+        this._checkingAlly = false;
       }
     }
 
@@ -441,14 +450,14 @@ class CombatSystem {
     let isWeakPunish = false;
     const weight = attackData.weight || (attackData.knockdown ? 'heavy' : 'light');
 
-    // ===== ĐỐI PHƯƠNG LÀ ĐỒNG MINH HỖ TRỢ (ALLY) =====
+    // ===== ĐỐI PHƯƠNG LÀ ĐỒNG MINH HỖ TRỢ / ĐÀN EM (ALLY / GUARD) =====
     if (defender.isAlly || defender.type === 'ally') {
-      let dmg = attackData.damage || 25;
+      let dmg = Math.round((attackData.damage || 25) * (isPlayerAttacking ? (attacker.dmgMul || 1) : 1));
       if (typeof defender.takeDamage === 'function') {
         const kb = Math.sign(defender.x - attacker.x) * (attackData.knockback ? 8 : 4);
         defender.takeDamage(dmg, kb, !!attackData.knockdown);
       }
-      this.registerHit(false, defender, dmg, false);
+      this.registerHit(isPlayerAttacking, defender, dmg, false);
       if (window.audioManager) window.audioManager.playPunchHit();
       return;
     }

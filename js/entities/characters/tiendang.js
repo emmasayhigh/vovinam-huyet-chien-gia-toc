@@ -130,7 +130,7 @@
       styleType: 'boss_tiendang',
       portrait: 'boss_tiendang',
       playable: true,
-      role: 'Anh Ba trong Tứ Trụ Hoàng Kim Họ Phó (cùng Đàn Em Họ Phó và Anh Hai Phó Văn Anh) — Bậc thầy thâu tóm M&A quốc tế, chuyên khai thác sơ hở đối thủ bằng nhịp phối chiêu biến hóa.',
+      role: 'Anh Ba trong Tứ Trụ Hoàng Kim Họ Phó (cùng Phó Mộc Đăng và Anh Hai Phó Văn Anh) — Bậc thầy thâu tóm M&A quốc tế, chuyên khai thác sơ hở đối thủ bằng nhịp phối chiêu biến hóa.',
       motive: 'Mở rộng bờ cõi đế chế họ Phó ra toàn cầu và nghiền nát mọi âm mưu gián điệp của Triệu gia. “Không chỉ là anh em mà là huyền thoại!”',
       fightingStyle: 'Đánh đổi sinh lực để tối ưu nhịp phối chiêu Lượng Tử: tích 3 tầng Hồ Sơ Sao Kê bằng các đòn khác nhau để kích nổ Thâu Tóm M&A, Dash-Cancel [L] cắt hồi đòn và Bẫy Ngược hồi chiêu.',
       strengths: 'Trần kỹ năng cực cao: càng phối hợp đa dạng chiêu thức càng nhanh kích nổ sát thương chuẩn, phá Poise Boss và mở Lá Chắn Thanh Khoản; phản đòn [U+J]/[U+K] hoàn hồi chiêu né.',
@@ -145,14 +145,14 @@
       ultimate: { name: 'HUYỀN THOẠI THÂU TÓM M&A', desc: 'Tiên phong đột kích xuyên toàn màn hình, khóa chặt và nghiền nát mọi kẻ địch bằng bão xung kích Kim Cương.' },
       stats: { power: 4, speed: 5, defense: 2, technique: 5, range: 4 },
       relations: [
-        { who: 'Đàn Em Họ Phó', rel: 'Người điều phối thông tin cốt cán của họ Phó, cùng Tiến Đăng định hướng đại cục' },
+        { who: 'Phó Mộc Đăng', rel: 'Người điều phối thông tin cốt cán của họ Phó, cùng Tiến Đăng định hướng đại cục' },
         { who: 'Phó Văn Anh', rel: 'Anh Hai — Hậu phương thép vững chắc hỗ trợ mọi chiến dịch tiên phong của Tiến Đăng' },
         { who: 'Phó Đặng Hoàng Anh', rel: 'Anh họ đại ngàn — Người anh hùng Thập Vạn Đại Sơn mà Tiến Đăng đích thân lên núi nghênh đón' },
         { who: 'Triệu Hoàng Châu', rel: 'Điệp viên Triệu gia bị Tiến Đăng dắt mũi ngược và dùng hồ sơ sao kê vạch mặt tại Tây Hồ' }
       ],
       events: [
         'Hồi I: Thâu tóm cảng biển nước sâu Ninh Ba — Tuyên bố trước hội đồng cổ đông: “Không chỉ là anh em mà là huyền thoại!”',
-        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Đàn Em Họ Phó và Anh Hai Văn Anh dẫn đoàn xe thiết giáp lên núi đón Phó Đặng Hoàng Anh',
+        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Phó Mộc Đăng và Anh Hai Văn Anh dẫn đoàn xe thiết giáp lên núi đón Phó Đặng Hoàng Anh',
         'Hồi VI: Nước Cờ Bẫy Ngược Tây Hồ — Đặt tập hồ sơ sao kê lên bàn vạch mặt điệp viên Triệu Hoàng Châu, biến tin giả thành mồi nhử chôn vùi Triệu Vinh Tâm',
         'Vĩ Thanh: Đại diện Gia tộc họ Phó bay sang châu Âu mở rộng liên minh hậu cần quốc tế'
       ],

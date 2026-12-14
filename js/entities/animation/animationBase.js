@@ -161,6 +161,78 @@ class SkeletalRendererBase {
     return (st && st._solid) ? st._solid : col;
   }
 
+  /**
+   * Resolves armor metal, scale, trim, and gem palette for armored/phoenix_general styles
+   * so alternate skins (e.g. violet_thunder, silver_guard) recolor all armor layers uniformly.
+   */
+  _phoenixArmorPalette(st) {
+    const theme = (st && st.armorTheme)
+      || (st && st.helmet === 'violet_thunder' ? 'violet_thunder' : (st && st.helmet === 'silver_guard' ? 'silver_guard' : 'default'));
+    const palettes = {
+      violet_thunder: {
+        plateMat: 'metal',
+        plate: '#6d28d9',
+        plateMid: '#4c1d95',
+        plateLight: '#a855f7',
+        plateDark: '#2e1065',
+        plateDeep: '#1e1b4b',
+        plateHi: '#e9d5ff',
+        plateHiAlt: '#f5d0fe',
+        scale: '#1e1b4b',
+        scaleBright: '#312e81',
+        scaleDark: '#09071a',
+        trim: '#c084fc',
+        trimBright: '#d8b4fe',
+        trimDim: '#7e22ce',
+        trimDark: '#4c1d95',
+        gem: '#38bdf8',
+        gemGlow: '#e0f2fe',
+        capeGlow: 'rgba(192, 132, 252, 0.48)'
+      },
+      silver_guard: {
+        plateMat: 'steel',
+        plate: '#94a3b8',
+        plateMid: '#64748b',
+        plateLight: '#cbd5e1',
+        plateDark: '#334155',
+        plateDeep: '#1e293b',
+        plateHi: '#f1f5f9',
+        plateHiAlt: '#ffffff',
+        scale: '#334155',
+        scaleBright: '#475569',
+        scaleDark: '#1e293b',
+        trim: '#e2e8f0',
+        trimBright: '#f8fafc',
+        trimDim: '#64748b',
+        trimDark: '#475569',
+        gem: '#0ea5e9',
+        gemGlow: '#e0f2fe',
+        capeGlow: 'rgba(226, 232, 240, 0.45)'
+      },
+      default: {
+        plateMat: 'gold',
+        plate: '#d97706',
+        plateMid: '#b45309',
+        plateLight: '#eab308',
+        plateDark: '#78350f',
+        plateDeep: '#451a03',
+        plateHi: '#fef08a',
+        plateHiAlt: '#fef9c3',
+        scale: '#7f1d1d',
+        scaleBright: '#991b1b',
+        scaleDark: '#450a0a',
+        trim: '#eab308',
+        trimBright: '#facc15',
+        trimDim: '#92400e',
+        trimDark: '#78350f',
+        gem: '#b91c1c',
+        gemGlow: '#fef08a',
+        capeGlow: 'rgba(250, 204, 21, 0.48)'
+      }
+    };
+    return palettes[theme] || palettes.default;
+  }
+
   // Hệ thống Material Shading chuyên biệt theo chất liệu (Fabric, Metal, Leather, Skin, Hair, Silk)
   _materialFill(ctx, st, mat, x0, y0, x1, y1, baseCol, far = false) {
     if (st && st._solid) return st._solid;

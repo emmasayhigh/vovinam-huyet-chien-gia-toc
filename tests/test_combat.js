@@ -1195,11 +1195,11 @@ assert(!vinhTam.getCombatReplacement(), 'Nội tại chưa gọi đàn em ở đ
 vinhTam.hp--;
 advanceVinhTam(1);
 const bodyguard = vinhTam.getCombatReplacement();
-assert(bodyguard && bodyguard.hp === 500 && bodyguard.profile.dmg === 29, 'Đàn em có 500 HP và nửa sát thương cơ bản');
+assert(bodyguard && bodyguard.hp === 150 && bodyguard.profile.dmg === 29, 'Đàn em có 150 HP và nửa sát thương cơ bản');
 assert(bodyguard && rival.selectCombatTarget(vinhTam) === bodyguard, 'Địch chuyển sang đánh đàn em');
 if (bodyguard) {
   bodyguard.finishEntry();
-  bodyguard.takeDamage(500);
+  bodyguard.takeDamage(150);
 }
 advanceVinhTam(1);
 assert(!vinhTam.getCombatReplacement(), 'Vinh Tâm trở lại đánh khi đàn em cạn máu và chỉ gọi một lần');
@@ -1244,13 +1244,13 @@ const strikeWithDummy = (target) => {
   testDummy.update(1 / 60, vinhTam);
 };
 strikeWithDummy(vinhTam);
-assert(vinhTam.hp === 1100, `Mộc Nhân chế độ Thử nội tại gây đúng 100 sát thương lên Vinh Tâm (còn ${vinhTam.hp} HP)`);
+assert(vinhTam.hp === 1020, `Mộc Nhân chế độ Thử nội tại gây đúng 100 sát thương lên Vinh Tâm (còn ${vinhTam.hp} HP)`);
 vinhTam.hp = 550;
 advanceVinhTam(1);
 const traineeGuard = vinhTam.getCombatReplacement();
 traineeGuard.finishEntry();
 strikeWithDummy(traineeGuard);
-assert(traineeGuard.hp === 400 && vinhTam.hp === 550, `Mộc Nhân chuyển mục tiêu sang đàn em khi Vinh Tâm nghỉ (${traineeGuard.hp}/${vinhTam.hp} HP)`);
+assert(traineeGuard.hp === 50 && vinhTam.hp === 550, `Mộc Nhân chuyển mục tiêu sang đàn em khi Vinh Tâm nghỉ (${traineeGuard.hp}/${vinhTam.hp} HP)`);
 delete window.trainingManager;
 
 // ============================================================================
@@ -1367,6 +1367,56 @@ console.log('\n[TEST Q: Cân bằng Boss Long Vương — Phase 3 có chiêu ph�
   lv.update(1 / 60, dummyP);
   assert(lv.weakWindow >= 1.2 && lv.attackCooldown >= 1.2,
     `Sau Cuồng Long Phá Sàn, BossLongVuong mở cửa sổ sơ hở thật sự (${lv.weakWindow.toFixed(2)}s)`);
+}
+
+// ==========================================
+// TEST I: SHIFT + J (HOOK RUN) COOLDOWN 2.0S & CHẶN CHẠY SAU KHI DÙNG
+// ==========================================
+console.log('\n[TEST I: Shift + J Hồi Chiêu 2s & Chặn Chạy Liên Tục]');
+{
+  const pShift = new Player(300, 580);
+  pShift.setCharacter('nghi');
+  pShift.hookRunCooldown = 0;
+
+  window.input.keys = { ShiftLeft: true, KeyD: true, KeyJ: true };
+  window.input.justPressed = { KeyJ: true };
+  window.input.actionBuffer = [{ code: 'KeyJ', timestamp: performance.now() }];
+  pShift.handlePlayerInput([]);
+  assert(pShift.state === 'hook_run', 'Lần đầu nhấn Shift + J tung đòn hook_run');
+  assert(Math.abs(pShift.hookRunCooldown - 2.0) < 1e-6, 'Shift + J kích hoạt hồi chiêu đúng 2.0s');
+
+  // Cho hết thời gian animation hook_run (0.5s) -> vẫn còn 1.5s hồi chiêu: không được chạy (walk) & không spam hook_run
+  pShift.update(0.5, []);
+  pShift.state = 'idle';
+  window.input.keys = { ShiftLeft: true, KeyD: true };
+  window.input.justPressed = {};
+  window.input.actionBuffer = [];
+  pShift.handlePlayerInput([]);
+  assert(pShift.state === 'walk', `Trong thời gian hồi 2s dù giữ Shift vẫn chỉ đi bộ (state=${pShift.state})`);
+
+  window.input.keys = { ShiftLeft: true, KeyD: true, KeyJ: true };
+  window.input.justPressed = { KeyJ: true };
+  window.input.actionBuffer = [{ code: 'KeyJ', timestamp: performance.now() }];
+  pShift.handlePlayerInput([]);
+  assert(pShift.state === 'punch_straight', `Nhấn Shift + J khi chưa hồi 2s chỉ ra đòn đấm thường (state=${pShift.state})`);
+
+  // Đủ 2.0s tổng cộng -> hồi chiêu về 0, chạy & tung lại Shift + J bình thường
+  pShift.update(1.6, []);
+  assert(pShift.hookRunCooldown === 0, 'Sau 2s hookRunCooldown về 0');
+  pShift.state = 'idle';
+  window.input.keys = { ShiftLeft: true, KeyD: true };
+  window.input.justPressed = {};
+  window.input.actionBuffer = [];
+  pShift.handlePlayerInput([]);
+  assert(pShift.state === 'run', 'Sau khi hồi xong 2s giữ Shift chạy lại bình thường');
+
+  window.input.keys = { ShiftLeft: true, KeyD: true, KeyJ: true };
+  window.input.justPressed = { KeyJ: true };
+  window.input.actionBuffer = [{ code: 'KeyJ', timestamp: performance.now() }];
+  pShift.handlePlayerInput([]);
+  assert(pShift.state === 'hook_run', 'Sau khi hồi xong 2s nhấn Shift + J tung lại được hook_run');
+
+  window.input.clearAll();
 }
 
 console.log(`\n==========================================`);

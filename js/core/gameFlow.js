@@ -23,6 +23,18 @@ class GameFlow extends window.GameCamera {
       this.player.invincibleTimer = Math.max(this.player.invincibleTimer || 0, 5.0);
       if (this.player.charId === 'bichlam' && this.player.equippedSkin === 'namcheo_v2' && typeof this.player.setState === 'function') {
         this.player.setState('victory_namcheo_v2', 4.35);
+      } else if (this.player.charId === 'thienkhanh' && this.player.equippedSkin === 'quydaxoa' && typeof this.player.setState === 'function') {
+        this.player.setState('victory_quydaxoa', 4.65);
+        this.player._prevSkillP = -0.01;
+        this.pvpVictoryTarget = this.player;
+        this._pvpVictoryLoser = null;
+        this.pvpVictoryZoom = 0.08;
+      } else if (this.player.charId === 'daotu' && this.player.equippedSkin === 'cyberpunk' && typeof this.player.setState === 'function') {
+        this.player.setState('victory_daotu_cyberpunk', 4.55);
+        this.player._prevSkillP = -0.01;
+        this.pvpVictoryTarget = this.player;
+        this._pvpVictoryLoser = null;
+        this.pvpVictoryZoom = 0.08;
       }
     }
     if (window.allyManager && typeof window.allyManager.reset === 'function') {
@@ -96,6 +108,10 @@ class GameFlow extends window.GameCamera {
       }, 600);
     };
 
+    const finalProceed = (!isCoopOnline && currentStageNum === 21 && window.cinematicPlayer && typeof window.cinematicPlayer.play === 'function')
+      ? () => window.cinematicPlayer.play('ending', { onDone: proceed })
+      : proceed;
+
     // CAO TRÀO ĐẶC BIỆT HỒI IV (TRIỆU VINH TÂM): Sau khi hạ Triệu Vinh Tâm, kích hoạt BA NGƯỜI, BA SỰ THẬT
     const isVinhTamStage = currentStageNum === 17 || stageData.bossType === 'vinhtam' ||
       stageData.waves?.some(wave => wave.bossType === 'vinhtam');
@@ -103,9 +119,9 @@ class GameFlow extends window.GameCamera {
     if (!isCoopOnline && isVinhTamStage && window.clanConfrontation && hasConfrontationModal) {
       window.clanConfrontation.startConfrontation(() => {
         if (stageData.postChoice && !(window.saveManager && window.saveManager.getChoice(stageData.postChoice))) {
-          this.showStoryChoice(stageData.postChoice, proceed);
+          this.showStoryChoice(stageData.postChoice, finalProceed);
         } else {
-          proceed();
+          finalProceed();
         }
       });
       return;
@@ -113,9 +129,9 @@ class GameFlow extends window.GameCamera {
 
     // Lựa chọn cốt truyện có hệ quả thật (xếp trước màn kết quả)
     if (!isCoopOnline && stageData.postChoice) {
-      this.showStoryChoice(stageData.postChoice, proceed);
+      this.showStoryChoice(stageData.postChoice, finalProceed);
     } else {
-      proceed();
+      finalProceed();
     }
   }
 
@@ -338,6 +354,9 @@ class GameFlow extends window.GameCamera {
     this.currentBoss = null;
     this.projectiles = [];
     this.arenaLocked = false;
+    this.pvpVictoryZoom = 0;
+    this.pvpVictoryTarget = null;
+    this._pvpVictoryLoser = null;
     if (this.player) {
       this.player._summonedFiends = [];
       if (typeof this.player.clearAllDebuffs === 'function') this.player.clearAllDebuffs();

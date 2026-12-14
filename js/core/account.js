@@ -6,6 +6,7 @@
   const TOKEN_KEY = 'vovinam_auth_token';
   const USER_CACHE_KEY = 'vovinam_auth_user';
   const LOCAL_ACCOUNTS_KEY = 'vovinam_local_accounts_v1';
+  const SAVE_OWNER_KEY = 'vovinam_save_owner';
   const DEFAULT_CLOUD_SERVER_URL = 'https://vovinam-huyet-chien-gia-toc.onrender.com';
 
   if (typeof root.VOVINAM_DEFAULT_SERVER_URL !== 'string' || !root.VOVINAM_DEFAULT_SERVER_URL.trim()) {
@@ -23,8 +24,63 @@
       this._uiBound = false;
       this._lastCloudUpdatedAt = 0;
       this._sessionHydrated = false;
+      this._hasPendingEconomySync = false;
+      this._syncInFlight = false;
+      this._resyncQueued = false;
       this._loadStoredSession();
+      if (this.user && this.user.username && !this._getSaveOwner()) {
+        this._setSaveOwner(this.user.username);
+      }
       this._sessionHydrated = !this.isLoggedIn();
+      this._bindUnloadFlush();
+    }
+
+    _getSaveOwner() {
+      try {
+        if (typeof localStorage === 'undefined') return '';
+        return this.normalizeUsername(localStorage.getItem(SAVE_OWNER_KEY) || '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    _setSaveOwner(username) {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        const clean = this.normalizeUsername(username || '');
+        if (clean) localStorage.setItem(SAVE_OWNER_KEY, clean);
+        else localStorage.removeItem(SAVE_OWNER_KEY);
+      } catch (_) {}
+    }
+
+    _refreshSaveUI() {
+      if (root.menuManager) {
+        if (typeof root.menuManager.updateCurrencyUI === 'function') root.menuManager.updateCurrencyUI();
+        if (typeof root.menuManager.updateMenuPlayerBar === 'function') root.menuManager.updateMenuPlayerBar();
+        if (typeof root.menuManager.refreshCharSelect === 'function') root.menuManager.refreshCharSelect();
+        if (typeof root.menuManager.updateSettingsSummary === 'function') root.menuManager.updateSettingsSummary();
+      }
+      if (root.raidManager && typeof root.raidManager.render === 'function') {
+        root.raidManager.render();
+      }
+    }
+
+    _bindUnloadFlush() {
+      if (typeof root === 'undefined' || root.__vovUnloadFlushBound) return;
+      if (typeof root.addEventListener !== 'function') return;
+      root.__vovUnloadFlushBound = true;
+      const onUnload = () => {
+        if (root.accountManager && typeof root.accountManager.flushOnUnload === 'function') {
+          root.accountManager.flushOnUnload();
+        }
+      };
+      root.addEventListener('pagehide', onUnload);
+      root.addEventListener('beforeunload', onUnload);
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') onUnload();
+        });
+      }
     }
 
     normalizeUsername(raw) {
@@ -85,12 +141,17 @@
       return best;
     }
 
-    _mirrorAccountToLocal(username, displayName, save, userMeta = null, password = null) {
+    _mirrorAccountToLocal(username, displayName, save, userMeta = null, password = null, opts = null) {
       const u = this.normalizeUsername(username);
       if (!u) return null;
       const accounts = this._loadLocalAccounts();
       const prev = accounts[u] || {};
-      const bestSave = this._pickRicherSave(save, prev.save);
+      const saveSeq = Number(save && save.economySeq) || 0;
+      const prevSeq = Number(prev.save && prev.save.economySeq) || 0;
+      const saveTs = Number(save && save.economyUpdatedAt) || 0;
+      const prevTs = Number(prev.save && prev.save.economyUpdatedAt) || 0;
+      const isAuthoritative = !!(opts && opts.authoritative) || (save && (saveSeq > prevSeq || (saveSeq === prevSeq && saveTs > prevTs)));
+      const bestSave = isAuthoritative ? save : this._pickRicherSave(save, prev.save);
       const merged = {
         username: u,
         displayName: String(displayName || (userMeta && userMeta.displayName) || prev.displayName || u).trim().slice(0, 24) || u,
@@ -255,6 +316,26 @@
           else localStorage.removeItem(USER_CACHE_KEY);
         }
       } catch (_) {}
+      if (this.user && this.user.displayName) {
+        const cleanDisp = String(this.user.displayName).trim().slice(0, 24);
+        if (cleanDisp) {
+          const onName = this._el('online-player-name');
+          if (onName && (!onName.value || !onName.value.trim() || onName.value.trim() === 'Võ Sĩ Họ Phó')) {
+            onName.value = cleanDisp;
+          }
+          if (root.onlineManager && !root.onlineManager._userEditedPlayerName) {
+            let savedCustom = '';
+            try {
+              if (typeof localStorage !== 'undefined') {
+                savedCustom = String(localStorage.getItem('vovinam_online_player_name') || '').trim();
+              }
+            } catch (_) {}
+            if (!savedCustom || savedCustom === 'Võ Sĩ Họ Phó') {
+              root.onlineManager.playerName = cleanDisp;
+            }
+          }
+        }
+      }
       this.updateUI();
     }
 
@@ -339,9 +420,35 @@
 
       if (!sm) {
         if (cleanUser) {
+          this._setSaveOwner(cleanUser);
           this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, cloudSave, this.user, opts.password ?? null);
         }
         return { adoptedFromRemote: false, syncUpNeeded: false, forceSync: false };
+      }
+
+      const prevOwner = this._getSaveOwner();
+      const switchingAccount = !!(cleanUser && prevOwner && prevOwner !== cleanUser);
+      if (switchingAccount) {
+        if (!sm.didCleanReset) {
+          this._mirrorAccountToLocal(prevOwner, null, sm.data, null, null, { authoritative: true });
+        }
+        const pickedTarget = this._pickRicherSave(cloudSave, backupSave);
+        const cloudWasAuthoritative = !!(cloudSave && pickedTarget === cloudSave);
+        const targetSave = pickedTarget || sm.createDefaults();
+        sm.data = sm.sanitize(targetSave);
+        sm.didCleanReset = false;
+        sm.persist(true);
+        this._setSaveOwner(cleanUser);
+        this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, sm.data, this.user, opts.password ?? null, {
+          authoritative: true
+        });
+        this._refreshSaveUI();
+        const swCloudScore = this._scoreSave(cloudSave);
+        return {
+          adoptedFromRemote: true,
+          syncUpNeeded: !cloudWasAuthoritative && this._scoreSave(sm.data) > swCloudScore,
+          forceSync: false
+        };
       }
 
       const wasCleanReset = !!sm.didCleanReset;
@@ -349,34 +456,73 @@
       const cloudScore = this._scoreSave(cloudSave);
       const incomingGift = Number(cloudSave?.giftUpdatedAt || 0) > Number(sm.data?.giftUpdatedAt || 0);
       const explicitLocalReset = !incomingGift && !!(sm.data && sm.data.resetAt && !wasCleanReset && Number(sm.data.resetAt) > cloudUpdatedAt);
+      const localEconSeq = Number(sm.data?.economySeq || 0);
+      const cloudEconSeq = Number(cloudSave?.economySeq || 0);
+      const localEconTs = Number(sm.data?.economyUpdatedAt || 0);
+      const cloudEconTs = Number(cloudSave?.economyUpdatedAt || 0);
+      const localHasNewerEconomy = !wasCleanReset && !incomingGift && (
+        localEconSeq > cloudEconSeq ||
+        (localEconSeq === cloudEconSeq && localEconTs > cloudEconTs)
+      );
+      const cloudHasNewerEconomy = !!(cloudSave && !wasCleanReset && (
+        cloudEconSeq > localEconSeq ||
+        (cloudEconSeq === localEconSeq && cloudEconTs > localEconTs)
+      ));
       let adoptedFromRemote = false;
-      if (!explicitLocalReset) {
+      let preservedLocalSkins = false;
+      const prevLocalPurchases = (!wasCleanReset && Array.isArray(sm.data?.shopPurchases)) ? [...sm.data.shopPurchases] : [];
+      const prevBackupPurchases = (!wasCleanReset && Array.isArray(backupSave?.shopPurchases)) ? [...backupSave.shopPurchases] : [];
+      const prevEquipped = (!wasCleanReset && sm.data?.equippedSkins && typeof sm.data.equippedSkins === 'object') ? { ...sm.data.equippedSkins } : {};
+      const prevWbContrib = (!wasCleanReset && sm.data?.worldBossContribution && typeof sm.data.worldBossContribution === 'object')
+        ? JSON.parse(JSON.stringify(sm.data.worldBossContribution))
+        : {};
+      if (!explicitLocalReset && !localHasNewerEconomy) {
         const bestSave = this._pickRicherSave(cloudSave, sm.data, backupSave);
         const shouldAdoptCleanCloud = !!(wasCleanReset && cloudSave && cloudScore >= preReconcileScore);
-        const chosen = shouldAdoptCleanCloud || incomingGift ? cloudSave : bestSave;
+        const chosen = (shouldAdoptCleanCloud || incomingGift || cloudHasNewerEconomy) ? cloudSave : bestSave;
         if (chosen && chosen !== sm.data) {
           sm.data = sm.sanitize(chosen);
           sm.didCleanReset = false;
+          for (const key of [...prevLocalPurchases, ...prevBackupPurchases]) {
+            if (typeof key === 'string' && key.startsWith('skin_') && !sm.data.shopPurchases.includes(key)) {
+              sm.data.shopPurchases.push(key);
+              preservedLocalSkins = true;
+            }
+          }
+          for (const [cid, sid] of Object.entries(prevEquipped)) {
+            if (sid && sid !== 'default' && (!sm.data.equippedSkins[cid] || sm.data.equippedSkins[cid] === 'default')) {
+              if (sm.isSkinUnlocked(cid, sid)) {
+                sm.data.equippedSkins[cid] = sid;
+                preservedLocalSkins = true;
+              }
+            }
+          }
+          for (const [wk, entry] of Object.entries(prevWbContrib)) {
+            if (!entry || typeof entry !== 'object') continue;
+            const cur = sm.data.worldBossContribution?.[wk];
+            if (!cur || (entry.totalDamage || 0) > (cur.totalDamage || 0)) {
+              sm.data.worldBossContribution = sm.data.worldBossContribution || {};
+              sm.data.worldBossContribution[wk] = entry;
+              preservedLocalSkins = true;
+            }
+          }
           sm.persist(true);
           adoptedFromRemote = true;
         }
       }
 
       if (cleanUser) {
-        this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, sm.data, this.user, opts.password ?? null);
+        this._setSaveOwner(cleanUser);
+        this._mirrorAccountToLocal(cleanUser, this.user && this.user.displayName, sm.data, this.user, opts.password ?? null, {
+          authoritative: localHasNewerEconomy || adoptedFromRemote || explicitLocalReset || preservedLocalSkins
+        });
       }
 
-      if (adoptedFromRemote && root.menuManager) {
-        if (typeof root.menuManager.updateCurrencyUI === 'function') root.menuManager.updateCurrencyUI();
-        if (typeof root.menuManager.updateMenuPlayerBar === 'function') root.menuManager.updateMenuPlayerBar();
-        if (typeof root.menuManager.refreshCharSelect === 'function') root.menuManager.refreshCharSelect();
-        if (typeof root.menuManager.updateSettingsSummary === 'function') root.menuManager.updateSettingsSummary();
-      }
-      if (adoptedFromRemote && root.raidManager && typeof root.raidManager.render === 'function') {
-        root.raidManager.render();
+      if (adoptedFromRemote) {
+        this._refreshSaveUI();
       }
 
-      const localAhead = !wasCleanReset && (cloudSave ? Math.max(preReconcileScore, this._scoreSave(backupSave)) > cloudScore : preReconcileScore >= 0);
+      const localAhead = !wasCleanReset && (localHasNewerEconomy || preservedLocalSkins || (cloudSave ? Math.max(preReconcileScore, this._scoreSave(backupSave)) > cloudScore : preReconcileScore >= 0));
       return {
         adoptedFromRemote,
         syncUpNeeded: explicitLocalReset || (!incomingGift && localAhead),
@@ -409,8 +555,12 @@
           if (serverTs) this._lastCloudUpdatedAt = serverTs;
           this._saveSession(this.token, res.user);
           const rec = this._reconcileSaveFromAuth(res.save, res.user.username, { cloudUpdatedAt: serverTs });
-          if (rec.syncUpNeeded) {
+          if (rec.syncUpNeeded || this._hasPendingEconomySync) {
             await this.syncToCloud(true, { force: rec.forceSync });
+          }
+          if (root.worldBossManager && typeof root.worldBossManager.fetchStatus === 'function' &&
+              root.saveManager?.data?.worldBossContribution && Object.keys(root.saveManager.data.worldBossContribution).length > 0) {
+            root.worldBossManager.fetchStatus().catch(() => {});
           }
           return true;
         }
@@ -465,7 +615,7 @@
       this._sessionHydrated = true;
       const sm = root.saveManager;
       const rec = this._reconcileSaveFromAuth(res.save, cleanUser, { cloudUpdatedAt: serverTs, password });
-      if (sm && !res.local && rec.syncUpNeeded && this._scoreSave(sm.data) > this._scoreSave(res.save)) {
+      if (sm && !res.local && rec.syncUpNeeded) {
         await this.syncToCloud(true, { force: rec.forceSync });
       }
       const onName = this._el('online-player-name');
@@ -483,8 +633,22 @@
       const cleanUser = this.normalizeUsername(username);
       const sm = root.saveManager;
       const localAccounts = this._loadLocalAccounts();
+      const currentOwner = this._getSaveOwner() || (this.user && this.user.username ? this.normalizeUsername(this.user.username) : '');
+      if (currentOwner && currentOwner !== cleanUser && sm && sm.data) {
+        this._mirrorAccountToLocal(currentOwner, this.user && this.user.displayName, sm.data, this.user, null, { authoritative: true });
+      }
       const backupSave = (opts && opts.restoredSave) || (localAccounts[cleanUser] && localAccounts[cleanUser].save) || null;
-      const initialSave = this._pickRicherSave(backupSave, (sm && sm.data) ? sm.data : null);
+      const hasOtherAccount = !!(currentOwner && currentOwner !== cleanUser) || Object.keys(localAccounts).some((k) => k !== cleanUser);
+      let initialSave = null;
+      if (opts && opts.restoredSave) {
+        initialSave = opts.restoredSave;
+      } else if (backupSave) {
+        initialSave = backupSave;
+      } else if (hasOtherAccount || (sm && sm.didCleanReset)) {
+        initialSave = sm && typeof sm.createDefaults === 'function' ? sm.createDefaults() : null;
+      } else {
+        initialSave = (sm && sm.data) ? sm.data : null;
+      }
       let res;
       if (this._isLocalModePreferred()) {
         res = this._localAuthRegister(cleanUser, password, displayName, initialSave);
@@ -505,18 +669,18 @@
         }
         return res;
       }
-      const registeredSave = res.save || initialSave;
-      if (sm && registeredSave && registeredSave !== sm.data) {
+      const registeredSave = res.save || initialSave || (sm && typeof sm.createDefaults === 'function' ? sm.createDefaults() : null);
+      if (sm && registeredSave) {
         sm.data = sm.sanitize(registeredSave);
+        sm.didCleanReset = false;
         sm.persist(true);
       }
       this._saveSession(res.token, res.user);
-      this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, registeredSave, res.user, password);
+      this._setSaveOwner(cleanUser);
+      this._mirrorAccountToLocal(cleanUser, res.user && res.user.displayName, sm ? sm.data : registeredSave, res.user, password, { authoritative: true });
+      this._refreshSaveUI();
       const onName = this._el('online-player-name');
       if (onName && res.user.displayName) onName.value = res.user.displayName;
-      if (root.menuManager && typeof root.menuManager.updateMenuPlayerBar === 'function') {
-        root.menuManager.updateMenuPlayerBar();
-      }
       this._toast(opts && opts.restoredSave
         ? `♻️ Đã khôi phục tiến trình ${res.user.displayName} từ sao lưu cục bộ & đồng bộ Cloud!`
         : (res.local
@@ -526,7 +690,24 @@
     }
 
     logout() {
+      const sm = root.saveManager;
+      const curOwner = (this.user && this.user.username) ? this.normalizeUsername(this.user.username) : this._getSaveOwner();
+      if (curOwner && sm && sm.data) {
+        this._mirrorAccountToLocal(curOwner, this.user && this.user.displayName, sm.data, this.user, null, { authoritative: true });
+      }
+      if (this._syncTimer) {
+        clearTimeout(this._syncTimer);
+        this._syncTimer = null;
+      }
+      this._hasPendingEconomySync = false;
       this._saveSession(null, null);
+      this._setSaveOwner('');
+      if (sm && typeof sm.createDefaults === 'function') {
+        sm.data = sm.createDefaults();
+        sm.didCleanReset = true;
+        sm.persist(true);
+      }
+      this._refreshSaveUI();
       this._setGateFeedback('');
       this._setAccountFeedback('');
       this._toast('Đã đăng xuất tài khoản.');
@@ -570,11 +751,60 @@
 
     scheduleCloudSync() {
       if (!this.isLoggedIn() || !this._sessionHydrated || this._giftRedemptionPending) return;
+      this._hasPendingEconomySync = true;
       if (this._syncTimer) clearTimeout(this._syncTimer);
       this._syncTimer = setTimeout(() => {
         this._syncTimer = null;
         this.syncToCloud(true);
       }, 1200);
+    }
+
+    syncNow() {
+      const sm = root.saveManager;
+      if (this.user && this.user.username && sm && sm.data) {
+        this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, this.user, null, { authoritative: true });
+      }
+      this._hasPendingEconomySync = true;
+      if (!this.isLoggedIn() || !this._sessionHydrated || this._giftRedemptionPending) return;
+      if (this._syncTimer) {
+        clearTimeout(this._syncTimer);
+        this._syncTimer = null;
+      }
+      if (this._syncInFlight) {
+        this._resyncQueued = true;
+        return;
+      }
+      this.syncToCloud(true);
+    }
+
+    flushOnUnload() {
+      if (!this.isLoggedIn() || !this._sessionHydrated || this._giftRedemptionPending) return;
+      if (String(this.token || '').startsWith('local_')) return;
+      if (!this._syncTimer && !this._hasPendingEconomySync && !this._syncInFlight) return;
+      const sm = root.saveManager;
+      const base = this._apiBase();
+      if (!sm || !sm.data || !base || typeof fetch !== 'function') return;
+      if (this._syncTimer) {
+        clearTimeout(this._syncTimer);
+        this._syncTimer = null;
+      }
+      const payload = {
+        save: sm.data,
+        displayName: this.user && this.user.displayName
+      };
+      const baseTs = this._lastCloudUpdatedAt || (this.user && Number(this.user.updatedAt)) || 0;
+      if (baseTs > 0) payload.baseUpdatedAt = baseTs;
+      try {
+        fetch(`${base}/api/auth/save`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.token}`
+          },
+          body: JSON.stringify(payload),
+          keepalive: true
+        }).catch(() => {});
+      } catch (_) {}
     }
 
     async syncToCloud(silent = false, opts = {}) {
@@ -589,12 +819,17 @@
           accounts[u].save = sm.data;
           accounts[u].updatedAt = Date.now();
           this._lastCloudUpdatedAt = accounts[u].updatedAt;
+          this._hasPendingEconomySync = false;
           this._saveLocalAccounts(accounts);
           const sanitized = this._localSanitizeUser(accounts[u]);
           this._saveSession(this.token, sanitized);
           if (!silent) this._toast('💾 Đã lưu tiến trình vào tài khoản nội bộ!');
           return { ok: true, local: true, user: sanitized, save: accounts[u].save };
         }
+      }
+      if (this._syncInFlight && !opts._retried) {
+        this._resyncQueued = true;
+        return { ok: true, queued: true };
       }
       const payload = {
         save: sm.data,
@@ -605,7 +840,13 @@
       if (opts && opts.force) payload.force = true;
 
       const token = this.token;
-      const res = await this._api('/api/auth/save', 'POST', payload);
+      this._syncInFlight = true;
+      let res;
+      try {
+        res = await this._api('/api/auth/save', 'POST', payload);
+      } finally {
+        this._syncInFlight = false;
+      }
       if (token !== this.token || (res.serverUpdatedAt && res.serverUpdatedAt < this._lastCloudUpdatedAt)) {
         return { ok: false, error: 'Phiên lưu đã thay đổi. Hãy thử lại.' };
       }
@@ -615,13 +856,22 @@
         if (res.user) this._saveSession(this.token, res.user);
         const srvScore = this._scoreSave(res.save);
         const locScore = this._scoreSave(sm.data);
+        const srvEconSeq = Number(res.save && res.save.economySeq || 0);
+        const locEconSeq = Number(sm.data && sm.data.economySeq || 0);
+        const srvEconTs = Number(res.save && res.save.economyUpdatedAt || 0);
+        const locEconTs = Number(sm.data && sm.data.economyUpdatedAt || 0);
+        const localEconNewer = !res.giftConflict && (
+          locEconSeq > srvEconSeq ||
+          (locEconSeq === srvEconSeq && locEconTs > srvEconTs)
+        );
         const isExplicitReset = !!(opts && opts.force) || !!(sm.data && sm.data.resetAt && Number(sm.data.resetAt) > srvTs);
-        if (res.save && (res.giftConflict || (!isExplicitReset && srvScore >= locScore))) {
+        if (res.save && !localEconNewer && (res.giftConflict || (!isExplicitReset && srvScore >= locScore))) {
           sm.data = sm.sanitize(res.save);
           sm.didCleanReset = false;
           sm.persist(true);
+          this._hasPendingEconomySync = false;
           if (this.user && this.user.username) {
-            this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, res.user || this.user);
+            this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, res.user || this.user, null, { authoritative: true });
           }
           if (root.menuManager && typeof root.menuManager.updateMenuPlayerBar === 'function') {
             root.menuManager.updateMenuPlayerBar();
@@ -629,22 +879,29 @@
           if (!silent) this._toast('☁️ Đã đồng bộ bản lưu mới nhất từ Cloud!');
           return { ok: true, mergedFromCloud: true, user: res.user || this.user, save: sm.data };
         }
-        if (!opts._retried && (isExplicitReset || locScore > srvScore)) {
+        if (!opts._retried && (isExplicitReset || localEconNewer || locScore > srvScore)) {
           return this.syncToCloud(silent, { ...opts, _retried: true });
         }
         return res;
       }
 
       if (this.user && this.user.username) {
-        this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, (res && res.user) || this.user);
+        this._mirrorAccountToLocal(this.user.username, this.user.displayName, sm.data, (res && res.user) || this.user, null, { authoritative: true });
       }
       if (res && res.ok && res.user) {
         const srvTs = Number(res.serverUpdatedAt || res.user.updatedAt || 0);
         if (srvTs) this._lastCloudUpdatedAt = srvTs;
+        this._hasPendingEconomySync = false;
         this._saveSession(this.token, res.user);
         if (!silent) this._toast('☁️ Đã đồng bộ tiến trình & kho đồ lên Cloud!');
       } else if (!silent) {
         this._toast((res && res.error) || 'Không thể lưu Cloud!');
+      }
+      if (this._resyncQueued) {
+        this._resyncQueued = false;
+        if (this.isLoggedIn() && this._sessionHydrated) {
+          this.syncToCloud(true);
+        }
       }
       return res;
     }

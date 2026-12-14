@@ -5,7 +5,7 @@
 
 (function () {
   const portrait = 'assets/images/characters/char_vinhtam.png';
-  const damage = { suitcase: 58, smallCase: 44, gas: 54, trap: 78, car: 160 };
+  const damage = { suitcase: 58, smallCase: 38, gas: 46, trap: 68, car: 145 };
   const caseHit = { halfWidth: 22, halfDepth: 46, minHeight: 14, maxHeight: 119 };
   const caseDropHit = { halfWidth: 50, halfDepth: 31 };
   const splitOffsets = [-42, 0, 42];
@@ -17,15 +17,21 @@
   const carHues = [0, 39, 170];
   const cashTrap = { key: 'W+U', icon: '💰', name: 'Bẫy Cọc Tiền',
     desc: 'Đặt vali tiền trước mặt. Bẫy hất văng địch bước vào vòng vàng hoặc tự bật sau 1,6 giây. Hồi chiêu 6 giây.' };
+  const goldSlam = { key: 'W+J', icon: '🧳', name: 'Vali Vàng Đập Trời',
+    desc: 'Quật mạnh vali hất văng địch và gọi mưa 3 vali vàng trút xuống mục tiêu, phá 28 định lực Boss & làm choáng 0,65s. Hồi chiêu 4,5 giây.' };
+  const summonSquad = { key: 'W+K', icon: '🕶️', name: 'Triệu Tập Đàn Em',
+    desc: 'Vung lệnh bài triệu hồi ngay 2 Đàn Em Xung Kích Triệu gia cùng lên đánh áp sát (tối đa 3 đàn em phụ cùng lúc). Hồi chiêu 7,5 giây.' };
   const skills = [
     { key: 'J', icon: '💼', name: 'Ném Vali Tiền', desc: 'Ném vali theo đường cong. Ô đỏ dưới vali đánh dấu vùng trúng hoặc điểm rơi của vali cường hóa.' },
     { key: 'K', icon: '💨', name: 'Xì Hơi', desc: 'Đẩy bật và làm choáng địch 0,8 giây. Boss mất thêm 18 định lực. Hồi chiêu 3 giây.' },
+    goldSlam,
+    summonSquad,
     { key: 'I', icon: '🚁', name: 'Triệu Hồi Trực Thăng', desc: 'Dùng đầy thanh nộ để thả ba siêu xe. Vòng đỏ đánh dấu từng điểm rơi.' },
     cashTrap
   ];
   const passives = [
     { icon: '⚖️', name: 'Đối Thủ Nặng Ký', type: 'BỊ ĐỘNG', desc: 'Không thể nhảy. Tốc độ đi và chạy giảm 10%.' },
-    { icon: '🕶️', name: 'Mệt Quá Rồi', type: 'BỊ ĐỘNG', desc: 'Dưới 50% máu, lùi lại và gọi một đàn em 500 HP đánh thay với nửa sát thương cơ bản. Một lần mỗi trận.' },
+    { icon: '🕶️', name: 'Mệt Quá Rồi', type: 'BỊ ĐỘNG', desc: 'Dưới 50% máu, gọi vệ sĩ chính 500 HP cùng 1 vệ sĩ yểm trợ xông lên đánh cùng chủ nhân (không khóa di chuyển/tấn công).' },
     { icon: '💼', name: 'Thiếu Gia Bạc Tỉ', type: 'CHỦ ĐỘNG [J]', desc: 'Sau 3 lần ném vali, lần bấm J tiếp theo ném vali khổng lồ tách thành 3 khi đến mục tiêu.' },
     { icon: '🛟', name: 'Phao Cứu Sinh', type: 'BỊ ĐỘNG', desc: 'Dưới 25% máu, giảm 25% sát thương nhận vào.' }
   ];
@@ -54,6 +60,7 @@
         knockback,
         weight,
         knockdown: weight === 'ultimate',
+        unblockable: weight === 'ultimate',
         counterType: 'hand',
         energyGain: weight === 'ultimate' ? 0 : 15,
         onDamage
@@ -61,6 +68,21 @@
     } finally {
       player.facing = originalFacing;
     }
+  }
+
+  function emitVinhTamNetObject(player, objKind, x, y, facing, vx = 0) {
+    const mgr = window.onlineManager;
+    if (!mgr || !mgr.isActive || mgr.mode !== 'pvp' || player !== window.game?.player) return;
+    mgr.send({
+      type: 'vfx_event',
+      epoch: mgr._matchEpoch || 1,
+      kind: 'vinhtam_obj',
+      objKind,
+      x: Math.round(x || 0),
+      y: Math.round(y || 580),
+      facing: facing === -1 ? -1 : 1,
+      vx: Math.round(vx || 0)
+    });
   }
 
   function throwSuitcase(player, move, enemies) {
@@ -74,6 +96,7 @@
       kind: big ? 'large-case' : 'case', x, y: player.y, startX: x, previousX: x, facing: move.facing,
       distance, duration: Math.max(0.09, distance / 420), endY: target ? target.y : player.y, age: 0, height: 80
     });
+    emitVinhTamNetObject(player, big ? 'large-case' : 'case', x, player.y, move.facing, move.facing * 420);
     if (big) window.effectManager?.addFloatingText('THIẾU GIA BẠC TỈ!', player.x, player.y - 175, 'crit');
   }
 
@@ -83,6 +106,7 @@
       height: 53, facing: move.facing, age: 0, duration: 0.68, stunTargets: []
     };
     player._vinhTam.objects.push(cloud);
+    emitVinhTamNetObject(player, 'gas-cloud', cloud.x, cloud.y, move.facing, 0);
     player.vx = -move.facing * 95;
     window.effectManager?.createDust(player.x, player.y, 6);
     for (const enemy of enemies) {
@@ -100,7 +124,86 @@
     const x = Math.max(left, Math.min(right, player.x + player.facing * 100));
     player._vinhTam.objects.push({ kind: 'cash-trap', x, y: player.y, height: 12, age: 0,
       duration: 1.6, radius: 74, facing: player.facing });
+    emitVinhTamNetObject(player, 'cash-trap', x, player.y, player.facing, 0);
     window.effectManager?.addFloatingText('BẪY CỌC TIỀN!', x, player.y - 85, 'crit');
+  }
+
+  function spawnExtraGuard(player, offsetX = -50, offsetY = 0, label = 'Đàn em Xung Kích') {
+    const kit = player._vinhTam;
+    if (!kit || !window.SummonedAlly) return null;
+    if (!Array.isArray(kit.extraGuards)) kit.extraGuards = [];
+    kit.extraGuards = kit.extraGuards.filter(g => g && !g.isDead && g.hp > 0);
+    while (kit.extraGuards.length >= 3) {
+      kit.extraGuards.shift();
+    }
+    const facing = player.facing || 1;
+    const game = window.game;
+    const minX = game?.arenaLocked ? game.arenaMinX + 30 : 40;
+    const maxX = game?.arenaLocked ? game.arenaMaxX - 30 : ((window.stageManager?.stageWidth || 2560) - 40);
+    const spawnX = Math.max(minX, Math.min(maxX, (player.x || 0) + offsetX));
+    const targetX = Math.max(minX, Math.min(maxX, (player.x || 0) + facing * (64 + kit.extraGuards.length * 24)));
+    const spawnY = Math.max(515, Math.min(640, (player.y || 580) + offsetY));
+    const guard = new window.SummonedAlly('vinhtam_guard', spawnX, spawnY, {
+      name: label,
+      styleType: 'enemy_guard',
+      hp: 200,
+      speed: 272,
+      dmg: Math.round(damage.suitcase * (player.dmgMul || 1) * 0.58),
+      bossDamageScale: 1
+    });
+    kit.guardSeq = (kit.guardSeq || 0) + 1;
+    guard.guardId = 'vtg_' + kit.guardSeq;
+    guard.id = guard.guardId;
+    guard.startEntryRun(spawnX, targetX, spawnY);
+    kit.extraGuards.push(guard);
+    return guard;
+  }
+
+  function releaseGoldSlam(player, move, enemies) {
+    const kit = player._vinhTam;
+    const facing = move.facing || player.facing || 1;
+    const target = findTarget(player, enemies, facing);
+    const landX = target ? target.x : (player.x + facing * 170);
+    const landY = target ? target.y : (player.y || 580);
+    window.effectManager?.createShockRing?.(player.x + facing * 55, player.y || 580, '#ffd700');
+    window.effectManager?.addFloatingText?.('💼 VALI VÀNG ĐẬP TRỜI!', player.x, (player.y || 580) - 170, 'crit');
+    for (const enemy of enemies) {
+      if (!enemy || enemy.isDead) continue;
+      const dx = (enemy.x - player.x) * facing;
+      if (dx >= -40 && dx <= 170 && Math.abs((enemy.y || 580) - (player.y || 580)) <= 76) {
+        dealHit(player, enemy, Math.round(damage.suitcase * 1.45), 16, facing, 'heavy');
+        if (enemy.isBoss && typeof enemy.poise === 'number') {
+          enemy.poise = Math.max(0, enemy.poise - 28);
+          enemy.weakWindow = Math.max(enemy.weakWindow || 0, 1.2);
+        } else if (window.combatSystem?.applyStun) {
+          window.combatSystem.applyStun(enemy, true, 0.65, 16);
+        }
+      }
+    }
+    for (const offset of splitOffsets) {
+      kit.objects.push({
+        kind: 'small-case',
+        x: landX + offset,
+        y: landY,
+        age: 0,
+        duration: 0.34 + Math.abs(offset) / 280,
+        dropHeight: 195,
+        height: 195,
+        facing
+      });
+      emitVinhTamNetObject(player, 'small-case', landX + offset, landY, facing, 0);
+    }
+    if (typeof player.addEnergy === 'function') player.addEnergy(10);
+  }
+
+  function releaseSummonSquad(player, move) {
+    const facing = move.facing || player.facing || 1;
+    spawnExtraGuard(player, -facing * 45, -16, 'Đàn em Xung Kích');
+    spawnExtraGuard(player, -facing * 75, 18, 'Vệ sĩ Triệu gia');
+    window.effectManager?.createShockRing?.(player.x, player.y || 580, '#ffd700');
+    window.effectManager?.createDust?.(player.x, player.y || 580, 12);
+    window.effectManager?.addFloatingText?.('🕶️ TRIỆU TẬP ĐÀN EM!', player.x, (player.y || 580) - 175, 'crit');
+    if (typeof player.addEnergy === 'function') player.addEnergy(8);
   }
 
   function updateObjects(player, dt, enemies) {
@@ -130,6 +233,7 @@
           for (const offset of splitOffsets) {
             kit.objects.push({ kind: 'small-case', x: object.x + offset, y: object.endY,
               age: 0, duration: 0.42 + Math.abs(offset) / 260, dropHeight: 170, height: 170, facing: object.facing });
+            emitVinhTamNetObject(player, 'small-case', object.x + offset, object.endY, object.facing, 0);
           }
         }
       } else if (object.kind === 'cash-trap') {
@@ -153,6 +257,7 @@
             kit.objects.push({ kind: 'car', x: object.targetX + offset * object.facing,
               y: object.y, age: 0, duration: 0.67, dropHeight: object.height, height: object.height,
               hue: carHues[i], roll: (i - 1) * 0.15, facing: object.facing });
+            emitVinhTamNetObject(player, 'car', object.targetX + offset * object.facing, object.y, object.facing, 0);
           }
         }
       } else if (object.kind === 'gas-cloud') {
@@ -370,7 +475,7 @@
         { name: 'Liên Hoàn Kỷ Luật', desc: 'Chuỗi 2-3 đòn có nhịp đều, dễ đọc nhưng khó chịu khi dồn.' },
         { name: 'Lộ Sơ Hở', desc: 'Giai đoạn 3: đòn mạnh hơn nhưng recovery dài — trừng phạt được.' }
       ],
-      ultimate: skills[2],
+      ultimate: skills[4],
       stats: { power: 4, speed: 3, defense: 4, technique: 5, range: 3 },
       relations: [
         { who: 'Cao Thúy Chi', rel: 'Mẫu hậu đã trốn chạy khỏi sự tàn bạo của Vinh Tâm lên Thập Vạn Đại Sơn và để lại Huyết Thư phế truất' },
@@ -398,7 +503,7 @@
     },
 
     combat: {
-      hp: 1200, speed: 235 * 0.9, runSpeed: 390 * 0.9, jumpForce: 0,
+      hp: 1120, speed: 235 * 0.9, runSpeed: 390 * 0.9, jumpForce: 0,
       damage: 1, reach: 1, knockback: 1, energyGain: 1, maxKickCooldown: 3,
       mechanic: 'Ném vali và giữ cự ly. Cứ 3 lần ném thường, lần kế tiếp tách thành 3 vali.',
       ultimateType: 'vinhtam', ultimateState: 'ultimate_vinhtam'
@@ -426,6 +531,8 @@
       skillCatalog: [
         { id: 'punch_straight', input: 'J', name: 'Ném Vali Tiền', dur: 0.44, category: 'combo' },
         { id: gasState, input: 'K', name: 'Xì Hơi', dur: 0.55, category: 'special' },
+        { id: 'uppercut', input: 'W+J', name: 'Vali Vàng Đập Trời', dur: 0.48, category: 'special' },
+        { id: 'boss_taunt', input: 'W+K', name: 'Triệu Tập Đàn Em', dur: 0.44, category: 'special' },
         { id: 'boss_taunt', input: cashTrap.key, name: cashTrap.name, dur: 0.42, category: 'special' },
         { id: 'dodge', input: 'L', name: 'Lùi Né Đòn', dur: 0.28, category: 'defense' },
         { id: 'counter_hand_strike', input: 'U+J', name: 'Phản Đòn Tay', dur: 0.36, category: 'counter' },
@@ -436,7 +543,17 @@
 
     passives: {
       onApply(player) {
-        player._vinhTam = { throws: 0, move: null, bodyguard: null, calledBodyguard: false, objects: [] };
+        player._vinhTam = {
+          throws: 0,
+          move: null,
+          bodyguard: null,
+          extraGuards: [],
+          guardSeq: 0,
+          calledBodyguard: false,
+          wjCd: 0,
+          wkCd: 0,
+          objects: []
+        };
         for (const [kind, sprite] of Object.entries(vehicleSprites)) {
           window.effectManager?._getEffectSprite?.('vinhtam_' + kind, sprite.path);
         }
@@ -452,23 +569,36 @@
       onUpdate(player, dt, enemies) {
         const kit = player._vinhTam;
         if (!kit) return;
+        kit.wjCd = Math.max(0, (kit.wjCd || 0) - dt);
+        kit.wkCd = Math.max(0, (kit.wkCd || 0) - dt);
         if (!kit.calledBodyguard && player.hp > 0 && player.hp < player.maxHp * 0.5 && window.SummonedAlly) {
           kit.calledBodyguard = true;
           const facing = kit.move?.facing ?? player.facing;
           player.facing = facing;
           const x = player.x;
           kit.bodyguard = new window.SummonedAlly('vinhtam_guard', x, player.y, {
-            name: 'Đàn em Triệu gia', styleType: 'enemy_guard', hp: 1000, speed: 256,
+            name: 'Đàn em Triệu gia', styleType: 'enemy_guard', hp: 300, speed: 256,
             dmg: Math.round(damage.suitcase * (player.dmgMul || 1) / 2), bossDamageScale: 1
           });
+          kit.guardSeq = (kit.guardSeq || 0) + 1;
+          kit.bodyguard.guardId = 'vtg_' + kit.guardSeq;
+          kit.bodyguard.id = kit.bodyguard.guardId;
           kit.bodyguard.startEntryRun(x, x + facing * 67, player.y);
-          window.effectManager?.addFloatingText('MỆT QUÁ RỒI!', x, player.y - 175, 'warn');
+          spawnExtraGuard(player, -facing * 45, 16, 'Vệ sĩ Triệu gia');
+          window.effectManager?.addFloatingText('MỆT QUÁ RỒI! ĐÀN EM RA TRẬN!', x, player.y - 175, 'warn');
           kit.move = null;
           player.setState('idle');
-          player.vx = -facing * 470;
+          player.vx = -facing * 260;
           player.vy = 0;
         }
         player.getCombatReplacement()?.update(dt, player, enemies);
+        if (Array.isArray(kit.extraGuards) && kit.extraGuards.length > 0) {
+          kit.extraGuards = kit.extraGuards.filter(g => g && !g.isDead && g.hp > 0);
+          for (const guard of kit.extraGuards) {
+            guard.update(dt, player, enemies);
+          }
+          kit.extraGuards = kit.extraGuards.filter(g => g && !g.isDead && g.hp > 0);
+        }
         updateObjects(player, dt, enemies);
       }
     },
@@ -479,6 +609,52 @@
         const kick = input.kick;
         if (!punch && !kick) return false;
         if (player.exhaustTimer > 0) return true;
+        const kit = player._vinhTam;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const isHoldingUp = !!(
+          input.moveUp ||
+          input.keys?.KeyW ||
+          input.keys?.ArrowUp ||
+          (nowMs - ((input.lastKeyDownTime && input.lastKeyDownTime['KeyW']) || 0) < 220) ||
+          (nowMs - ((input.lastKeyDownTime && input.lastKeyDownTime['ArrowUp']) || 0) < 220)
+        );
+        const noCd = !!(window.trainingManager && window.trainingManager.isActive && window.trainingManager.noCooldown);
+        const facing = player.facing;
+
+        if (punch && isHoldingUp) {
+          if (!noCd && (kit.wjCd || 0) > 0) {
+            if (player.attackClock - (player._lastWjWarnAt || -99) > 0.55) {
+              player._lastWjWarnAt = player.attackClock;
+              window.effectManager?.addFloatingText(`VALI ĐẬP TRỜI ĐANG HỒI (${kit.wjCd.toFixed(1)}s)!`, player.x, player.y - 140, 'stale');
+            }
+            return true;
+          }
+          kit.wjCd = 4.5;
+          player.vy = 0;
+          player.startAttack('uppercut', 0.48, 45);
+          kit.move = { state: 'uppercut', facing, kind: 'gold-slam', released: false };
+          window.trainingManager?.recordAction('uppercut');
+          window.tutorialManager?.recordAction('uppercut');
+          return true;
+        }
+
+        if (kick && isHoldingUp) {
+          if (!noCd && (kit.wkCd || 0) > 0) {
+            if (player.attackClock - (player._lastWkWarnAt || -99) > 0.55) {
+              player._lastWkWarnAt = player.attackClock;
+              window.effectManager?.addFloatingText(`TRIỆU TẬP ĐÀN EM ĐANG HỒI (${kit.wkCd.toFixed(1)}s)!`, player.x, player.y - 140, 'stale');
+            }
+            return true;
+          }
+          kit.wkCd = 7.5;
+          player.vy = 0;
+          player.setState('boss_taunt', 0.44);
+          kit.move = { state: 'boss_taunt', facing, kind: 'summon-squad', released: false };
+          window.trainingManager?.recordAction('kick');
+          window.tutorialManager?.recordAction('kick');
+          return true;
+        }
+
         if (!punch && player.kickCooldown > 0) {
           if (player.attackClock - player._lastKickWarnAt > 0.55) {
             player._lastKickWarnAt = player.attackClock;
@@ -486,11 +662,10 @@
           }
           return true;
         }
-        const facing = player.facing;
         const state = punch ? 'punch_straight' : gasState;
         player.vy = 0;
         player.startAttack(state, punch ? 0.44 : 0.55, 0);
-        player._vinhTam.move = { state, facing, kind: punch ? 'case' : 'gas', released: false };
+        kit.move = { state, facing, kind: punch ? 'case' : 'gas', released: false };
         if (punch) {
           window.trainingManager?.recordAction('punch');
           window.tutorialManager?.recordAction('punch');
@@ -502,7 +677,6 @@
         return true;
       },
       onAction(player, enemies) {
-        if (player.getCombatReplacement()) return true;
         const move = player._vinhTam?.move;
         if (!move) return false;
         if (player.state !== move.state) {
@@ -516,6 +690,8 @@
           move.released = true;
           if (move.kind === 'case') throwSuitcase(player, move, enemies);
           else if (move.kind === 'gas') blastGas(player, move, enemies);
+          else if (move.kind === 'gold-slam') releaseGoldSlam(player, move, enemies);
+          else if (move.kind === 'summon-squad') releaseSummonSquad(player, move);
           else setCashTrap(player);
         }
         if (player.stateTimer >= player.stateDuration) {

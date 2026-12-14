@@ -639,6 +639,8 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       this._selectedMapStageId = opts.stageId;
       this._activeMapAct = meta.stages[opts.stageId].act || this._activeMapAct;
     }
+    const curActMeta = meta.acts.find(a => a.id === this._activeMapAct);
+    this._activeMapVolume = (opts && opts.volumeId) || (curActMeta && curActMeta.volumeId) || this._activeMapVolume || 1;
 
     this._renderPvzChapterMap();
     this.mapModal.classList.remove('hidden');
@@ -652,14 +654,25 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     const curStageId = (sm && sm.data && sm.data.currentStage) ? sm.data.currentStage : 1;
     const completed = (sm && sm.data && Array.isArray(sm.data.completedStages)) ? sm.data.completedStages : [];
 
-    const actIdx = Math.max(0, meta.acts.findIndex(a => a.id === this._activeMapAct));
-    const act = meta.acts[actIdx] || meta.acts[0];
+    const volumes = (Array.isArray(meta.volumes) && meta.volumes.length)
+      ? meta.volumes
+      : [{ id: 1, code: 'HỒI I', title: 'HUYẾT CHIẾN GIA TỘC', themeColor: '#f59e0b', chapterIds: meta.acts.map(a => a.id), unlocked: true }];
+    const activeVol = volumes.find(v => v.id === this._activeMapVolume && v.unlocked !== false) || volumes[0];
+    this._activeMapVolume = activeVol.id;
+
+    const volActs = meta.acts.filter(a => Array.isArray(activeVol.chapterIds) ? activeVol.chapterIds.includes(a.id) : true);
+    const listActs = volActs.length ? volActs : meta.acts;
+
+    let actIdx = listActs.findIndex(a => a.id === this._activeMapAct);
+    if (actIdx < 0) actIdx = 0;
+    const act = listActs[actIdx] || listActs[0];
+    this._activeMapAct = act.id;
     const accent = act.themeColor || '#f59e0b';
 
     const mainStageIds = act.stages.filter(sid => meta.stages[sid] && meta.stages[sid].type !== 'side');
     const sideStageIds = act.stages.filter(sid => meta.stages[sid] && meta.stages[sid].type === 'side');
 
-    // Chọn stage hiển thị mặc định trong Hồi này
+    // Chọn stage hiển thị mặc định trong Chương này
     if (!this._selectedMapStageId || !act.stages.includes(this._selectedMapStageId)) {
       const unlockedInAct = act.stages.filter(sid => (sm ? sm.isStageUnlocked(sid) : sid === 1));
       const latestUnlocked = unlockedInAct.length ? unlockedInAct[unlockedInAct.length - 1] : act.stages[0];
@@ -675,7 +688,31 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
       return { x, y };
     };
 
-    const worldTabsHtml = meta.acts.map((a) => {
+    const volumeBarHtml = `
+      <div class="pvz-volume-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.78);border:1px solid rgba(251,191,36,0.28);flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${volumes.map((v) => {
+            const vActs = meta.acts.filter(a => Array.isArray(v.chapterIds) && v.chapterIds.includes(a.id));
+            const vMainIds = vActs.flatMap(a => a.stages).filter(id => meta.stages[id] && meta.stages[id].type !== 'side');
+            const vDone = vMainIds.filter(id => completed.includes(id)).length;
+            const isActiveV = v.id === activeVol.id;
+            const isLockedV = v.unlocked === false;
+            return `
+              <button type="button" class="pvz-vol-tab ${isActiveV ? 'active' : ''}" data-pvz-vol="${v.id}" ${isLockedV ? 'disabled' : ''}
+                style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid ${isActiveV ? (v.themeColor || '#f59e0b') : 'rgba(148,163,184,0.25)'};background:${isActiveV ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.6)'};color:${isLockedV ? '#94a3b8' : '#fef3c7'};font-weight:700;font-size:12px;cursor:${isLockedV ? 'not-allowed' : 'pointer'};opacity:${isLockedV ? '0.55' : '1'};">
+                <span>${v.code}: ${v.title}</span>
+                <span style="font-size:11px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,0.4);color:${isLockedV ? '#94a3b8' : '#fde68a'};">${isLockedV ? '🔒 Sắp ra mắt' : `${vActs.length} Chương • ${vDone}/${vMainIds.length} Màn`}</span>
+              </button>`;
+          }).join('')}
+        </div>
+        ${(activeVol.openingId || activeVol.endingId) ? `
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${activeVol.openingId ? `<button type="button" id="btn-map-vol-opening" class="btn btn-sm btn-secondary" style="font-size:11px;padding:4px 10px;">🎬 Opening ${activeVol.code}</button>` : ''}
+            ${activeVol.endingId ? `<button type="button" id="btn-map-vol-ending" class="btn btn-sm btn-secondary" style="font-size:11px;padding:4px 10px;">🌙 Ending ${activeVol.code}</button>` : ''}
+          </div>` : ''}
+      </div>`;
+
+    const worldTabsHtml = listActs.map((a) => {
       const mainSids = a.stages.filter(id => meta.stages[id] && meta.stages[id].type !== 'side');
       const doneCnt = mainSids.filter(id => completed.includes(id)).length;
       const isActive = a.id === act.id;
@@ -820,10 +857,11 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     const allyNameMap = { bichlam: 'Đình Bích Lâm', hoanganh: 'Hoàng Anh', dinhan: 'Triệu Đình An', tiendang: 'Phó Tiến Đăng' };
 
     this.chapterList.innerHTML = `
+      ${volumeBarHtml}
       <div class="pvz-world-bar">
         <button type="button" class="pvz-world-arrow" data-pvz-nav="-1" ${actIdx <= 0 ? 'disabled' : ''}>◀</button>
-        <div class="pvz-world-tabs" style="--pvz-world-count:${meta.acts.length}">${worldTabsHtml}</div>
-        <button type="button" class="pvz-world-arrow" data-pvz-nav="1" ${actIdx >= meta.acts.length - 1 ? 'disabled' : ''}>▶</button>
+        <div class="pvz-world-tabs" style="--pvz-world-count:${listActs.length}">${worldTabsHtml}</div>
+        <button type="button" class="pvz-world-arrow" data-pvz-nav="1" ${actIdx >= listActs.length - 1 ? 'disabled' : ''}>▶</button>
       </div>
 
       <div class="pvz-map-viewport" style="--world-accent:${accent}">
@@ -831,7 +869,7 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
         <div class="pvz-world-scrim"></div>
         <div class="pvz-world-banner">
           <div>
-            <div class="pvz-wb-title">${act.code}: ${act.title}</div>
+            <div class="pvz-wb-title">${activeVol.code} • ${act.code}: ${act.title}</div>
             <div class="pvz-wb-sub">${act.worldSub ? `${act.worldSub} — ` : ''}${act.desc}</div>
           </div>
         </div>
@@ -868,6 +906,24 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     `;
 
     // Bind events
+    this.chapterList.querySelectorAll('[data-pvz-vol]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        this.click();
+        this._activeMapVolume = Number(btn.getAttribute('data-pvz-vol'));
+        this._activeMapAct = null;
+        this._selectedMapStageId = null;
+        this._renderPvzChapterMap();
+      });
+    });
+    document.getElementById('btn-map-vol-opening')?.addEventListener('click', () => {
+      this.click();
+      if (window.cinematicPlayer && activeVol.openingId) window.cinematicPlayer.play(activeVol.openingId);
+    });
+    document.getElementById('btn-map-vol-ending')?.addEventListener('click', () => {
+      this.click();
+      if (window.cinematicPlayer && activeVol.endingId) window.cinematicPlayer.play(activeVol.endingId);
+    });
     this.chapterList.querySelectorAll('[data-pvz-act]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.click();
@@ -879,7 +935,7 @@ class MenuManagerCharSelectCore extends window.MenuManagerBase {
     this.chapterList.querySelectorAll('[data-pvz-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const dir = Number(btn.getAttribute('data-pvz-nav'));
-        const nextAct = meta.acts[actIdx + dir];
+        const nextAct = listActs[actIdx + dir];
         if (!nextAct) return;
         this.click();
         this._activeMapAct = nextAct.id;

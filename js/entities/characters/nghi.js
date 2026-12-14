@@ -637,7 +637,9 @@
         style: 'lightning',
         duration: 1.4
       },
-      execute(player, st, dt, enemies, { p }) {
+      execute(player, st, dt, enemies, ctx) {
+        const p = ctx ? ctx.p : 0;
+        const hitEnemy = ctx && typeof ctx.hitEnemy === 'function' ? ctx.hitEnemy : null;
         const isTiger = isHoXamSkin(player);
         player.invincibleTimer = 0.2;
         player.vx = player.facing * (isTiger ? 500 : 430);
@@ -655,9 +657,14 @@
           if (enemy.isDead) continue;
           const inReach = (Math.abs(enemy.x - player.x) < 140 && Math.abs(enemy.y - player.y) < 70) || player.hitTargets.has(enemy.id);
           if (inReach) {
+            const inPvpBlocked = player._pvpUltZone && enemy.isRemotePlayer && window.PlayerUltimate?.isInsidePvpUltZone &&
+              !window.PlayerUltimate.isInsidePvpUltZone(player._pvpUltZone, enemy);
+            if (inPvpBlocked) continue;
             player.hitTargets.add(enemy.id);
-            if (!enemy.isRemotePlayer && !enemy.isBoss) {
-              enemy.x = player.x + player.facing * (48 + flurryDragIdx * 12);
+            if (!enemy.isBoss) {
+              const desiredX = player.x + player.facing * (48 + flurryDragIdx * 12);
+              if (window.applyPullToTarget) window.applyPullToTarget(player, enemy, desiredX);
+              else if (!enemy.isRemotePlayer) enemy.x = desiredX;
               enemy.y = player.y;
               enemy.vx = player.vx;
               enemy.vz = 0;
@@ -671,13 +678,19 @@
             const lastHit = player._ultData[enemy.id] || 0;
             if (player.stateTimer - lastHit >= 0.16) {
               player._ultData[enemy.id] = player.stateTimer;
-              enemy.takeDamage(35, player.facing * 2, false);
-              if (window.audioManager) window.audioManager.playPunch();
+              if (hitEnemy) {
+                hitEnemy(enemy, 35, 2, false);
+              } else {
+                enemy.takeDamage(35, player.facing * 2, false);
+                if (window.audioManager) window.audioManager.playPunch();
+                if (window.effectManager) {
+                  window.effectManager.createHitSparks(enemy.x, enemy.y - 50, 8, true);
+                }
+                if (window.combatSystem) window.combatSystem.registerHit(true, enemy, 35, true);
+              }
               if (window.effectManager) {
-                window.effectManager.createHitSparks(enemy.x, enemy.y - 50, 8, true);
                 window.effectManager.createDimensionalSlash(enemy.x, enemy.y - 50, (Math.random() - 0.5) * 0.8, 110, isTiger ? '#e2e8f0' : '#00f0ff');
               }
-              if (window.combatSystem) window.combatSystem.registerHit(true, enemy, 35, true);
             }
           }
         }

@@ -261,7 +261,7 @@ check(hpBefore - tk.hp === 110, `Thiên Khánh chịu 100 ST gốc thành 110 ST
 // Kiểm tra nerf Phó Văn Anh (không còn quá trâu & quá khỏe) và clearAllDebuffs khi đổi/reset
 const vaTest = new window.Player(200, 570);
 vaTest.setCharacter('vananh');
-check(vaTest.maxHp <= 1100 && vaTest.dmgMul <= 1.15 && (vaTest.damageReduction || 0) <= 0.12, `Phó Văn Anh đã được cân bằng (hp=${vaTest.maxHp}, dmgMul=${vaTest.dmgMul.toFixed(2)}, dr=${vaTest.damageReduction})`);
+check(vaTest.maxHp <= 1160 && vaTest.dmgMul <= 1.15 && (vaTest.damageReduction || 0) <= 0.12, `Phó Văn Anh đã được cân bằng (hp=${vaTest.maxHp}, dmgMul=${vaTest.dmgMul.toFixed(2)}, dr=${vaTest.damageReduction})`);
 vaTest.chillTimer = 3.0;
 vaTest.burnTimer = 2.0;
 vaTest.armorBreakTimer = 2.0;

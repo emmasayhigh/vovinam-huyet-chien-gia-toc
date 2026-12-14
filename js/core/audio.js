@@ -1366,6 +1366,284 @@ class SoundEngine {
       o.start(now + idx * 0.03); o.stop(now + 0.2);
     });
   }
+
+  /** Âm thanh chém Katana Hỏa Ngục cho Quỷ Dạ Xoa ('light' | 'heavy' | 'sweep' | 'counter') */
+  playOniBladeSlash(variant = 'light') {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const isHeavy = variant === 'heavy' || variant === 'counter' || variant === 'sweep';
+    const dur = isHeavy ? 0.24 : 0.16;
+
+    // 1. Tiếng gió lửa bùng (Filtered Noise)
+    if (typeof this.getNoiseBuffer === 'function') {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.getNoiseBuffer();
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(variant === 'sweep' ? 520 : (isHeavy ? 880 : 1280), now);
+      flt.frequency.exponentialRampToValueAtTime(variant === 'counter' ? 2800 : 320, now + dur);
+      flt.Q.setValueAtTime(isHeavy ? 2.4 : 1.8, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(isHeavy ? 0.22 : 0.14, now + 0.025);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      n.connect(flt); flt.connect(ng); ng.connect(this.sfxGain);
+      n.start(now, 0, dur + 0.02);
+    }
+
+    // 2. Âm thép Katana sắc bén
+    const freqs = variant === 'counter' ? [1460, 2320] : (isHeavy ? [680, 1520] : [980, 1840]);
+    freqs.forEach((f, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = idx === 0 ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(f, now);
+      o.frequency.exponentialRampToValueAtTime(f * (variant === 'counter' ? 1.24 : 0.62), now + dur * 0.85);
+      g.gain.setValueAtTime((idx === 0 ? 0.06 : 0.09) * (isHeavy ? 1.2 : 1.0), now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.88);
+      o.connect(g); g.connect(this.sfxGain);
+      o.start(now); o.stop(now + dur);
+    });
+  }
+
+  /** Âm thanh va chạm dung nham / nứt đất cho Quỷ Dạ Xoa */
+  playOniInfernalImpact(weight = 'medium') {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const heavy = weight === 'heavy' || weight === 'ultimate';
+    const dur = heavy ? 0.36 : 0.22;
+
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(heavy ? 128 : 155, now);
+    sub.frequency.exponentialRampToValueAtTime(heavy ? 32 : 44, now + dur);
+    sg.gain.setValueAtTime(heavy ? 0.30 : 0.19, now);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    sub.connect(sg); sg.connect(this.sfxGain);
+    sub.start(now); sub.stop(now + dur + 0.02);
+
+    if (typeof this.getNoiseBuffer === 'function') {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.getNoiseBuffer();
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(heavy ? 1400 : 950, now);
+      lp.frequency.exponentialRampToValueAtTime(140, now + dur);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(heavy ? 0.22 : 0.14, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      n.connect(lp); lp.connect(ng); ng.connect(this.sfxGain);
+      n.start(now, 0, dur + 0.02);
+    }
+  }
+
+  /** Âm thanh biến ảnh tà khí [L] Quỷ Ảnh Thuấn Bộ */
+  playOniShadowStep() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (typeof this.getNoiseBuffer === 'function') {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.getNoiseBuffer();
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1600, now);
+      bp.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+      bp.Q.setValueAtTime(2.6, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.18, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      n.connect(bp); bp.connect(ng); ng.connect(this.sfxGain);
+      n.start(now, 0, 0.25);
+    }
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(340, now);
+    o.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.20);
+    o.connect(g); g.connect(this.sfxGain);
+    o.start(now); o.stop(now + 0.21);
+  }
+
+  /** Âm trầm Địa Ngục rền vang khi mở Infernal Domain hoặc [W+U] Quỷ Môn */
+  playOniInfernalRumble() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [55, 82.4].forEach((freq, i) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = i === 0 ? 'sawtooth' : 'sine';
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(240, now);
+      lp.frequency.linearRampToValueAtTime(110, now + 0.72);
+      o.frequency.setValueAtTime(freq * 1.08, now);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.78, now + 0.75);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.11 : 0.18, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+      o.connect(lp); lp.connect(g); g.connect(this.sfxGain);
+      o.start(now); o.stop(now + 0.80);
+    });
+  }
+
+  /** Tiếng "Tách" tra Katana vào bao (Nōtō) kích nổ Nhất Đao Đoạn Hồn */
+  playOniSheathClick() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [2480, 3920].forEach((f, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, now + idx * 0.012);
+      o.frequency.exponentialRampToValueAtTime(f * 0.85, now + 0.14);
+      g.gain.setValueAtTime(idx === 0 ? 0.15 : 0.10, now + idx * 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      o.connect(g); g.connect(this.sfxGain);
+      o.start(now + idx * 0.012); o.stop(now + 0.18);
+    });
+  }
+
+  /** Âm thanh cắm kiếm mở Địa Ngục Môn trong Victory Emote */
+  playOniVictoryRoar() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    this.playOniInfernalImpact('heavy');
+    this.playOniInfernalRumble();
+    const now = this.ctx.currentTime;
+    const bell = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    bell.type = 'triangle';
+    bell.frequency.setValueAtTime(220, now);
+    bell.frequency.exponentialRampToValueAtTime(110, now + 0.95);
+    bg.gain.setValueAtTime(0.14, now);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+    bell.connect(bg); bg.connect(this.sfxGain);
+    bell.start(now); bell.stop(now + 1.05);
+  }
+
+  /** Âm thanh roi/kiếm plasma Cyberpunk cho Ngô Đào Tử ('light' | 'heavy' | 'counter') */
+  playCyberZap(variant = 'light') {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const isHeavy = variant === 'heavy' || variant === 'counter';
+    const dur = isHeavy ? 0.22 : 0.15;
+
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = isHeavy ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(variant === 'counter' ? 1950 : (isHeavy ? 1480 : 1720), now);
+    o.frequency.exponentialRampToValueAtTime(isHeavy ? 260 : 420, now + dur);
+    g.gain.setValueAtTime(isHeavy ? 0.14 : 0.095, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g); g.connect(this.sfxGain);
+    o.start(now); o.stop(now + dur + 0.02);
+
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(variant === 'counter' ? 740 : 520, now);
+    sub.frequency.exponentialRampToValueAtTime(160, now + dur * 0.8);
+    sg.gain.setValueAtTime(0.07, now);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.85);
+    sub.connect(sg); sg.connect(this.sfxGain);
+    sub.start(now); sub.stop(now + dur);
+  }
+
+  /** Âm thanh va chạm EMP Cyberpunk ('medium' | 'heavy' | 'ultimate') */
+  playCyberImpact(weight = 'medium') {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const heavy = weight === 'heavy' || weight === 'ultimate';
+    const dur = heavy ? 0.30 : 0.19;
+
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(heavy ? 185 : 210, now);
+    sub.frequency.exponentialRampToValueAtTime(38, now + dur);
+    sg.gain.setValueAtTime(heavy ? 0.24 : 0.16, now);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    sub.connect(sg); sg.connect(this.sfxGain);
+    sub.start(now); sub.stop(now + dur + 0.02);
+
+    if (typeof this.getNoiseBuffer === 'function') {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.getNoiseBuffer();
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.setValueAtTime(heavy ? 2400 : 1800, now);
+      hp.Q.setValueAtTime(3.2, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(heavy ? 0.15 : 0.10, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.75);
+      n.connect(hp); hp.connect(ng); ng.connect(this.sfxGain);
+      n.start(now, 0, dur);
+    }
+  }
+
+  /** Âm thanh dịch chuyển Glitch [L] Cyberpunk */
+  playCyberGlitch() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [980, 1560, 640].forEach((freq, i) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(freq, now + i * 0.032);
+      g.gain.setValueAtTime(0.06, now + i * 0.032);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.032 + 0.06);
+      o.connect(g); g.connect(this.sfxGain);
+      o.start(now + i * 0.032); o.stop(now + i * 0.032 + 0.065);
+    });
+  }
+
+  /** Âm thanh mở Đô Thị Cyberpunk 2099 (Ultimate & Victory Drop) */
+  playCyberUltimateDrop() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const bass = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    bass.type = 'sawtooth';
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(620, now);
+    lp.frequency.exponentialRampToValueAtTime(95, now + 0.65);
+    bass.frequency.setValueAtTime(110, now);
+    bass.frequency.exponentialRampToValueAtTime(48, now + 0.68);
+    bg.gain.setValueAtTime(0.16, now);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.70);
+    bass.connect(lp); lp.connect(bg); bg.connect(this.sfxGain);
+    bass.start(now); bass.stop(now + 0.72);
+
+    [440, 554.37, 659.25, 880].forEach((f, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, now + idx * 0.045);
+      g.gain.setValueAtTime(0.075, now + idx * 0.045);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.24);
+      o.connect(g); g.connect(this.sfxGain);
+      o.start(now + idx * 0.045); o.stop(now + idx * 0.045 + 0.26);
+    });
+  }
+
+  /** Hợp âm Synthwave chiến thắng cho Cyber Ngư Đế */
+  playCyberVictoryChime() {
+    if (!this.initialized || this.isMuted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, now + idx * 0.055);
+      g.gain.setValueAtTime(0.09, now + idx * 0.055);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.55);
+      o.connect(g); g.connect(this.sfxGain);
+      o.start(now + idx * 0.055); o.stop(now + idx * 0.055 + 0.58);
+    });
+  }
 }
 
 // Khởi tạo Singleton Sound Instance với Proxy bảo vệ chống crash game loop nếu gọi hàm âm thanh chưa định nghĩa

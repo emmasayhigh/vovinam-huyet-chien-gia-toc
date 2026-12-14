@@ -309,28 +309,67 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
       ctx.save();
       ctx.translate(hC[0], hC[1]);
       ctx.rotate(tilt);
-      ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'fabric', -15, -12, 15, 12, '#a38046', false);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 14.5, 17.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (!isSolid) {
-        ctx.strokeStyle = '#3f2c12'; ctx.lineWidth = 1.65; ctx.stroke();
-        // Vành đan trúc đồng tâm tạo chiều sâu nón nón nghiêng
-        ctx.strokeStyle = 'rgba(74, 53, 24, 0.58)'; ctx.lineWidth = 0.9;
-        for (const r of [13.5, 9.8, 6.2]) {
-          ctx.beginPath(); ctx.ellipse(-1.4, 0, r * 0.80, r, 0, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.strokeStyle = 'rgba(63, 44, 18, 0.52)'; ctx.lineWidth = 0.72;
-        for (let i = 0; i < 10; i++) {
-          const a = (i * Math.PI * 2) / 10;
+      if (st.cyberHat && !isSolid) {
+        // Nón Lá Carbon Cyberpunk: vỏ đen công nghệ viền neon lam-tím & các vòng quang học vàng-lam
+        const hatGrad = ctx.createLinearGradient(-15, -14, 15, 14);
+        hatGrad.addColorStop(0, '#1e293b');
+        hatGrad.addColorStop(0.55, '#0b1120');
+        hatGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = hatGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 15.2, 18.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        // Vòng quang học đồng tâm Neon Cyan & Vàng Gold
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.85)';
+        ctx.lineWidth = 1.05;
+        ctx.beginPath(); ctx.ellipse(-1.4, 0, 11.2, 13.8, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath(); ctx.ellipse(-1.8, 0, 7.2, 9.0, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Nan mạch điện tử tỏa ra từ chóp nón
+        ctx.strokeStyle = 'rgba(217, 70, 239, 0.62)';
+        ctx.lineWidth = 0.78;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI * 2) / 8;
           ctx.beginPath();
           ctx.moveTo(-2.6, 0);
-          ctx.lineTo(Math.cos(a) * 13.8, Math.sin(a) * 17.0);
+          ctx.lineTo(Math.cos(a) * 14.2, Math.sin(a) * 17.4);
           ctx.stroke();
         }
-        // Chóp nón đan sẫm
-        ctx.fillStyle = '#5c401c';
-        ctx.beginPath(); ctx.arc(-2.6, 0, 2.7, 0, Math.PI * 2); ctx.fill();
+        // Chóp phát quang cyan-gold
+        ctx.fillStyle = '#00f5ff';
+        ctx.beginPath(); ctx.arc(-2.6, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(-2.6, 0, 1.3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'fabric', -15, -12, 15, 12, '#a38046', false);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14.5, 17.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (!isSolid) {
+          ctx.strokeStyle = '#3f2c12'; ctx.lineWidth = 1.65; ctx.stroke();
+          // Vành đan trúc đồng tâm tạo chiều sâu nón nón nghiêng
+          ctx.strokeStyle = 'rgba(74, 53, 24, 0.58)'; ctx.lineWidth = 0.9;
+          for (const r of [13.5, 9.8, 6.2]) {
+            ctx.beginPath(); ctx.ellipse(-1.4, 0, r * 0.80, r, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(63, 44, 18, 0.52)'; ctx.lineWidth = 0.72;
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI * 2) / 10;
+            ctx.beginPath();
+            ctx.moveTo(-2.6, 0);
+            ctx.lineTo(Math.cos(a) * 13.8, Math.sin(a) * 17.0);
+            ctx.stroke();
+          }
+          // Chóp nón đan sẫm
+          ctx.fillStyle = '#5c401c';
+          ctx.beginPath(); ctx.arc(-2.6, 0, 2.7, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -482,13 +521,14 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
       return;
     }
 
-    // 4. Áo choàng chiến tướng đỏ thắm viền vàng chạm hoa văn dài chấm bắp chân (Triệu Đình An)
+    // 4. Áo choàng chiến tướng viền kim loại chạm hoa văn dài chấm bắp chân (Triệu Đình An)
     if (st.cape && st.armor) {
+      const ap = this._phoenixArmorPalette(st);
       const shL = P(sh, -13.5, 1.5), shR = P(sh, 11.5, 1.5);
       const cBotL = P(H, -27.5 + wind * 1.15, -40.5);
       const cBotM = P(H, -8.5 + wind * 0.85, -37.5);
       const cBotR = P(H, 12.0 + wind * 0.55, -39.5);
-      ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'fabric', shL[0], shL[1], cBotL[0], cBotL[1], '#7f1d1d', false);
+      ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'fabric', shL[0], shL[1], cBotL[0], cBotL[1], ap.scale, false);
       ctx.beginPath();
       ctx.moveTo(shL[0], shL[1]);
       ctx.lineTo(shR[0], shR[1]);
@@ -499,13 +539,13 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
       ctx.fill();
       if (!isSolid) {
         ctx.strokeStyle = 'rgba(0,0,0,0.68)'; ctx.lineWidth = 1.25; ctx.stroke();
-        ctx.strokeStyle = '#eab308'; ctx.lineWidth = 1.65;
+        ctx.strokeStyle = ap.trim; ctx.lineWidth = 1.65;
         ctx.beginPath();
         ctx.moveTo(cBotL[0] + 2, cBotL[1] - 1);
         ctx.quadraticCurveTo(cBotM[0], cBotM[1] + 4.5, cBotR[0] - 2, cBotR[1] - 1);
         ctx.stroke();
-        // Hoa văn phụng hoàng chìm dọc gấu & nếp gấp áo choàng
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.48)'; ctx.lineWidth = 1.0;
+        // Hoa văn phụng hoàng / tử lôi chìm dọc gấu & nếp gấp áo choàng
+        ctx.strokeStyle = ap.capeGlow; ctx.lineWidth = 1.0;
         ctx.beginPath();
         ctx.moveTo(cBotL[0] + 4, cBotL[1] - 4);
         ctx.quadraticCurveTo(cBotM[0], cBotM[1] + 0.5, cBotR[0] - 4, cBotR[1] - 4);
@@ -612,10 +652,11 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
     if (isSolid) return;
 
     // Hàng vảy giáp xếp lớp bên trong tasset
+    const ap = this._phoenixArmorPalette(st);
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = farSide ? '#450a0a' : '#7f1d1d';
-    ctx.strokeStyle = farSide ? '#b45309' : '#eab308';
+    ctx.fillStyle = farSide ? ap.scaleDark : ap.scale;
+    ctx.strokeStyle = farSide ? ap.plateMid : ap.trim;
     ctx.lineWidth = 0.85;
     for (let r = 0; r < 4; r++) {
       const tr = (r + 0.35) / 4;
@@ -647,26 +688,27 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
     const P = (x, y) => this._bodyPt(jt, H, x, y);
     const arch = st.archetype;
 
-    // A. Triệu Đình An: Giáp đùi 3 mảng vảy cá xếp tầng đỏ-vàng (Tassets) & khố giáp chạm vàng
+    // A. Triệu Đình An: Giáp đùi 3 mảng vảy cá xếp tầng (Tassets) & khố giáp chạm nổi theo bảng màu
     if (st.armor && arch === 'phoenix_general') {
+      const ap = this._phoenixArmorPalette(st);
       const drawTasset = (x0, x1, tiltSway, farSide) => {
         const p1 = P(x0, -1), p2 = P(x1, -1);
         const p3 = P(x1 + Math.sign(x1 || 1) * 1.6 + tiltSway * 0.25, -17.5);
         const p4 = P(x0 + Math.sign(x0 || -1) * 1.4 + tiltSway * 0.25, -17.5);
-        this._drawScaleTasset(ctx, st, [p1, p2, p3, p4], '#991b1b', '#eab308', farSide);
+        this._drawScaleTasset(ctx, st, [p1, p2, p3, p4], ap.scaleBright, ap.trim, farSide);
       };
       drawTasset(-11.8, -2.0, sw * 0.22, true);
       drawTasset(2.0, 11.8, sw * 0.22, false);
-      // Khố giáp trung tâm chạm vàng đỉnh nhọn
+      // Khố giáp trung tâm chạm nổi đỉnh nhọn
       const c1 = P(-4.5, -1), c2 = P(4.5, -1), c3 = P(3.8, -16.5), c4 = P(0, -19.2), c5 = P(-3.8, -16.5);
-      ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'metal', c1[0], c1[1], c3[0], c4[1], '#7f1d1d', false);
+      ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'metal', c1[0], c1[1], c3[0], c4[1], ap.scale, false);
       ctx.beginPath(); ctx.moveTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.lineTo(c3[0], c3[1]); ctx.lineTo(c4[0], c4[1]); ctx.lineTo(c5[0], c5[1]); ctx.closePath(); ctx.fill();
       if (!isSolid) {
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = ap.trimBright; ctx.lineWidth = 1.5; ctx.stroke();
         this._drawFoldCluster(ctx, st, [
           [c1[0] + 1.5, c1[1] - 4, c2[0] - 1.5, c2[1] - 4],
           [c5[0] + 1, c5[1] + 5, c3[0] - 1, c3[1] + 5]
-        ], '#fef08a', 0.9);
+        ], ap.plateHi, 0.9);
       }
       return;
     }
@@ -979,28 +1021,29 @@ class SkeletalRendererArchetypes extends window.SkeletalRendererWeapon {
       return;
     }
 
-    // 4. Giáp vai Hổ Đầu / Sư Tử Hoàng Kim Đúc 3D + 2 Tầng Vảy Đỏ Viền Vàng (Triệu Đình An — mở rộng bề ngang vai đại tướng, hạ thấp tránh cằm)
+    // 4. Giáp vai Hổ Đầu / Sư Tử Đúc 3D + 2 Tầng Vảy Viền Kim Loại (Triệu Đình An — mở rộng bề ngang vai đại tướng, hạ thấp tránh cằm)
     if (st.armor && arch === 'phoenix_general') {
+      const ap = this._phoenixArmorPalette(st);
       const drawLionPauldron = (pt, far) => {
         const outX = far ? 2.2 : -2.4;
         ctx.save();
         ctx.translate(pt[0] + outX, pt[1] + 1.5);
         ctx.rotate(jt.ang);
-        // Hai tầng vảy đỏ viền vàng mở rộng ra ngoài cánh tay
+        // Hai tầng vảy mở rộng ra ngoài cánh tay
         for (let l = 2; l >= 1; l--) {
           const ly = l * 3.6;
-          ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'metal', -8.2, ly - 2, 8.2, ly + 4, '#881337', far);
+          ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'metal', -8.2, ly - 2, 8.2, ly + 4, ap.scale === '#7f1d1d' ? '#881337' : ap.scale, far);
           ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-8.2 + l * 0.5, ly, 16.4 - l * 1.0, 4.4, 2.0) : ctx.rect(-8.2 + l * 0.5, ly, 16.4 - l * 1.0, 4.4); ctx.fill();
-          if (!isSolid) { ctx.strokeStyle = far ? '#92400e' : '#eab308'; ctx.lineWidth = 1.15; ctx.stroke(); }
+          if (!isSolid) { ctx.strokeStyle = far ? ap.trimDim : ap.trim; ctx.lineWidth = 1.15; ctx.stroke(); }
         }
-        // Chỏm cầu vai đầu Sư Tử đúc vàng trải rộng ngang vai đại tướng (KHÔNG dâng lên cổ/cằm)
-        ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, 'gold', -9.6, -3.5, 9.6, 3.6, '#eab308', far);
+        // Chỏm cầu vai đầu Sư Tử đúc kim loại trải rộng ngang vai đại tướng (KHÔNG dâng lên cổ/cằm)
+        ctx.fillStyle = isSolid ? st._solid : this._materialFill(ctx, st, ap.plateMat, -9.6, -3.5, 9.6, 3.6, ap.plateLight, far);
         ctx.beginPath(); ctx.ellipse(0, 0.1, 9.6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
         if (!isSolid) {
-          ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.2; ctx.stroke();
-          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = ap.plateDeep; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = ap.plateHi;
           ctx.beginPath(); ctx.ellipse(1.0, -0.5, 4.8, 1.8, 0.08, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#78350f';
+          ctx.fillStyle = ap.gem === '#b91c1c' ? ap.plateDark : ap.gem;
           ctx.beginPath(); ctx.arc(2.4, -0.6, 1.0, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();

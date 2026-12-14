@@ -125,29 +125,29 @@
       styleType: 'boss_vananh',
       portrait: 'boss_vananh',
       playable: true,
-      role: 'Anh Hai trong Tứ Trụ Hoàng Kim Họ Phó (cùng Đàn Em Họ Phó điều phối mạng lưới) — Nắm giữ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa.',
-      motive: 'Bảo vệ Đàn Em Họ Phó và đế chế Lục Gia Chủy khỏi mọi cuộc tập kích ngầm. “Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”',
+      role: 'Anh Hai trong Tứ Trụ Hoàng Kim Họ Phó (cùng Phó Mộc Đăng điều phối mạng lưới) — Nắm giữ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa.',
+      motive: 'Bảo vệ Phó Mộc Đăng và đế chế Lục Gia Chủy khỏi mọi cuộc tập kích ngầm. “Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”',
       fightingStyle: 'Trọng quyền bọc găng da cốt thép kết hợp súng lục nén giảm thanh và lá chắn Hậu Phương Thép bất khả xâm phạm.',
       strengths: 'Sinh lực và phòng thủ cực cao, đòn thứ 4 bồi phát bắn giảm thanh phá Poise mạnh, phản đòn gây choáng và tự tạo giáp chắn.',
       weaknesses: 'Tốc độ di chuyển trung bình, thiên về thế trận vững chắc và phản công tầm trung hơn là lướt tốc độ cao.',
       skills: [
         { name: 'Thiết Quyền Habana', desc: 'Chuỗi trọng quyền bọc thép kèm tàn lửa xì gà Habana, đòn thứ 4 bồi phát đạn giảm thanh.' },
-        { name: 'Bước Tiến Thiết Giáp [L]', desc: 'Lướt né nhanh (+25% i-frame), tung khói làm Mù & Chậm 1.4s địch xung quanh (-8 Poise), hồi +12 Thể Lực, bật 0.85s Giáp Kim Cang & nạp đạn Chí Mạng kế tiếp.' },
+        { name: 'Bước Tiến Thiết Giáp [L]', desc: 'Lướt né (+12% i-frame), tung khói làm Mù 0.8s & Chậm 1.0s địch xung quanh (-4 Poise), hồi +6 Thể Lực và bật 0.45s Giáp Kim Cang.' },
         { name: 'Gác Súng Phản Kích', desc: 'Đón đỡ đòn địch và rút súng lục nén giảm thanh bắn trả ngay lập tức.' },
-        { name: 'Tụ Khí Nạp Đạn [W+U]', desc: 'Hồi +10 Thể Lực, bọc 0.8s Giáp Kim Cang Vàng và cường hóa đòn kế tiếp chắc chắn Chí Mạng (CD 6s).' },
+        { name: 'Tụ Khí Nạp Đạn [W+U]', desc: 'Hồi +6 Thể Lực, bọc 0.5s Giáp Kim Cang Vàng và cường hóa đòn kế tiếp chắc chắn Chí Mạng (CD 6s).' },
         { name: 'Quân Đoàn Hậu Phương Thép', desc: 'Huy động hỏa lực quân đoàn lính đánh thuê và kho vàng họ Phó càn quét toàn màn hình.' }
       ],
       ultimate: { name: 'QUÂN ĐOÀN HẬU PHƯƠNG THÉP', desc: 'Huy động hỏa lực thiết giáp và bão đạn Hắc Kim nghiền nát toàn bộ chiến trường.' },
       stats: { power: 5, speed: 3, defense: 5, technique: 4, range: 4 },
       relations: [
-        { who: 'Đàn Em Họ Phó', rel: 'Cánh tay phải điều phối mạng lưới của đế chế họ Phó mà Anh Hai Văn Anh luôn gác súng bảo vệ hậu phương' },
-        { who: 'Phó Tiến Đăng', rel: 'Em Ba — Tiên phong M&A quốc tế phối hợp ăn ý cùng hậu phương thép của Anh Hai Văn Anh' },
+        { who: 'Phó Mộc Đăng', rel: 'Cánh tay phải điều phối mạng lưới của đế chế họ Phó mà Anh Hai Văn Anh luôn gác súng bảo vệ hậu phương' },
+        { who: 'Phó Tiến Đăng', rel: 'Anh Ba — Tiên phong M&A quốc tế phối hợp ăn ý cùng hậu phương thép của Anh Hai Văn Anh' },
         { who: 'Đình Bích Lâm', rel: 'Bạn sinh tử — Cùng uống whisky, bàn manga cổ điển và đột kích động quỷ Ma Cao' },
         { who: 'Hứa Vũ Đại', rel: 'Kẻ trộm cắp bẩn thỉu bị Văn Anh gí súng giảm thanh vào trán tại hầm ngầm Ma Cao' }
       ],
       events: [
-        'Hồi I: Tầng 88 Tháp Tài Chính Lục Gia Chủy — Thống lĩnh kho vàng dự trữ và quân đoàn đánh thuê hộ vệ Đàn Em Họ Phó',
-        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Đàn Em Họ Phó và Em Ba Tiến Đăng dẫn đoàn xe thiết giáp lên núi nghênh đón Phó Đặng Hoàng Anh',
+        'Hồi I: Tầng 88 Tháp Tài Chính Lục Gia Chủy — Thống lĩnh kho vàng dự trữ và quân đoàn đánh thuê hộ vệ Phó Mộc Đăng',
+        'Hồi V: Rạng sáng Thập Vạn Đại Sơn — Cùng Phó Mộc Đăng và Anh Ba Tiến Đăng dẫn đoàn xe thiết giáp lên núi nghênh đón Phó Đặng Hoàng Anh',
         'Hồi VI: Đột Kích Động Quỷ Ma Cao — Cùng Đình Bích Lâm bắt sống Triệu Đại Lực và gí súng giảm thanh vào trán Hứa Vũ Đại'
       ],
       unlock: { type: 'shop', currency: 'gold', price: 2500, text: 'Mua tại Cửa Hàng Gia Tộc (2.500 Vàng)' }
@@ -169,37 +169,37 @@
       shopUnlock: true,
       shopCurrency: 'gold',
       shopPrice: 2500,
-      bio: 'Anh Hai của Gia tộc họ Phó (sát cánh cùng Đàn Em Họ Phó) tại đế chế Lục Gia Chủy. Trầm ổn bên điếu xì gà Habana và ly whisky khói, Phó Văn Anh nắm giữ toàn bộ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa. Tại hầm máy chủ Ma Cao, chính anh cùng bạn sinh tử Đình Bích Lâm đã gí súng lục giảm thanh thẳng vào trán Hứa Vũ Đại.',
+      bio: 'Anh Hai của Gia tộc họ Phó (sát cánh cùng Phó Mộc Đăng) tại đế chế Lục Gia Chủy. Trầm ổn bên điếu xì gà Habana và ly whisky khói, Phó Văn Anh nắm giữ toàn bộ kho vàng dự trữ, quân đoàn lính đánh thuê và tuyến vận tải ngầm xuyên lục địa. Tại hầm máy chủ Ma Cao, chính anh cùng bạn sinh tử Đình Bích Lâm đã gí súng lục giảm thanh thẳng vào trán Hứa Vũ Đại.',
       stats: { power: 84, speed: 74, defense: 82, technique: 82 },
       skills: [
         { key: 'J / K', icon: '🪙', name: 'Thiết Quyền Habana', desc: 'Trọng quyền găng da cốt thép, đòn kết thúc bồi phát đạn giảm thanh.' },
-        { key: 'L', icon: '💨', name: 'Khói Xì Gà Habana', desc: 'Lướt né tốc độ cao (+25% i-frame), nổ khói làm Mù/Chậm địch & -8 Poise, hồi +12 TL, bật 0.85s Giáp Vàng & nạp 100% Chí Mạng đòn kế.' },
+        { key: 'L', icon: '💨', name: 'Khói Xì Gà Habana', desc: 'Lướt né (+12% i-frame), nổ khói làm Mù 0.8s/Chậm 1.0s & -4 Poise, hồi +6 TL, bật 0.45s Giáp Vàng.' },
         { key: 'U+J / U+K', icon: '🔫', name: 'Gác Súng Phản Kích', desc: 'Gạt đòn và rút súng lục nén giảm thanh gí trán bắn choáng kẻ địch.' },
-        { key: 'W+U', icon: '🥃', name: 'Tụ Khí Nạp Đạn', desc: 'Hồi +10 Thể Lực, bật 0.8s Giáp Kim Cang Vàng và cường hóa đòn kế 100% Chí Mạng (CD 6s).' },
+        { key: 'W+U', icon: '🥃', name: 'Tụ Khí Nạp Đạn', desc: 'Hồi +6 Thể Lực, bật 0.5s Giáp Kim Cang Vàng và cường hóa đòn kế 100% Chí Mạng (CD 6s).' },
         { key: 'I', icon: '🔥', name: 'Quân Đoàn Hậu Phương Thép', desc: 'Tuyệt kỹ: Đoàn xe thiết giáp và mưa đạn Hắc Kim càn quét toàn chiến trường.' }
       ],
       passives: [
-        { icon: '🪙', name: 'Kho Vàng Dự Trữ', type: 'BỊ ĐỘNG', desc: 'Nắm giữ kho vàng họ Phó: Tăng 6% sát thương quyền cước và giảm 8% sát thương nhận vào.' },
-        { icon: '🥃', name: 'Khói Habana & Whisky', type: 'BỊ ĐỘNG', desc: 'Khi HP xuống dưới 35%, tự động kích hoạt Giáp Hậu Phương Thép (3 tầng) và hồi 8% HP một lần mỗi trận.' },
-        { icon: '💨', name: 'Bước Tiến Thiết Giáp', type: 'CHỦ ĐỘNG [L]', desc: 'Nổ khói Habana làm Mù/Chậm địch (-8 Poise), hồi +12 Thể Lực, bật 0.85s Giáp Kim Cang & Thượng Đạn Chí Mạng cho đòn kế tiếp.' },
-        { icon: '🔫', name: 'Phát Bắn Giảm Thanh', type: 'CHỦ ĐỘNG [U+J]', desc: 'Phản đòn tay thành công lập tức nổ súng lục giảm thanh gây 34 ST và phá 14 Poise.' }
+        { icon: '🪙', name: 'Kho Vàng Dự Trữ', type: 'BỊ ĐỘNG', desc: 'Nắm giữ kho vàng họ Phó: Giảm 4% sát thương nhận vào và ổn định nhịp quyền cước.' },
+        { icon: '🥃', name: 'Khói Habana & Whisky', type: 'BỊ ĐỘNG', desc: 'Khi HP xuống dưới 35%, tự động kích hoạt Giáp Hậu Phương Thép (1.8s) và hồi 5% HP một lần mỗi trận.' },
+        { icon: '💨', name: 'Bước Tiến Thiết Giáp', type: 'CHỦ ĐỘNG [L]', desc: 'Nổ khói Habana làm Mù/Chậm địch (-4 Poise), hồi +6 Thể Lực và bật 0.45s Giáp Kim Cang.' },
+        { icon: '🔫', name: 'Phát Bắn Giảm Thanh', type: 'CHỦ ĐỘNG [U+J]', desc: 'Phản đòn tay thành công lập tức nổ súng lục giảm thanh gây 22 ST và phá 8 Poise.' }
       ],
       mechanic: 'Đấu sĩ cân bằng — Giáp Hậu Phương Thép (<35% HP) — Súng lục giảm thanh.',
-      quote: '“Đàn Em Họ Phó cứ việc điều khiển dòng tiền thế giới. Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”'
+      quote: '“Mộc Đăng, anh cứ việc điều khiển dòng tiền thế giới. Mặt đất đầy bùn gai và máu me phía sau, đã có Văn Anh này gác súng.”'
     },
 
     // =========================================================================
     // 4. CHỈ SỐ CHIẾN ĐẤU & SÁT THƯƠNG ĐÒN ĐÁNH
     // =========================================================================
     combat: {
-      hp: 1080,
+      hp: 1140,
       speed: 220,
       runSpeed: 355,
       jumpForce: 510,
       damage: 1.04,
       reach: 1.05,
       knockback: 1.15,
-      energyGain: 1.05,
+      energyGain: 0.95,
       finisher: 'bash',
       ultimateState: 'ultimate_barrage',
       ultimateType: 'barrage',
@@ -208,9 +208,9 @@
     },
 
     moveOverrides: {
-      punch_straight: { damage: 36, width: 64, knockback: 165, energyGain: 9 },
-      punch_hook: { damage: 48, width: 70, knockback: 220, energyGain: 12 },
-      uppercut: { damage: 68, width: 66, knockback: 270, knockdown: true, weight: 'heavy', energyGain: 15 }
+      punch_straight: { damage: 33, width: 64, knockback: 165, energyGain: 9 },
+      punch_hook: { damage: 44, width: 70, knockback: 220, energyGain: 12 },
+      uppercut: { damage: 60, width: 66, knockback: 270, knockdown: true, weight: 'heavy', energyGain: 15 }
     },
 
     // =========================================================================
@@ -783,7 +783,7 @@
       dur: 0.68,
       lunge: 460,
       shake: true,
-      attack: { damage: 142, offsetX: 76, offsetY: -82, width: 122, height: 74, knockback: 500, knockdown: true, weight: 'ultimate', energyGain: 22, unblockable: true }
+      attack: { damage: 110, offsetX: 76, offsetY: -82, width: 122, height: 74, knockback: 500, knockdown: true, weight: 'ultimate', energyGain: 22, unblockable: true }
     },
 
     // =========================================================================
@@ -791,9 +791,9 @@
     // =========================================================================
     passives: {
       onApply(player) {
-        player.dmgMul = (player.dmgMul || 1) * 1.06;
-        player.damageReduction = Math.min(0.45, (player.damageReduction || 0) + 0.08);
-        player.dodgeIframeMul = Math.max(player.dodgeIframeMul || 1, 1.25);
+        player.dmgMul = (player.dmgMul || 1) * 1.0;
+        player.damageReduction = Math.min(0.45, (player.damageReduction || 0) + 0.04);
+        player.dodgeIframeMul = Math.max(player.dodgeIframeMul || 1, 1.12);
         player._phantomRunFxTimer = 0;
         player.passive_nhanNgocHuyet = true;
         player.passive_hachTamXichHuyet = true;
@@ -823,13 +823,13 @@
       onBeforeTakeDamage(player, ctx) {
         if (player.hp - ctx.amount < player.maxHp * 0.35 && !player._xichHuyetArmorTriggered) {
           player._xichHuyetArmorTriggered = true;
-          const healAmt = Math.round(player.maxHp * 0.08);
+          const healAmt = Math.round(player.maxHp * 0.05);
           player.hp = Math.min(player.maxHp, player.hp + healAmt);
           const isTL = isThuongLuongSkin(player);
           const isST = isSieuTromSkin(player);
           const armorCol = isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b');
           if (typeof player.activateAuraArmor === 'function') {
-            player.activateAuraArmor(3, armorCol);
+            player.activateAuraArmor(1.8, armorCol);
           }
           if (window.effectManager) {
             window.effectManager.addFloatingText(isST ? '🎩 ẢO ẢNH NGUYỆT QUANG!' : (isTL ? '🐉 THỦY LÂN HỘ THỂ!' : 'HẬU PHƯƠNG THÉP!'), player.x, player.y - 150, 'ult');
@@ -848,24 +848,21 @@
         return null;
       },
       onDodge(player, ctx) {
-        if (ctx) ctx.dodgeSpeed = 525;
-        // Buff thực chiến cho [L] Phó Văn Anh (áp dụng đồng bộ mọi skin — non-P2W):
-        // 1. Nạp đạn Chí Mạng kế tiếp + Hồi +12 Thể lực + Giáp Kim Cang 0.85s
-        // 2. Ném khói Habana tại điểm xuất phát làm Mù (1.4s), Làm Chậm (1.5s) & phá 8 Định Lực địch xung quanh
-        player.nextHitCrit = true;
-        player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 12);
+        if (ctx) ctx.dodgeSpeed = 485;
+        // [L] Phó Văn Anh sau nerf: giảm tốc độ né, bỏ nạp Chí Mạng miễn phí (giữ cho W+U), giảm giáp & hiệu ứng khói
+        player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 6);
         if (typeof player.setAuraArmor === 'function') {
-          player.setAuraArmor('gold', 0.85);
+          player.setAuraArmor('gold', 0.45);
         }
         const inPvp = !!(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');
-        const smokeDmg = inPvp ? 8 : 10;
+        const smokeDmg = inPvp ? 4 : 6;
         const nearby = getVanAnhNearbyTargets(player, 155);
         for (const e of nearby) {
-          e.blindTimer = Math.max(e.blindTimer || 0, 1.4);
-          e.slowTimer = Math.max(e.slowTimer || 0, 1.5);
-          e.speedMul = Math.min(e.speedMul || 1, 0.72);
+          e.blindTimer = Math.max(e.blindTimer || 0, 0.8);
+          e.slowTimer = Math.max(e.slowTimer || 0, 1.0);
+          e.speedMul = Math.min(e.speedMul || 1, 0.82);
           if (typeof e.poise === 'number') {
-            e.poise = Math.max(0, e.poise - 8);
+            e.poise = Math.max(0, e.poise - 4);
           }
           if (typeof e.takeDamage === 'function') {
             e._skipPassiveTrigger = true;
@@ -882,7 +879,7 @@
         const isST = isSieuTromSkin(player);
         if (window.effectManager) {
           window.effectManager.addFloatingText(
-            isST ? '🎩 KHÓI ẢO THUẬT — NẠP BÀI CHÍ MẠNG (+12 TL)!' : (isTL ? '🌊 LẶN SÓNG — CHÍ MẠNG (+12 TL)!' : '💨 KHÓI HABANA — MÙ ĐỊCH & CHÍ MẠNG (+12 TL)!'),
+            isST ? '🎩 KHÓI ẢO THUẬT (+6 TL)!' : (isTL ? '🌊 LẶN SÓNG (+6 TL)!' : '💨 KHÓI HABANA (+6 TL)!'),
             player.x, player.y - 145, 'dodge'
           );
           window.effectManager.addGhostTrail(player, isST ? 'rgba(224, 242, 254, 0.68)' : (isTL ? 'rgba(6, 182, 212, 0.56)' : 'rgba(245, 158, 11, 0.52)'));
@@ -907,10 +904,10 @@
         if (!attacker || attacker.isDead) return;
         const isTL = isThuongLuongSkin(defender);
         const isST = isSieuTromSkin(defender);
-        attacker.takeDamage(34, defender.facing * 260, true);
-        attacker.stunTimer = Math.max(attacker.stunTimer || 0, 0.9);
+        attacker.takeDamage(22, defender.facing * 220, true);
+        attacker.stunTimer = Math.max(attacker.stunTimer || 0, 0.6);
         if (typeof attacker.poise === 'number') {
-          attacker.poise = Math.max(0, attacker.poise - 14);
+          attacker.poise = Math.max(0, attacker.poise - 8);
         }
         if (window.effectManager) {
           window.effectManager.addFloatingText(isST ? '🃏 ÁT CHỦ BÀI JOKER!' : (isTL ? '🐉 LONG VĨ QUẤT SÓNG!' : 'GÍ SÚNG GIẢM THANH!'), attacker.x, attacker.y - 145, 'crit');
@@ -967,8 +964,8 @@
         const isTL = isThuongLuongSkin(player);
         const isST = isSieuTromSkin(player);
         player.nextHitCrit = true;
-        player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 10);
-        if (typeof player.setAuraArmor === 'function') player.setAuraArmor('gold', 0.8);
+        player.stamina = Math.min(player.maxStamina || 100, (player.stamina || 0) + 6);
+        if (typeof player.setAuraArmor === 'function') player.setAuraArmor('gold', 0.5);
         if (window.effectManager) {
           if (isST) {
             window.effectManager.createPhantomMagicRing?.(player.x, player.y || 580, 88, '#38bdf8');
@@ -986,7 +983,7 @@
           } else if (typeof window.effectManager.createDust === 'function') {
             window.effectManager.createDust(player.x, player.y || 580, 10, 36);
           }
-          if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isST ? '🎩 NẠP BÀI ÁNH TRĂNG CHÍ MẠNG (+10 TL)!' : (isTL ? '🐉 HẢI KHÍ TỤ LỰC CHÍ MẠNG (+10 TL)!' : '🥃 KHÓI HABANA NẠP ĐẠN CHÍ MẠNG (+10 TL)!'), player.x, (player.y || 580) - 175, 'heal');
+          if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText(isST ? '🎩 NẠP BÀI ÁNH TRĂNG CHÍ MẠNG (+6 TL)!' : (isTL ? '🐉 HẢI KHÍ TỤ LỰC CHÍ MẠNG (+6 TL)!' : '🥃 KHÓI HABANA NẠP ĐẠN CHÍ MẠNG (+6 TL)!'), player.x, (player.y || 580) - 175, 'heal');
         }
         return true;
       },
@@ -1036,7 +1033,7 @@
         }
         if (isHeavyHit) {
           if (typeof defender.poise === 'number') {
-            defender.poise = Math.max(0, defender.poise - 8);
+            defender.poise = Math.max(0, defender.poise - 5);
           }
           if (window.effectManager) {
             window.effectManager.createShockRing(defender.x, defender.y, isST ? '#38bdf8' : (isTL ? '#06b6d4' : '#f59e0b'));
@@ -1046,9 +1043,9 @@
           }
         }
         if (hitCtx && (hitCtx.isCrossCombo || hitCtx.effectiveMove === 'elbow_strike') && defender.type !== 'player') {
-          defender.hp = Math.max(0, defender.hp - 14);
+          defender.hp = Math.max(0, defender.hp - 8);
           if (defender.isBoss && typeof defender.poise === 'number') {
-            defender.poise = Math.max(0, defender.poise - 8);
+            defender.poise = Math.max(0, defender.poise - 4);
           }
           if (defender.hp <= 0) {
             defender.isDead = true;
@@ -1059,7 +1056,7 @@
             if (isST) {
               window.effectManager.createMuzzleFlash?.(attacker.x + (attacker.facing || 1) * 55, (attacker.y || 580) - 78, attacker.facing || 1, '#a855f7');
               window.effectManager.createPhantomDoveBurst?.(defender.x, (defender.y || 580) - 70, attacker.facing || 1, 2, false);
-              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🃏 BỒI BÀI JOKER (+14)!', defender.x, (defender.y || 580) - 165, 'crit');
+              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🃏 BỒI BÀI JOKER (+8)!', defender.x, (defender.y || 580) - 165, 'crit');
             } else if (isTL) {
               if (typeof window.effectManager.createSerpentTidalSlash === 'function') {
                 window.effectManager.createSerpentTidalSlash(defender.x, (defender.y || 580) - 70, attacker.facing || 1, 1.38);
@@ -1068,10 +1065,10 @@
                 window.effectManager.createSerpentWaterPillar(defender.x, defender.y || 580, 200, 46);
               }
               spawnThuongLuongWave(window.effectManager, defender.x, (defender.y || 580) - 72, attacker.facing || 1, 18, 38);
-              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🌊 THỦY LONG TRẢM (+14)!', defender.x, (defender.y || 580) - 165, 'crit');
+              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🌊 THỦY LONG TRẢM (+8)!', defender.x, (defender.y || 580) - 165, 'crit');
             } else {
               if (typeof window.effectManager.createMuzzleFlash === 'function') window.effectManager.createMuzzleFlash(attacker.x + (attacker.facing || 1) * 55, (attacker.y || 580) - 78, attacker.facing || 1, '#facc15');
-              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🔫 BỒI ĐẠN GIẢM THANH (+14)!', defender.x, (defender.y || 580) - 165, 'crit');
+              if (typeof window.effectManager.addFloatingText === 'function') window.effectManager.addFloatingText('🔫 BỒI ĐẠN GIẢM THANH (+8)!', defender.x, (defender.y || 580) - 165, 'crit');
             }
           }
         }
@@ -1171,9 +1168,9 @@
               }
               if (target) {
                 // Chỉ xuyên qua đẹp mắt, không đẩy lùi (knockback = 0), giữ nguyên sát thương chuẩn Văn Anh mặc định (không P2W)
-                hitEnemy(target, 22, 0, false);
-                target.stunTimer = Math.max(target.stunTimer || 0, 0.25);
-                if (typeof target.poise === 'number') target.poise = Math.max(0, target.poise - 2);
+                hitEnemy(target, 15, 0, false);
+                target.stunTimer = Math.max(target.stunTimer || 0, 0.14);
+                if (typeof target.poise === 'number') target.poise = Math.max(0, target.poise - 1);
                 if (fx && player._ultStep % 2 === 0 && typeof fx.createSerpentTidalSlash === 'function') {
                   fx.createSerpentTidalSlash(target.x, target.y - 68, dir, 1.05);
                 }
@@ -1220,7 +1217,7 @@
             player.z = 0;
             player.vz = 0;
             player.facing = dir;
-            if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(2, '#06b6d4');
+            if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(1, '#06b6d4');
             if (fx) {
               if (typeof fx.createSerpentWaterPillar === 'function') {
                 fx.createSerpentWaterPillar(player.x, player.y, 320, 86);
@@ -1246,7 +1243,7 @@
             }
             for (const e of enemies) {
               if (!e.isDead && Math.abs(e.x - player.x) < 380) {
-                hitEnemy(e, 95, 16, true);
+                hitEnemy(e, 65, 16, true);
               }
             }
             player._tlInit = false;
@@ -1303,14 +1300,14 @@
             });
           }
           if (target) {
-            hitEnemy(target, 22, 2, false);
-            target.stunTimer = Math.max(target.stunTimer || 0, 0.25);
-            if (typeof target.poise === 'number') target.poise = Math.max(0, target.poise - 2);
+            hitEnemy(target, 17, 2, false);
+            target.stunTimer = Math.max(target.stunTimer || 0, 0.14);
+            if (typeof target.poise === 'number') target.poise = Math.max(0, target.poise - 1);
           }
         }
         if (fx && Math.random() < 0.3) fx.addGhostTrail(player, isST ? 'rgba(224, 242, 254, 0.55)' : 'rgba(245, 158, 11, 0.4)');
         if (p >= 1) {
-          if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(2, isST ? '#38bdf8' : '#f59e0b');
+          if (typeof player.activateAuraArmor === 'function') player.activateAuraArmor(1, isST ? '#38bdf8' : '#f59e0b');
           if (fx) {
             if (isST) {
               fx.createUltimateBlast(player.x + player.facing * 60, player.y - 55, { primary: '#38bdf8', secondary: '#ffffff', flash: '#e0f2fe' });
@@ -1336,7 +1333,7 @@
             }
           }
           for (const e of enemies) {
-            if (!e.isDead && Math.abs(e.x - player.x) < 380) hitEnemy(e, 95, 16, true);
+            if (!e.isDead && Math.abs(e.x - player.x) < 380) hitEnemy(e, 72, 16, true);
           }
           player._stUltInit = false;
           player.hitTargets.clear();

@@ -6,7 +6,7 @@
 (function () {
 class PlayerInput extends window.PlayerUltimate {
   handlePlayerInput(enemies) {
-    if ((window.game && window.game._onlinePauseOpen) || this.getCombatReplacement?.()) return;
+    if (window.game && window.game._onlinePauseOpen) return;
     const input = window.input;
     if (!input) return;
 
@@ -84,10 +84,12 @@ class PlayerInput extends window.PlayerUltimate {
         const preferKick = (hasBufferedK && !hasBufferedJ) || (hasBufferedK && hasBufferedJ && kTime >= jTime);
 
         if (preferKick) {
-          if (this.kickCooldown <= 0) {
+          const noCd = !!(window.trainingManager && window.trainingManager.isActive && window.trainingManager.noCooldown);
+          if (this.kickCooldown <= 0 && (noCd || (this.flyingKickCooldown || 0) <= 0)) {
             input.consumeBufferedAction('KeyK');
             input.consumeBufferedAction('KeyJ'); // Tiêu thụ đòn còn lại tránh kích hoạt chồng chéo
             this.kickCooldown = 0.6; // Chống spam Space + K liên tục
+            this.flyingKickCooldown = noCd ? 0 : (this.maxFlyingKickCooldown || 4.5);
             this.kickHasHit = false;
             this.lastAerialAttack = 'flying_kick';
             this.vx = this.facing * 460;
@@ -103,6 +105,17 @@ class PlayerInput extends window.PlayerUltimate {
             return;
           } else {
             input.consumeBufferedAction('KeyK');
+            if (!noCd && (this.flyingKickCooldown || 0) > 0 && this.attackClock - (this._lastFlyingKickWarnAt || -99) > 0.55) {
+              this._lastFlyingKickWarnAt = this.attackClock;
+              if (window.effectManager && typeof window.effectManager.addFloatingText === 'function') {
+                window.effectManager.addFloatingText(
+                  'ĐÁ BAY ĐANG HỒI! (' + this.flyingKickCooldown.toFixed(1) + 's)',
+                  this.x,
+                  this.y + (this.z || 0) - 140,
+                  'stale'
+                );
+              }
+            }
           }
         } else {
           if (this.airPunchCooldown <= 0) {
@@ -416,15 +429,24 @@ class PlayerInput extends window.PlayerUltimate {
       }
       return;
     }
-    // Lao Tới Đấm Móc (Shift + J): đòn áp sát tầm xa, quật ngã
+    // Lao Tới Đấm Móc (Shift + J): đòn áp sát tầm xa, hồi chiêu 2s (chặn chạy/spam ngay sau khi tung)
     if (pressedJ && input.run) {
-      if (window.trainingManager) window.trainingManager.recordAction('dash_punch');
-      if (window.tutorialManager) window.tutorialManager.recordAction('dash_punch');
-      this.comboStep = 0;
-      this._isCrossComboHit = false;
-      this._prevComboBtn = 'J';
-      this.startAttack('hook_run', 0.48, 310);
-      return;
+      if ((this.hookRunCooldown || 0) <= 0) {
+        if (window.trainingManager) window.trainingManager.recordAction('dash_punch');
+        if (window.tutorialManager) window.tutorialManager.recordAction('dash_punch');
+        this.comboStep = 0;
+        this._isCrossComboHit = false;
+        this._prevComboBtn = 'J';
+        this.hookRunCooldown = this.maxHookRunCooldown || 2.0;
+        this.startAttack('hook_run', 0.48, 310);
+        return;
+      }
+      if (this.attackClock - (this._lastHookRunWarnAt || -99) > 0.7) {
+        this._lastHookRunWarnAt = this.attackClock;
+        if (window.effectManager) {
+          window.effectManager.addFloatingText(`⏱️ Hồi Lao Đấm: ${this.hookRunCooldown.toFixed(1)}s`, this.x, this.y - 140, 'stale');
+        }
+      }
     }
 
     if (pressedJ) {
@@ -496,7 +518,7 @@ class PlayerInput extends window.PlayerUltimate {
     if (input.moveUp) moveY -= 0.85;
     if (input.moveDown) moveY += 0.85;
 
-    const isRunning = input.run && moveX !== 0;
+    const isRunning = input.run && moveX !== 0 && (this.hookRunCooldown || 0) <= 0;
     // Phản hồi quán tính đổi hướng (Pivot Turnaround Dust & Squash nhẹ)
     if (moveX !== 0 && this.facing !== prevFacing && Math.abs(this.vx) > 90) {
       this.squashTimer = 0.10;
