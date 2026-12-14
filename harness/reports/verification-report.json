@@ -1,11 +1,11 @@
 {
-  "taskId": "TASK-095",
-  "taskTitle": "Fix Harness Gate, NPM Test Script, Script Count Reporting & Update Core v6.30 Documentation",
-  "generatedAt": "2026-12-14T08:09:23.694Z",
+  "taskId": "TASK-096",
+  "taskTitle": "Exclude Non-Runtime Cinematics Sources and Server Files from Vercel Deployment",
+  "generatedAt": "2026-12-14T08:14:20.282Z",
   "classification": "PASS",
   "summary": {
     "filesAddedCount": 1,
-    "filesModifiedCount": 9,
+    "filesModifiedCount": 1,
     "filesDeletedCount": 0,
     "testsExecuted": 37,
     "testsPassed": 37,
@@ -13,25 +13,16 @@
   },
   "scope": {
     "filesAdded": [
-      "tasks/TASK-095.json"
+      "tasks/TASK-096.json"
     ],
     "filesModified": [
-      "docs/BASELINE_REPORT.md",
-      "docs/FEATURE_REGISTRY.md",
-      "docs/PROJECT_MAP.md",
-      "harness/change-control.js",
-      "harness/gate.js",
-      "harness/generate-report.js",
-      "harness/reports/latest-test-run.json",
-      "harness/test-harness.js",
-      "package.json"
+      ".vercelignore"
     ],
     "filesDeleted": []
   },
   "features": {
     "affected": [
-      "FEAT-SAV-001",
-      "FEAT-UI-001"
+      "FEAT-CIN-001"
     ],
     "preserved": [
       "FEAT-CMB-001",

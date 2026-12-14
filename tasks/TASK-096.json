@@ -1,0 +1,29 @@
+{
+  "taskId": "TASK-096",
+  "title": "Exclude Non-Runtime Cinematics Sources and Server Files from Vercel Deployment",
+  "objective": "Update .vercelignore to exclude non-runtime cinematics source projects, export scripts, preview HTML, server modules, and unused intermediate HTML/audio files while keeping assets/cinematics/*.mp4 intact for production deployment.",
+  "requestedBehavior": "Prepare clean .vercelignore for Vercel production deploy of v6.30.0.",
+  "allowedFiles": [
+    ".vercelignore",
+    "tasks/TASK-096.json"
+  ],
+  "relatedFeatures": [
+    "FEAT-CIN-001"
+  ],
+  "dependencies": [
+    ".vercelignore",
+    "vercel.json"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 0,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/validate_index_scripts.js"
+  ],
+  "acceptanceCriteria": [
+    ".vercelignore excludes /cinematics/, /scripts/, /preview/, /server-pvp.js, /server-world-boss.js, /server-gifts.js, /assets/cinematics/audio/, /assets/cinematics/opening.html, and /assets/cinematics/ending.html",
+    "assets/cinematics/opening.mp4 and assets/cinematics/ending.mp4 remain included in Vercel static output",
+    "node harness/gate.js --task=tasks/TASK-096.json passes 5/5 gates"
+  ]
+}

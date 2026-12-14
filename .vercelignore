@@ -23,3 +23,12 @@
 /*.rtf
 /*.log
 /*.bat
+/cinematics/
+/scripts/
+/preview/
+/server-pvp.js
+/server-world-boss.js
+/server-gifts.js
+/assets/cinematics/audio/
+/assets/cinematics/opening.html
+/assets/cinematics/ending.html
