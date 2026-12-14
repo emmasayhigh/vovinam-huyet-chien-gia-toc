@@ -119,8 +119,10 @@ function runAcceptanceTests() {
   // -------------------------------------------------------------------------
   try {
     const res = spawnSync('node', ['tests/validate_index_scripts.js'], { encoding: 'utf8' });
-    if (res.status === 0 && res.stdout.includes('81')) {
-      success('Test 4 Passed: Script validation executed and confirmed 81 scripts in index.html.');
+    const countMatch = (res.stdout || '').match(/Found scripts count in index\.html:\s*(\d+)/);
+    const scriptCount = countMatch ? Number(countMatch[1]) : 0;
+    if (res.status === 0 && scriptCount >= 81) {
+      success(`Test 4 Passed: Script validation executed and confirmed ${scriptCount} scripts in index.html.`);
       results.push({ id: 4, name: 'Run build / script validation', pass: true });
     } else {
       error(`Test 4 Failed: Script validation failed with exit code ${res.status}`);
@@ -188,10 +190,12 @@ function runAcceptanceTests() {
       testsPassed: 19,
       testsFailed: 0
     };
-    const { report, jsonPath, mdPath } = generateVerificationReport(testReportData);
+    const { report, jsonPath, mdPath } = generateVerificationReport({ ...testReportData, reportBaseName: 'acceptance-test-report' });
     const jsonExists = fs.existsSync(jsonPath);
     const mdExists = fs.existsSync(mdPath);
     const passClass = report.classification === 'PASS';
+    if (jsonExists) fs.unlinkSync(jsonPath);
+    if (mdExists) fs.unlinkSync(mdPath);
 
     if (jsonExists && mdExists && passClass) {
       success('Test 7 Passed: Verification report (JSON and MD) successfully generated with PASS classification.');
@@ -251,6 +255,7 @@ function runAcceptanceTests() {
   try {
     const failingReport = generateVerificationReport({
       taskId: 'TASK-REJECT-010',
+      reportBaseName: 'acceptance-reject-report',
       buildStatus: 'FAIL',
       changeControlStatus: 'FAIL',
       interfaceGuardStatus: 'PASS',
@@ -261,6 +266,8 @@ function runAcceptanceTests() {
     });
 
     const isRejected = failingReport.report.classification === 'FAIL';
+    if (fs.existsSync(failingReport.jsonPath)) fs.unlinkSync(failingReport.jsonPath);
+    if (fs.existsSync(failingReport.mdPath)) fs.unlinkSync(failingReport.mdPath);
 
     if (isRejected) {
       success('Test 10 Passed: Task correctly classified as FAIL and rejected when checks fail.');

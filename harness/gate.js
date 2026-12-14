@@ -56,7 +56,9 @@ async function runQualityGate(options = {}) {
       allViolations.push(v);
     }
   } else {
-    success(`Scope verified (${changeControl.changedFiles.length} files modified, 0 unauthorized deletions).`);
+    const deletedCount = changeControl.changedFiles.filter(f => f.status === 'D').length;
+    const deletedLines = (changeControl.deletions && changeControl.deletions.totalDeletedLines) || 0;
+    success(`Scope verified (${changeControl.changedFiles.length} files changed, ${deletedCount} files deleted, ${deletedLines} deleted source lines within budget).`);
   }
 
   // =========================================================================
@@ -84,12 +86,14 @@ async function runQualityGate(options = {}) {
   });
 
   const buildPass = scriptValidation.status === 0;
+  const scriptCountMatch = (scriptValidation.stdout || '').match(/Found scripts count in index\.html:\s*(\d+)/);
+  const scriptCount = scriptCountMatch ? Number(scriptCountMatch[1]) : 0;
   if (!buildPass) {
     error('Script validation failed in index.html!');
     if (scriptValidation.stderr) log(scriptValidation.stderr, 'red');
     allViolations.push('Script validation failed: error loading scripts in index.html');
   } else {
-    success('All 81 scripts in index.html load cleanly in correct sequence.');
+    success(`All ${scriptCount || 'all'} scripts in index.html load cleanly in correct sequence.`);
   }
 
   // =========================================================================
@@ -138,9 +142,16 @@ async function runQualityGate(options = {}) {
   const filesModified = changeControl.changedFiles.filter(f => f.status === 'M').map(f => f.path);
   const filesDeleted = changeControl.changedFiles.filter(f => f.status === 'D').map(f => f.path);
 
+  const reportBaseName = task ? 'verification-report' : 'audit-report';
+  if (!task) {
+    allWarnings.push('Gate executed without --task; report written to audit-report.* instead of overwriting task verification-report.*');
+  }
+
   const { report, jsonPath, mdPath } = generateVerificationReport({
     cwd,
     task,
+    reportBaseName,
+    scriptCount,
     filesAdded,
     filesModified,
     filesDeleted,

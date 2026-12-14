@@ -1,13 +1,13 @@
 {
   "name": "vovinam-huyet-chien-gia-toc",
-  "version": "6.20.0",
+  "version": "6.30.0",
   "private": true,
   "description": "Game hành động võ thuật HTML5 Canvas 2D — Vovinam: Huyết Chiến Gia Tộc",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/test_combat.js && node tests/test_upgrades.js && node tests/test_v5_features.js",
+    "test": "node harness/run-tests.js",
     "harness:test": "node harness/run-tests.js",
-    "harness:gate": "node harness/gate.js --base=backup/user-wip-baseline",
+    "harness:gate": "node harness/gate.js",
     "harness:smoke": "node harness/browser-smoke.js",
     "harness:visual": "node harness/visual-diff.js",
     "harness:report": "node harness/generate-report.js",

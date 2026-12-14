@@ -32,6 +32,8 @@ function generateVerificationReport(data = {}) {
   const testsExecuted = data.testsExecuted || 0;
   const testsPassed = data.testsPassed || 0;
   const testsFailed = data.testsFailed || 0;
+  const scriptCount = data.scriptCount || 100;
+  const reportBaseName = data.reportBaseName || 'verification-report';
 
   const visualStatus = data.visualStatus || 'NOT_RUN';
   const buildStatus = data.buildStatus || 'NOT_RUN';
@@ -97,7 +99,7 @@ function generateVerificationReport(data = {}) {
   };
 
   // Write JSON
-  const jsonPath = path.join(reportsDir, 'verification-report.json');
+  const jsonPath = path.join(reportsDir, `${reportBaseName}.json`);
   fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2), 'utf8');
 
   // Write Markdown
@@ -114,7 +116,7 @@ function generateVerificationReport(data = {}) {
     '| :--- | :--- | :--- |',
     `| **Change Control Scope** | \`${changeControlStatus}\` | Default Deny & Allowed Files check |`,
     `| **Protected Interfaces** | \`${interfaceGuardStatus}\` | 51 critical API methods verified |`,
-    `| **Build & Scripts** | \`${buildStatus}\` | 81 script load order checks in index.html |`,
+    `| **Build & Scripts** | \`${buildStatus}\` | ${scriptCount} script load order checks in index.html |`,
     `| **Regression Tests** | \`${report.qualityGates.regressionTests}\` | ${testsPassed} passed / ${testsExecuted} executed |`,
     `| **Visual Verification** | \`${visualStatus}\` | Headless Chromium layout & rendering check |`,
     '',
@@ -150,7 +152,7 @@ function generateVerificationReport(data = {}) {
     classification === 'PASS' ? '✅ **Change approved for integration.**' : '❌ **Change rejected. Fix violations before re-running gate.**'
   );
 
-  const mdPath = path.join(reportsDir, 'verification-report.md');
+  const mdPath = path.join(reportsDir, `${reportBaseName}.md`);
   fs.writeFileSync(mdPath, mdLines.join('\n'), 'utf8');
 
   return { report, jsonPath, mdPath };

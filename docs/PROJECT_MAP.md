@@ -1,7 +1,7 @@
 # PROJECT MAP — VOVINAM: HUYẾT CHIẾN GIA TỘC
 
 > **Document ID**: `DOC-MAP-001`  
-> **Last Verified**: November 2026 (v5.8.0)  
+> **Last Verified**: December 2026 (v6.30.0)  
 > **Target Audience**: AI Agents, Systems Architects, Game QA Engineers
 
 ---
@@ -68,21 +68,26 @@ cucuvababa/
 │   │   │   ├── animationRenderBase.js # Base canvas 2D bone rendering primitives
 │   │   │   └── animationWeapon.js     # Weapon attachment transforms and swinging trails
 │   │   ├── characters/
-│   │   │   ├── bichlam.js             # Đình Bích Lâm: stats, passives, sword techniques
+│   │   │   ├── bichlam.js             # Đình Bích Lâm (incl. Ông Năm Chèo V2 mythic skin)
 │   │   │   ├── bootstrap.js           # Character registry bootstrapper
-│   │   │   ├── characterRegistry.js   # Character registry singleton managing all 13 fighters
-│   │   │   ├── dinhan.js              # Đình An: stats, passives, gentle crane fist
-│   │   │   ├── dunghai.js             # Dũng Hải: stats, passives, heavy blade techniques
-│   │   │   ├── giangmanh.js           # Giang Mạnh: stats, passives, iron body defenses
-│   │   │   ├── haclang.js             # Hắc Lang: stats, assassin strikes, dive attacks
-│   │   │   ├── hoanganh.js            # Hoàng Anh: stats, agility, high kicks
-│   │   │   ├── huavudai.js            # Hứa Vũ Đại: patriarch stats, golden bell iron shield
-│   │   │   ├── huyetanh.js            # Huyết Ảnh: shadow assassination style
-│   │   │   ├── longvuong.js           # Long Vương: dragon fist master
-│   │   │   ├── mocdang.js             # Mộc Đặng: wooden puppet combat mechanics
-│   │   │   ├── nghi.js                # Ngô Nhất Nghị: protagonist dragon punch style
-│   │   │   ├── thietquyen.js          # Thiết Quyền: earth stomp, shockwaves
-│   │   │   └── vinhtam.js             # Triệu Vinh Tâm: secret legacy character
+│   │   │   ├── characterRegistry.js   # Character registry singleton managing modular fighters
+│   │   │   ├── danhthuan.js           # Danh Thuận (alias target for retired linhhao)
+│   │   │   ├── daotu.js               # Ngô Đào Tử (incl. Thiên Võng 2099 cyberpunk skin)
+│   │   │   ├── dinhan.js              # Triệu Đình An (incl. Tử Lôi Hắc Lân skin)
+│   │   │   ├── dunghai.js             # Dũng Hải
+│   │   │   ├── giangmanh.js           # Giang Mạnh
+│   │   │   ├── haclang.js             # Hắc Lang
+│   │   │   ├── hoanganh.js            # Hoàng Anh
+│   │   │   ├── huavudai.js            # Hứa Vũ Đại
+│   │   │   ├── huyetanh.js            # Huyết Ảnh
+│   │   │   ├── longvuong.js           # Long Vương
+│   │   │   ├── mocdang.js             # Mộc Đặng
+│   │   │   ├── nghi.js                # Ngô Nhất Nghị
+│   │   │   ├── thienkhanh.js          # Thiên Khánh
+│   │   │   ├── thietquyen.js          # Thiết Quyền
+│   │   │   ├── tiendang.js            # Tiến Đặng
+│   │   │   ├── vananh.js              # Phó Văn Anh
+│   │   │   └── vinhtam.js             # Triệu Vinh Tâm (vali, đàn em, trực thăng)
 │   │   ├── enemy/
 │   │   │   ├── baseEnemy.js           # BaseEnemy class: state machine, obstacle evasion, targeting
 │   │   │   ├── enemyBosses.js         # Boss states, poise breaking, OTG immunity, enrage phases
@@ -94,11 +99,15 @@ cucuvababa/
 │   │       └── playerUltimate.js      # Ultimate energy charging, screen freeze, cinematic strikes
 │   ├── features/
 │   │   ├── bossRush.js                # Boss Rush challenge mode manager
+│   │   ├── bounties.js                # Daily & Weekly bounty missions and claims
 │   │   ├── confrontation.js           # Dramatic confrontation cinematic controller
 │   │   ├── deduction.js               # Evidence deduction puzzle system
 │   │   ├── flashback.js               # Narrative flashback sequence player
-│   │   └── investigation.js           # Clan investigation & crime scene evidence search
+│   │   ├── investigation.js           # Clan investigation & crime scene evidence search
+│   │   ├── raid.js                    # Co-op Raid encounters & shared progression
+│   │   └── worldBoss.js               # Server-wide weekly World Boss Hắc Lang Huyết Nguyệt
 │   ├── ui/
+│   │   ├── cinematicPlayer.js         # Fullscreen MP4 Opening & Ending Act I video player
 │   │   ├── menu.js                    # Menu orchestrator
 │   │   ├── ranking.js                 # Stage clearance rating (S/A/B/C) and leaderboard stats
 │   │   ├── training.js                # Training Dojo orchestrator
@@ -131,7 +140,7 @@ cucuvababa/
 │       ├── stages.js                  # Stage system entry point
 │       └── story.js                   # Narrative script dispatcher and chapter transitions
 │
-├── tests/                             # Node.js Test Suite (19 automated test files)
+├── tests/                             # Node.js Test Suite (37 automated test suites)
 │   ├── test_ally_select_screen.js     # 3-column ally selection DOM and cycle logic
 │   ├── test_aura_armor.js             # 3-tier aura armors (White, Gold, Red) and counter interactions
 │   ├── test_boss_targeting_and_weapon_throw.js # Boss %HP targeting, anti-clamp, weapon throw
@@ -150,11 +159,11 @@ cucuvababa/
 │   ├── test_v5_combat_and_passives.js # V5 combat combo mechanics and passive integration
 │   ├── test_v5_features.js            # 21 tests: keybindings, achievements, boss BGM, kiai, dossiers
 │   ├── test_weapons_durability.js     # Weapon durability zero-clamp, breaking, and throwing
-│   └── validate_index_scripts.js      # Synthesizes index.html scripts and tests require loads (81 scripts)
+│   └── validate_index_scripts.js      # Synthesizes index.html scripts and tests require loads (100 scripts)
 │
 ├── harness/                           # Project Quality & Safety Harness
 │   ├── gate.js                        # AI Pre-Commit Quality Gate CLI
-│   ├── run-tests.js                   # Comprehensive test runner (runs all 19 test files)
+│   ├── run-tests.js                   # Comprehensive test runner (runs all 37 test suites)
 │   ├── change-control.js              # Default Deny & Deletion Budget enforcement
 │   ├── interface-guard.js             # Public API & Class interface protector
 │   ├── browser-smoke.js               # Headless browser smoke test (Playwright/Chromium)
@@ -190,13 +199,11 @@ cucuvababa/
    - Sets viewport and canvas size (`1280x720`).
    - Links stylesheets: `css/base.css`, `hud.css`, `menu.css`, `features.css`, `training.css`.
    - Defines DOM structure for HUD, modals, overlays, and virtual controls.
-   - Loads 81 JavaScript files in exact sequential order.
+   - Loads 100 JavaScript files in exact sequential order.
    - Instantiates `window.game` and binds event listeners in `js/core/main.js`.
 
-2. **Local Server Entry Point**: `server.js`
-   - Zero-dependency Node.js HTTP server.
-   - Listens on `http://localhost:3000/`.
-   - Serves `.html`, `.css`, `.js`, `.json`, `.png`, `.jpg`, `.svg` with no-cache headers.
+2. **Server Entry Points**: `server.js`, `server-pvp.js`, `server-world-boss.js`, `server-gifts.js`
+   - Node.js HTTP & WebSocket servers providing static hosting, Cloud account auth/sync, authoritative 1v1 PvP / Co-op / Raid relays, weekly World Boss state, and gift code redemption (`gift-admin.html`).
 
 3. **Desktop Launch Script**: `start_game.bat`
    - Checks for Node.js in system `PATH`.

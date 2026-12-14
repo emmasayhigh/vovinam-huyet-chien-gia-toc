@@ -1,0 +1,41 @@
+{
+  "taskId": "TASK-095",
+  "title": "Fix Harness Gate, NPM Test Script, Script Count Reporting & Update Core v6.30 Documentation",
+  "objective": "Fix stale --base ref handling, dynamic index.html script count reporting (100 vs hardcoded 81), non-clobbering audit report output when --task is omitted, honest deletion reporting in Gate 1, package.json test/gate/version alignment, and update PROJECT_MAP.md, BASELINE_REPORT.md, and FEATURE_REGISTRY.md to v6.30.",
+  "requestedBehavior": "Execute Priority Items 2 and 3 from the repository process/debt audit cleanly in a dedicated task scope.",
+  "allowedFiles": [
+    "package.json",
+    "harness/gate.js",
+    "harness/change-control.js",
+    "harness/generate-report.js",
+    "harness/test-harness.js",
+    "docs/PROJECT_MAP.md",
+    "docs/BASELINE_REPORT.md",
+    "docs/FEATURE_REGISTRY.md",
+    "tasks/TASK-095.json"
+  ],
+  "relatedFeatures": [
+    "FEAT-SAV-001",
+    "FEAT-UI-001"
+  ],
+  "dependencies": [
+    "harness/gate.js",
+    "harness/change-control.js",
+    "harness/generate-report.js",
+    "harness/test-harness.js"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 20,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/validate_index_scripts.js"
+  ],
+  "acceptanceCriteria": [
+    "npm test runs harness/run-tests.js covering all 37 regression suites",
+    "npm run harness:gate runs harness/gate.js without stale --base=backup/user-wip-baseline and does not clobber task verification-report.json when --task is omitted",
+    "harness/gate.js checks invalid --base refs, reports added/modified/deleted files accurately, and displays the live script count parsed from validate_index_scripts.js",
+    "npm run harness:acceptance passes 10/10 tests",
+    "docs/PROJECT_MAP.md, docs/BASELINE_REPORT.md, and docs/FEATURE_REGISTRY.md reflect v6.30 architecture, 100 scripts, 37 test suites, and online/persistence/cinematic features"
+  ]
+}

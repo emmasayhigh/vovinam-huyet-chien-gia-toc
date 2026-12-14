@@ -1,7 +1,7 @@
 # FEATURE REGISTRY — VOVINAM: HUYẾT CHIẾN GIA TỘC
 
 > **Document ID**: `DOC-REG-001`  
-> **Last Verified**: November 2026 (v5.8.0)  
+> **Last Verified**: December 2026 (v6.30.0)  
 > **Protection Rule**: Features marked `VERIFIED` are protected against accidental deletion or regression.
 
 ---
@@ -308,5 +308,41 @@
 - **Expected Behavior**: Remaps key bindings; formats keys for display; stores and restores from localStorage; closing modal restores listening button text and detaches capture keydown listener.
 - **Verification Method**: Automated unit test.
 - **Regression Test**: `tests/test_v5_features.js`, `tests/test_ui_overhaul_3.js`.
+
+---
+
+### CATEGORY: ONLINE MULTIPLAYER, ACCOUNT & LIVE EVENTS (v6.x)
+
+#### `FEAT-NET-001`: Online 1v1 PvP, Co-op & Raid Authoritative Server
+- **Name**: Real-time WebSocket Multiplayer & Raid Encounters
+- **Description**: Authoritative hit validation, poise sync, anti-teleport, reconnect grace, Co-op duel/raid sync, and Spectator/4P support.
+- **Status**: `VERIFIED`
+- **Stability**: `STABLE`
+- **Main Files**: `server.js`, `server-pvp.js`, `js/features/raid.js`, `js/core/game.js`
+- **Regression Test**: `tests/test_online_multiplayer.js`, `tests/test_raid_and_pvp_ownership.js`, `tests/test_daotu_raid_hero.js`.
+
+#### `FEAT-EVT-001`: Weekly World Boss & Daily/Weekly Bounties
+- **Name**: Server-wide Boss World Gia Tộc & Bounty Missions
+- **Description**: Weekly persistent World Boss HP/contributions (`server-world-boss.js`), server milestone rewards, and daily/weekly bounty objectives.
+- **Status**: `VERIFIED`
+- **Stability**: `STABLE`
+- **Main Files**: `server-world-boss.js`, `js/features/worldBoss.js`, `js/features/bounties.js`
+- **Regression Test**: `tests/test_world_boss_bounties_spectator.js`.
+
+#### `FEAT-ACC-001`: Cloud Account Isolation, Skins & Gift Codes
+- **Name**: AccountManager, Skin Store & Server Gift Redemption
+- **Description**: Cloud auth with strict per-account localStorage isolation (`vovinam_save_owner`), atomic skin shop purchases, banner gacha (`Ma Quỷ Dân Gian Ký`), and gift code endpoints.
+- **Status**: `VERIFIED`
+- **Stability**: `STABLE`
+- **Main Files**: `js/core/account.js`, `js/core/save.js`, `js/data/skins.js`, `server.js`, `server-gifts.js`
+- **Regression Test**: `tests/test_skin_registry_and_cloud_auth.js`, `tests/test_daotu_cyberpunk_skin.js`.
+
+#### `FEAT-CIN-001`: Act I MP4 Cinematics & Act -> Chapter -> Stage Hub
+- **Name**: Fullscreen Story Cinematics & Hierarchy Campaign Map
+- **Description**: Hardware-friendly MP4 playback for Act I Opening (skippable, runs before first-time Tutorial on Stage 1) and Ending, paired with Hồi → Chương → Màn navigation.
+- **Status**: `VERIFIED`
+- **Stability**: `STABLE`
+- **Main Files**: `js/ui/cinematicPlayer.js`, `js/world/story.js`, `js/ui/menu/menuBase.js`, `index.html`
+- **Verification Method**: Browser Playwright & headless smoke check (`harness/browser-smoke.js`).
 
 

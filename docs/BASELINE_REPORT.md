@@ -1,8 +1,8 @@
 # BASELINE REPORT — VOVINAM: HUYẾT CHIẾN GIA TỘC
 
 > **Document ID**: `DOC-BASE-001`  
-> **Audit Date**: 2026-11-07  
-> **Audited Version**: v5.8.0  
+> **Audit Date**: 2026-12-14  
+> **Audited Version**: v6.30.0 (updated from v5.8.0 baseline)  
 > **Baseline Classification**: `HEALTHY / OPERATIONAL`
 
 ---
@@ -84,10 +84,13 @@ The baseline state of the game is verified to be robust, performant, and stable.
 
 ---
 
-## 7. UI SYSTEM OVERHAUL 3.0 ADDENDUM (2026-11-15)
+## 7. UI SYSTEM OVERHAUL 3.0 & v6.30 EXPANSION ADDENDUM
 
-- **Scope**: Added `js/ui/uiCore.js` (`window.uiCore`), `css/ui-overhaul.css`, redesigned `#training-mode-modal` (Võ Đường), `#settings-modal`, `#keybindings-modal`, and 4-tab Studio `#skills-equip-modal` (Kho Đồ), plus idle rAF pausing, `Image.decode()` pre-warming, DOM card caching, and `__vovClickBound` click handler deduplication.
-- **Automated Suites**: Expanded with `tests/test_ui_overhaul_3.js` (verified via `node harness/run-tests.js`).
+- **UI Overhaul 3.0 (`TASK-ui-overhaul`)**: Added `js/ui/uiCore.js` (`window.uiCore`), `css/ui-overhaul.css`, redesigned `#training-mode-modal` (Võ Đường), `#settings-modal`, `#keybindings-modal`, and 4-tab Studio `#skills-equip-modal` (Kho Đồ).
+- **v6.20 – v6.30 Systems & Verification**:
+  - **Script Count**: `100` scripts in `index.html` (`tests/validate_index_scripts.js` passing, 0 load errors).
+  - **Automated Regression Suites**: Expanded from 19 to **37 test suites** executed by `npm test` / `node harness/run-tests.js` (covering authoritative PvP/Co-op/Raid in `server-pvp.js`, Cloud accounts & skin ownership, World Boss & bounties, Dojo/Story progression, Vinh Tâm & balance checks).
+  - **Cinematics & Narrative**: Pre-rendered MP4 Act I Opening & Ending (`assets/cinematics/` + `js/ui/cinematicPlayer.js`) and Act → Chapter → Stage campaign hierarchy (`js/world/story.js`).
 - **Chromium UI Benchmark (`1280×720` & `1366×768`)**:
   - **Idle rAF callbacks/s**: Main Menu reduced `577.7 -> 144.6 rAF/s`; Võ Đường `569.6 -> 0 rAF/s`; Settings `579.3 -> 0 rAF/s`; Kho Đồ `580.5 -> 0 rAF/s`; CharSelect `578.8 -> 144.8 rAF/s`.
   - **Visible Backdrop Blurs**: Reduced from `53–55` elements to `12` elements across idle screens.

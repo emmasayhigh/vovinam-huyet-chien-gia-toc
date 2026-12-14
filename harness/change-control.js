@@ -128,6 +128,26 @@ function validateChangeControl(options = {}) {
   const violations = [];
   const warnings = [];
 
+  if (baseRef) {
+    const refExists = git(`rev-parse --verify "${baseRef}^{commit}"`, cwd);
+    if (!refExists) {
+      violations.push(`[INVALID_BASE_REF] Specified --base ref '${baseRef}' does not exist in git.`);
+      return {
+        pass: false,
+        violations,
+        warnings,
+        changedFiles: [],
+        deletions: {
+          totalDeletedLines: 0,
+          deletedFunctions: [],
+          deletedEventListeners: [],
+          deletedCssSelectors: [],
+          filesWithDeletions: {}
+        }
+      };
+    }
+  }
+
   const changedFiles = getChangedFiles(baseRef, cwd);
   const deletions = analyzeDiffDeletions(baseRef, cwd);
 
