@@ -1,0 +1,29 @@
+{
+  "taskId": "TASK-100",
+  "title": "Vovinam-Authentic December Christmas Lobby Background & Snow-Capped Menu Buttons",
+  "objective": "Replace the generic Christmas lobby backdrop with an authentic Vovinam snowy courtyard illustration (Lam Vo Phuc disciple, Vietnamese flags, winter dojo gate under full moon) and add natural SVG snow-drift caps onto December lobby menu buttons.",
+  "requestedBehavior": "Use a Vovinam-authentic Christmas background for the December lobby theme and coat lobby buttons with snow.",
+  "allowedFiles": [
+    "tasks/TASK-100.json",
+    "assets/images/backgrounds/vovinam_xmas_bg.jpg",
+    "css/menu.css"
+  ],
+  "relatedFeatures": [
+    "FEAT-UI-001"
+  ],
+  "dependencies": [
+    "MenuCSS"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 20,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/test_christmas_event.js"
+  ],
+  "acceptanceCriteria": [
+    "assets/images/backgrounds/vovinam_xmas_bg.jpg shows a Vovinam martial artist in Lam Vo Phuc facing a snowy Vietnamese dojo gate with flags and Christmas lights",
+    ".title-screen.cinematic-menu.xmas-season-active uses vovinam_xmas_bg.jpg and snow-caps .nav-brush-btn, .top-pill-btn, and .hall-skin-banner",
+    "All 38 regression suites, 5/5 quality gates, and browser smoke test pass"
+  ]
+}
