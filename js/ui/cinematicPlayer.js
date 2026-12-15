@@ -31,6 +31,23 @@ class CinematicPlayer {
     this._boundUnmuteClick = null;
     this._boundContextMenu = null;
     this._boundOverlayClick = null;
+    this._boundVideoPlaying = null;
+    this._boundVideoWaiting = null;
+    this._boundVideoCanPlay = null;
+    this._boundVideoError = null;
+    this._hasVideoError = false;
+  }
+
+  _setStatus(text) {
+    if (typeof document === 'undefined') return;
+    const statusEl = document.getElementById('cinematic-status');
+    if (!statusEl) return;
+    if (text) {
+      statusEl.textContent = text;
+      statusEl.classList.remove('hidden');
+    } else {
+      statusEl.classList.add('hidden');
+    }
   }
 
   hasSeenOpening() {
@@ -89,6 +106,22 @@ class CinematicPlayer {
         video.removeEventListener('ended', this._boundVideoEnded);
         this._boundVideoEnded = null;
       }
+      if (this._boundVideoPlaying && video) {
+        video.removeEventListener('playing', this._boundVideoPlaying);
+        this._boundVideoPlaying = null;
+      }
+      if (this._boundVideoWaiting && video) {
+        video.removeEventListener('waiting', this._boundVideoWaiting);
+        this._boundVideoWaiting = null;
+      }
+      if (this._boundVideoCanPlay && video) {
+        video.removeEventListener('canplay', this._boundVideoCanPlay);
+        this._boundVideoCanPlay = null;
+      }
+      if (this._boundVideoError && video) {
+        video.removeEventListener('error', this._boundVideoError);
+        this._boundVideoError = null;
+      }
     }
   }
 
@@ -121,6 +154,7 @@ class CinematicPlayer {
     this._activeId = id;
     this._onDone = doneCb;
     this._wasPlaying = false;
+    this._hasVideoError = false;
 
     if (window.audioManager) {
       this._bgmWasWanted = !!window.audioManager.bgmWanted;
@@ -148,8 +182,33 @@ class CinematicPlayer {
     if (unmuteBtn) {
       unmuteBtn.classList.add('hidden');
     }
+    this._setStatus('⏳ ĐANG TẢI PHIM...');
 
     this._unbindListeners();
+
+    const attemptPlay = (allowMuteFallback = true) => {
+      if (!this._activeId || this._hasVideoError) return;
+      try {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err) => {
+            if (!this._activeId || this._hasVideoError) return;
+            const errName = err && err.name ? err.name : '';
+            if (errName === 'NotAllowedError' && allowMuteFallback) {
+              try {
+                video.muted = true;
+                if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+                const retry = video.play();
+                if (retry && typeof retry.catch === 'function') retry.catch(() => {});
+              } catch (_) {}
+            } else if (errName !== 'AbortError' && video.error) {
+              this._hasVideoError = true;
+              this._setStatus('⚠️ KHÔNG TẢI ĐƯỢC VIDEO — BẤM BỎ QUA [ESC] HOẶC NHẤN ĐỂ THỬ LẠI');
+            }
+          });
+        }
+      } catch (_) {}
+    };
 
     this._boundSkipClick = (e) => {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -173,6 +232,16 @@ class CinematicPlayer {
     if (unmuteBtn) unmuteBtn.addEventListener('click', this._boundUnmuteClick);
 
     this._boundOverlayClick = () => {
+      if (this._hasVideoError) {
+        this._hasVideoError = false;
+        this._setStatus('⏳ ĐANG TẢI PHIM...');
+        try {
+          video.src = spec.url;
+          if (typeof video.load === 'function') video.load();
+          attemptPlay();
+        } catch (_) {}
+        return;
+      }
       if (video && video.muted) {
         enableSound();
       }
@@ -200,6 +269,36 @@ class CinematicPlayer {
     };
     window.addEventListener('keydown', this._boundKeyDown, true);
 
+    this._boundVideoPlaying = () => {
+      if (!this._activeId) return;
+      this._hasVideoError = false;
+      this._setStatus('');
+    };
+    video.addEventListener('playing', this._boundVideoPlaying);
+
+    this._boundVideoWaiting = () => {
+      if (!this._activeId || this._hasVideoError) return;
+      this._setStatus('⏳ ĐANG ĐỆM PHIM...');
+    };
+    video.addEventListener('waiting', this._boundVideoWaiting);
+
+    this._boundVideoCanPlay = () => {
+      if (!this._activeId || this._hasVideoError) return;
+      if (video.paused) {
+        attemptPlay();
+      } else {
+        this._setStatus('');
+      }
+    };
+    video.addEventListener('canplay', this._boundVideoCanPlay);
+
+    this._boundVideoError = () => {
+      if (!this._activeId) return;
+      this._hasVideoError = true;
+      this._setStatus('⚠️ KHÔNG TẢI ĐƯỢC VIDEO — BẤM BỎ QUA [ESC] HOẶC NHẤN ĐỂ THỬ LẠI');
+    };
+    video.addEventListener('error', this._boundVideoError);
+
     this._boundVideoEnded = () => {
       if (!this._activeId) return;
       this.close();
@@ -208,22 +307,12 @@ class CinematicPlayer {
 
     try {
       video.controls = false;
+      video.preload = 'auto';
       video.muted = false;
       video.volume = 1;
       video.src = spec.url;
-      video.currentTime = 0;
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Fallback nếu trình duyệt chặn autoplay có tiếng
-          try {
-            video.muted = true;
-            if (unmuteBtn) unmuteBtn.classList.remove('hidden');
-            const retry = video.play();
-            if (retry && typeof retry.catch === 'function') retry.catch(() => {});
-          } catch (_) {}
-        });
-      }
+      if (typeof video.load === 'function') video.load();
+      attemptPlay();
     } catch (_) {}
 
     return true;
@@ -234,6 +323,8 @@ class CinematicPlayer {
 
     this._unbindListeners();
     this._activeId = null;
+    this._hasVideoError = false;
+    this._setStatus('');
 
     const cb = skipCallback ? null : this._onDone;
     this._onDone = null;

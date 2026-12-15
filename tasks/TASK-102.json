@@ -1,0 +1,32 @@
+{
+  "taskId": "TASK-102",
+  "title": "Fix Black Screen in Opening Cinematics (yuv420p + faststart + hardened cinematicPlayer)",
+  "objective": "Re-encode opening.mp4 and opening_act2.mp4 from deprecated yuvj420p to web-safe H.264 Main yuv420p BT.709 with +faststart, add buffering/error status to #cinematic-overlay in index.html, and harden js/ui/cinematicPlayer.js to avoid InvalidStateError on early currentTime=0 and handle loading/abort/autoplay errors.",
+  "requestedBehavior": "Fix black screen when playing Opening cinematics.",
+  "allowedFiles": [
+    "tasks/TASK-102.json",
+    "js/ui/cinematicPlayer.js",
+    "index.html",
+    "assets/cinematics/opening.mp4",
+    "assets/cinematics/opening_act2.mp4"
+  ],
+  "relatedFeatures": [
+    "FEAT-UI-001"
+  ],
+  "dependencies": [
+    "CinematicPlayer"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 20,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "harness/browser-smoke.js",
+    "tests/validate_index_scripts.js"
+  ],
+  "acceptanceCriteria": [
+    "opening.mp4 and opening_act2.mp4 use H.264 Main yuv420p (tv/bt709) with moov atom at start",
+    "cinematicPlayer.js does not set currentTime=0 before loadedmetadata, uses video.load(), handles playing/waiting/canplay/error events, and shows/hides #cinematic-status",
+    "All 38 regression suites, 5/5 quality gates, browser smoke test, and rendered pixel brightness check pass"
+  ]
+}
