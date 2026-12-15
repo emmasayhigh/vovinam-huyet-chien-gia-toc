@@ -175,6 +175,31 @@ assert.strictEqual(sm.isMissionDone('flashback_dunghai'), true, 'Hoàn thành H�
 assert.strictEqual(sm.isCharacterUnlocked('dunghai'), true, 'Hoàn thành Hồi ức mở khóa nhân vật Phó Dung Hải');
 console.log('✓ TEST 7: Noel backdrop/sleigh assets, elf guard style, offline gift code doc & Flashback Dung Hai unlock passed');
 
+// 8. Regression assertions (TASK-101): server-time enforcement on wheel, setSkinEquipped in main.js, Flashback cancel restore
+sm.data = sm.createDefaults();
+sm.data.diamonds = 5000;
+sm.setServerTime(Date.UTC(2027, 2, 15, 5, 0, 0)); // March 15, 2027 -> off-season
+const offSeasonWheel = sm.rollChristmasWheel();
+assert.strictEqual(offSeasonWheel.ok, false, 'rollChristmasWheel() không truyền now phải tôn trọng giờ server');
+assert.strictEqual(offSeasonWheel.reason, 'event_ended', 'Từ chối quay vòng quay Noel khi giờ server là tháng 3');
+
+const mainSrc = fs.readFileSync(path.resolve(__dirname, '../js/core/main.js'), 'utf8');
+assert.strictEqual(/\bsm\.equipSkin\b/.test(mainSrc), false, 'main.js không gọi hàm không tồn tại sm.equipSkin');
+assert.ok(mainSrc.includes("sm.setSkinEquipped('nghi', 'noel_winter')"), 'main.js gọi đúng sm.setSkinEquipped cho quà Noel Nghị');
+
+let restoredChar = null;
+window.stageManager = { stageWidth: 2600 };
+sm.data.selectedCharacter = 'nghi';
+window.game = { state: 'PLAYING', player: { charId: 'dunghai', setCharacter(c) { restoredChar = c; } } };
+window.flashbackMission.isActive = true;
+window.flashbackMission._prevStageWidth = 2600;
+window.stageManager.stageWidth = 2400;
+window.flashbackMission.cancel();
+assert.strictEqual(window.flashbackMission.isActive, false, 'FlashbackMission.cancel() tắt isActive');
+assert.strictEqual(window.stageManager.stageWidth, 2600, 'FlashbackMission.cancel() khôi phục stageWidth');
+assert.strictEqual(restoredChar, 'nghi', 'FlashbackMission.cancel() khôi phục nhân vật đã chọn trước đó');
+console.log('✓ TEST 8: Regression checks (wheel server-time, main.js setSkinEquipped, flashback cancel restore) passed');
+
 console.log('\n================================================');
 console.log('ALL CHRISTMAS EVENT TESTS PASSED 100%!');
 console.log('================================================');

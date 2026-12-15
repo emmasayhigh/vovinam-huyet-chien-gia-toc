@@ -731,6 +731,11 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
             }
             this.updateCurrencyUI();
             if (outcome.skin) {
+              if (window.skeletalRenderer) window.skeletalRenderer._styles = {};
+              if (window.game?.player?.charId === 'vinhtam' && typeof window.game.player.setCharacter === 'function') {
+                window.game.player.setCharacter('vinhtam');
+              }
+              this.updateMenuPlayerBar();
               this.showToast('🎅 TRÚNG SKIN CHÍ TÔN: TRIỆU VINH TÂM — ÔNG GIÀ NOEL ĐẠI GIA!');
             } else if (outcome.slot) {
               this.showToast(`🎄 Trúng thưởng Giáng Sinh: ${outcome.slot.label}!`);
@@ -749,6 +754,14 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
         this.click();
         const giftRes = save.claimChristmasNghiGift();
         if (giftRes && giftRes.ok) {
+          if (window.skeletalRenderer) window.skeletalRenderer._styles = {};
+          if (window.game?.player?.charId === 'nghi' && typeof window.game.player.setCharacter === 'function') {
+            window.game.player.setCharacter('nghi');
+          }
+          this.updateMenuPlayerBar();
+          if (typeof window.refreshNotifXmasGiftUI === 'function') {
+            window.refreshNotifXmasGiftUI();
+          }
           this.showToast('🎁 Đã nhận miễn phí: Ngô Nhất Nghị — Tuần Lộc Đêm Đông!');
           this.renderShopItems('banner', { giftResult: giftRes });
         } else {

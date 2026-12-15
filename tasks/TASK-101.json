@@ -1,0 +1,38 @@
+{
+  "taskId": "TASK-101",
+  "title": "Self-audit bug fixes: Christmas gift/wheel server-time & equip sync, Flashback Game Over/Retry cleanup",
+  "objective": "Fix four verified gameplay/UI bugs: non-existent SaveManager.equipSkin call in #btn-notif-claim-nghi, OS-clock bypass in rollChristmasWheel(now = new Date()), Flashback Mission cleanup/retry on Game Over, and Christmas Shop visual sync on skin claim/win.",
+  "requestedBehavior": "Find and fix verified bugs cleanly without regressions.",
+  "allowedFiles": [
+    "tasks/TASK-101.json",
+    "js/core/save.js",
+    "js/core/main.js",
+    "js/features/flashback.js",
+    "js/ui/menu/collections.js",
+    "tests/test_christmas_event.js"
+  ],
+  "relatedFeatures": [
+    "FEAT-SHOP-001",
+    "FEAT-FLASHBACK-001",
+    "FEAT-UI-001"
+  ],
+  "dependencies": [
+    "SaveManager",
+    "FlashbackMission",
+    "ShopManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 15,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/test_christmas_event.js"
+  ],
+  "acceptanceCriteria": [
+    "Notification modal claim/equip button calls setSkinEquipped and syncs player/menu visuals",
+    "rollChristmasWheel() without arguments respects server-verified time via getChristmasWheelState()",
+    "Dying in Flashback Mission cleanly restarts Flashback on Retry or exits/restores stageWidth & character on Return to Menu",
+    "Christmas Shop claim & wheel skin wins sync skeletalRenderer styles, active player character, menu player bar, and notification UI",
+    "All 38 regression suites, 5/5 quality gates, and browser smoke test pass"
+  ]
+}

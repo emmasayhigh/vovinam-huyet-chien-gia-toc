@@ -46,7 +46,7 @@ class FlashbackMission {
   }
 
   startMission() {
-    this.cancel();
+    this.cancel({ keepCharacter: true });
     this.isActive = true;
     this.progress = 0;
     this.securityAlert = 0;
@@ -364,7 +364,8 @@ class FlashbackMission {
     }, 1500);
   }
 
-  cancel() {
+  cancel(opts = {}) {
+    const wasActive = this.isActive;
     this.isActive = false;
     this._choiceOpen = false;
     if (window.stageManager && this._prevStageWidth != null) {
@@ -374,6 +375,12 @@ class FlashbackMission {
     if (this._finishTimer) {
       clearTimeout(this._finishTimer);
       this._finishTimer = null;
+    }
+    if (wasActive && !opts.keepCharacter && window.game && window.game.player && window.game.player.charId === 'dunghai' && typeof window.game.player.setCharacter === 'function') {
+      const savedChar = (window.saveManager && window.saveManager.data && window.saveManager.data.selectedCharacter) || 'nghi';
+      if (savedChar !== 'dunghai') {
+        window.game.player.setCharacter(savedChar);
+      }
     }
   }
 

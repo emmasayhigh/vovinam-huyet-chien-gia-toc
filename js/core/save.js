@@ -1173,9 +1173,8 @@ class SaveManager {
     };
   }
 
-  rollChristmasWheel(now = new Date()) {
-    const d = now instanceof Date ? now : new Date(now);
-    const state = this.getChristmasWheelState(d);
+  rollChristmasWheel(now) {
+    const state = this.getChristmasWheelState(now);
     if (!state.active) return { ok: false, reason: 'event_ended' };
     if (state.allDone) return { ok: false, reason: 'complete' };
     const cost = state.nextCost;

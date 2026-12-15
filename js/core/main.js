@@ -203,17 +203,30 @@ window.addEventListener('DOMContentLoaded', () => {
   bind('btn-notif-claim-nghi', () => {
     const sm = window.saveManager;
     if (!sm) return;
+    const syncNghiNoelVisual = () => {
+      if (window.skeletalRenderer) window.skeletalRenderer._styles = {};
+      if (window.game?.player?.charId === 'nghi' && typeof window.game.player.setCharacter === 'function') {
+        window.game.player.setCharacter('nghi');
+      }
+      if (window.menuManager) {
+        if (typeof window.menuManager.updateMenuPlayerBar === 'function') {
+          window.menuManager.updateMenuPlayerBar();
+        }
+        if (typeof window.menuManager.renderCharacterGrid === 'function') {
+          window.menuManager.renderCharacterGrid();
+        }
+      }
+    };
     const owned = typeof sm.isSkinUnlocked === 'function' && sm.isSkinUnlocked('nghi', 'noel_winter');
     if (owned) {
-      if (typeof sm.equipSkin === 'function') sm.equipSkin('nghi', 'noel_winter');
+      if (typeof sm.setSkinEquipped === 'function') sm.setSkinEquipped('nghi', 'noel_winter');
+      syncNghiNoelVisual();
       if (window.uiManager) window.uiManager.showToast('🦌 Đã mặc skin Ngô Nhất Nghị: Tuần Lộc Đêm Đông!');
     } else if (typeof sm.claimChristmasNghiGift === 'function') {
       const res = sm.claimChristmasNghiGift();
       if (res && res.ok) {
+        syncNghiNoelVisual();
         if (window.uiManager) window.uiManager.showToast('🎁 Đã nhận miễn phí Skin Ngô Nhất Nghị: Tuần Lộc Đêm Đông!');
-        if (window.menuManager && typeof window.menuManager.renderCharacterGrid === 'function') {
-          window.menuManager.renderCharacterGrid();
-        }
       } else if (window.uiManager) {
         window.uiManager.showToast(res?.message || 'Chỉ mở nhận miễn phí vào ngày 24/12 & 25/12!');
       }
@@ -641,6 +654,9 @@ window.addEventListener('DOMContentLoaded', () => {
       } else if (window.game && window.game.isRaid && window.raidManager && window.raidManager.activeRaid) {
         const raidChal = window.raidManager.activeRaid;
         window.raidManager.launchRaid(raidChal.zone.id, raidChal.diff.id);
+      } else if (window.flashbackMission && window.flashbackMission.isActive) {
+        if (window.uiManager) window.uiManager.hideGameOver();
+        window.flashbackMission.startMission();
       } else {
         window.game.startStage(window.stageManager.currentStageIndex);
       }
@@ -663,6 +679,13 @@ window.addEventListener('DOMContentLoaded', () => {
         if (window.game.isRaid) {
           window.game.isRaid = false;
           if (window.raidManager) window.raidManager.cancel();
+        }
+        if (typeof window.game.returnToMenu === 'function') {
+          window.game.returnToMenu();
+          if (window.menuManager && typeof window.menuManager.updateMenuPlayerBar === 'function') {
+            window.menuManager.updateMenuPlayerBar();
+          }
+          return;
         }
         window.game.state = 'MENU';
       }
