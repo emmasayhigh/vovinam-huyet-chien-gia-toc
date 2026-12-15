@@ -1340,6 +1340,74 @@
           player.setState('idle');
         }
       }
+    },
+
+    // =========================================================================
+    // 8. HỖ TRỢ ĐỒNG MINH CHI VIỆN (ALLY SYSTEM)
+    // =========================================================================
+    ally: {
+      profile: {
+        id: 'vananh',
+        name: 'Phó Văn Anh',
+        title: 'Hậu Phương Thép',
+        icon: '🔫',
+        role: 'Hỏa Lực & Phá Định Lực',
+        roleColor: '#f59e0b',
+        styleType: 'boss_vananh',
+        speed: 210,
+        dmg: 70,
+        hp: 1200,
+        quote: 'Giữ vững đội hình — hỏa lực của ta lo phần phá giáp!',
+        activeSkill: {
+          name: 'Loạt Đạn Hắc Kim',
+          cd: '5.0s',
+          desc: 'Bắn loạt đạn tầm xa bào mòn Định Lực Boss và đẩy lùi kẻ địch.'
+        },
+        passiveAura: {
+          name: 'Hậu Phương Thép',
+          desc: 'Giảm 12% sát thương người chơi phải chịu khi Văn Anh có mặt.'
+        },
+        coopSkill: {
+          name: 'Hỏa Lực Tông Sư',
+          desc: 'Xả đạn áp chế rồi dồn trọng quyền kết liễu.'
+        }
+      },
+      coopBaseDamage: 240,
+      onSpawn(ally, player) {
+        if (player) player.allyDmgReduction = Math.max(player.allyDmgReduction || 0, 0.12);
+      },
+      onUpdate(ally, dt, player, enemies) {
+        if (player) player.allyDmgReduction = Math.max(player.allyDmgReduction || 0, 0.12);
+        if (ally.specialTimer >= 5.0) {
+          ally.specialTimer = 0;
+          if (window.effectManager) {
+            window.effectManager.createShockRing(ally.x, ally.y, '#f59e0b');
+            window.effectManager.addFloatingText('🔫 LOẠT ĐẠN HẮC KIM!', ally.x, ally.y - 155, 'crit');
+          }
+          (enemies || []).forEach((e) => {
+            if (!e || e.isDead) return;
+            if (Math.hypot(e.x - ally.x, e.y - ally.y) < 380) {
+              const isBossE = !!(e.isBoss || String(e.type || '').startsWith('boss_'));
+              if (isBossE && typeof e.poise === 'number') {
+                e.poise = Math.max(0, e.poise - 14);
+              }
+              e.takeDamage(isBossE ? 24 : 35, isBossE ? 0 : Math.sign((e.x || 0) - ally.x) * 6, false);
+              if (window.effectManager) {
+                window.effectManager.createHitSparks(e.x, (e.y || 580) - 55, 6, true);
+              }
+            }
+          });
+        }
+      },
+      onBasicAttack(ally, target, dmg, isBossTarget) {
+        if (isBossTarget && typeof target.poise === 'number') {
+          target.poise = Math.max(0, target.poise - 6);
+        }
+        target.takeDamage(dmg, isBossTarget ? 0 : (ally.facing || 1) * 5, false);
+        if (window.effectManager) {
+          window.effectManager.createHitSparks(target.x, (target.y || 580) - 55, 6, false);
+        }
+      }
     }
   });
 })();

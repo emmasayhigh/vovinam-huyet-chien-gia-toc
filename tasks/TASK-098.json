@@ -1,0 +1,61 @@
+{
+  "taskId": "TASK-098",
+  "title": "Christmas Seasonal Skins (Vinh Tam Mythic Noel & Nghi Dec 24-25 Gift), 12-Slot Elimination Wheel, and Act II Teaser",
+  "objective": "Add Mythic (Red) Christmas skin for Trieu Vinh Tam with full gift/snowball/sleigh-elf VFX and victory, Rare Dec 24-25 gift skin for Ngo Nhat Nghi, 12-slot elimination diamond wheel (active through Dec 31 23:59:59) inside the Event Banner, Act II teaser news/notif, and regression tests.",
+  "requestedBehavior": "Implement Christmas seasonal skins, 12-slot elimination diamond wheel that auto-ends at end of month, Dec 24-25 free Nghi skin, and Act II teaser.",
+  "allowedFiles": [
+    "tasks/TASK-097.json",
+    "tasks/TASK-098.json",
+    "assets/images/characters/char_vinhtam_noel.jpg",
+    "assets/images/characters/char_nghi_noel.jpg",
+    "js/data/skins.js",
+    "js/core/save.js",
+    "js/core/account.js",
+    "js/core/game.js",
+    "js/core/gameFlow.js",
+    "js/core/gameRender.js",
+    "js/entities/allySystem.js",
+    "js/entities/animation/animationBody.js",
+    "js/entities/player/playerBase.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/daotu.js",
+    "js/entities/characters/vinhtam.js",
+    "js/ui/menu/charselect/charSelectDeployment.js",
+    "js/ui/training/trainingManagerOverlay.js",
+    "js/ui/menu/collections.js",
+    "js/features/raid.js",
+    "css/menu.css",
+    "index.html",
+    "start_game.bat",
+    "server-gifts.js",
+    "tests/test_ally_select_screen.js",
+    "tests/test_modular_characters_and_stage_flow.js",
+    "tests/test_skin_registry_and_cloud_auth.js",
+    "tests/test_christmas_event.js"
+  ],
+  "relatedFeatures": [
+    "FEAT-SAV-001",
+    "FEAT-UI-001",
+    "FEAT-ACC-001"
+  ],
+  "dependencies": [
+    "SkinRegistry",
+    "SaveManager",
+    "MenuManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 100,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/test_christmas_event.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "acceptanceCriteria": [
+    "Triệu Vinh Tâm Mythic Christmas skin (skin_vinhtam_noel_santa) renders Christmas gift boxes, blizzard bells, Santa sleigh + elves throwing gifts on Ultimate [I], and festive victory pose",
+    "Ngô Nhất Nghị Rare Christmas skin (skin_nghi_noel_winter) is claimable free on Dec 24-25 and persists through SaveManager.sanitize",
+    "12-slot elimination diamond wheel removes won slots without duplicates, auto-expires after Dec 31 23:59:59, and sits in a dedicated event sub-tab alongside Ma Quỷ Dân Gian Ký",
+    "All 38 regression suites and 5/5 quality gates pass"
+  ]
+}

@@ -354,6 +354,7 @@ class RemotePlayer extends (window.Player || Object) {
         this.state === 'victory_sieutrom' ||
         this.state === 'victory_namcheo_v2' ||
         this.state === 'victory_daotu_cyberpunk' ||
+        this.state === 'victory_noel_santa' ||
         this.state === 'oni_slash_suspend'
       ));
       if (!lockedInVictory) {
@@ -3957,6 +3958,9 @@ class OnlineManager {
     const loserEntity = iWon ? this.remotePlayer : (g && g.player);
     let isOniVictory = false;
     let isPhantomVictory = false;
+    let isNamCheoV2Victory = false;
+    let isCyberDaoTuVictory = false;
+    let isNoelSantaVictory = false;
 
     if (loserEntity) {
       loserEntity.vx = 0;
@@ -3971,10 +3975,11 @@ class OnlineManager {
       winnerEntity.isAttacking = false;
       isOniVictory = winnerEntity.charId === 'thienkhanh' && winnerEntity.equippedSkin === 'quydaxoa';
       isPhantomVictory = winnerEntity.charId === 'vananh' && winnerEntity.equippedSkin === 'sieutrom';
-      const isNamCheoV2Victory = winnerEntity.charId === 'bichlam' && winnerEntity.equippedSkin === 'namcheo_v2';
-      const isCyberDaoTuVictory = winnerEntity.charId === 'daotu' && winnerEntity.equippedSkin === 'cyberpunk';
-      const vState = isOniVictory ? 'victory_quydaxoa' : (isPhantomVictory ? 'victory_sieutrom' : (isNamCheoV2Victory ? 'victory_namcheo_v2' : (isCyberDaoTuVictory ? 'victory_daotu_cyberpunk' : 'victory')));
-      const vDur = isOniVictory ? 4.65 : (isPhantomVictory ? 4.25 : (isNamCheoV2Victory ? 4.35 : (isCyberDaoTuVictory ? 4.55 : 2.1)));
+      isNamCheoV2Victory = winnerEntity.charId === 'bichlam' && winnerEntity.equippedSkin === 'namcheo_v2';
+      isCyberDaoTuVictory = winnerEntity.charId === 'daotu' && winnerEntity.equippedSkin === 'cyberpunk';
+      isNoelSantaVictory = winnerEntity.charId === 'vinhtam' && winnerEntity.equippedSkin === 'noel_santa';
+      const vState = isOniVictory ? 'victory_quydaxoa' : (isPhantomVictory ? 'victory_sieutrom' : (isNamCheoV2Victory ? 'victory_namcheo_v2' : (isCyberDaoTuVictory ? 'victory_daotu_cyberpunk' : (isNoelSantaVictory ? 'victory_noel_santa' : 'victory'))));
+      const vDur = isOniVictory ? 4.65 : (isPhantomVictory ? 4.25 : (isNamCheoV2Victory ? 4.35 : (isCyberDaoTuVictory ? 4.55 : (isNoelSantaVictory ? 4.2 : 2.1))));
       if (typeof winnerEntity.setState === 'function') {
         winnerEntity.setState(vState, vDur);
       } else {
@@ -4052,7 +4057,11 @@ class OnlineManager {
       p2Pct: pct(p2Ent)
     };
 
-    const delayMs = isOniVictory ? 4750 : (isPhantomVictory ? 4350 : 1850);
+    const delayMs = isOniVictory ? 4750
+      : (isCyberDaoTuVictory ? 4650
+        : (isNamCheoV2Victory ? 4450
+          : (isPhantomVictory ? 4350
+            : (isNoelSantaVictory ? 4400 : 1850))));
     this._pvpBookTimer = setTimeout(() => {
       this._pvpBookTimer = null;
       this._openPvpResultBook(summary);

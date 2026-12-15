@@ -13,6 +13,9 @@ const ALLIES_LIST = [
   { id: 'huavudai', name: 'Hứa Vũ Đại', fullName: 'Hứa Vũ Đại (Ông Trùm Mạng Lưới)', icon: '⚜', role: 'Chiến Thuật & Bom Khói', roleColor: '#a855f7', image: 'assets/images/characters/char_huavudai.png' },
   { id: 'giangmanh', name: 'Giang Mạnh', fullName: 'Ngô Giang Mạnh (Chủ Gia Tộc Họ Ngô)', icon: '❄', role: 'Phản Đòn & Băng Tê Liệt', roleColor: '#38bdf8', image: 'assets/images/characters/char_giangmanh.png' },
   { id: 'danempho', name: 'Đàn Em Họ Phó', fullName: 'Đàn Em Họ Phó (Kiến Trúc Sư Hack EMP)', icon: '⚡', isSpecial: true, role: 'Khống Chế & Tê Liệt', roleColor: '#00d2ff', image: 'assets/images/characters/char_danempho.png' },
+  { id: 'nghi', name: 'Nhất Nghị', fullName: 'Ngô Nhất Nghị (Sát Thần Vovinam)', icon: '🐉', role: 'Tăng Nộ & Đột Kích', roleColor: '#38bdf8', image: 'assets/images/characters/char_hero_nghi.png' },
+  { id: 'vananh', name: 'Văn Anh', fullName: 'Phó Văn Anh (Hậu Phương Thép)', icon: '🔫', role: 'Hỏa Lực & Phá Định Lực', roleColor: '#f59e0b', image: 'assets/images/characters/char_vananh.png' },
+  { id: 'daotu', name: 'Đào Tử', fullName: 'Ngô Đào Tử (Thái Cực Ngư Ông)', icon: '🎣', role: 'Kéo Địch & Hồi Phục', roleColor: '#06b6d4', image: 'assets/images/characters/char_daotu.png' },
   { id: 'none', name: 'Độc Hành', fullName: 'Chiến Đấu Độc Hành (Không Trợ Lực)', icon: '✵', isSpecial: true, role: 'Thử Thách Bản Lĩnh', roleColor: '#c084fc' }
 ];
 
@@ -136,12 +139,15 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
     // Gán sự kiện phím & nút
     this.initAllySelectEvents();
 
-    // Lấy đồng minh hiện tại: nếu đang chọn trùng với võ sĩ xuất trận -> tự động reset về 'auto'
+    // Lấy đồng minh hiện tại: nếu trùng võ sĩ xuất trận hoặc chưa mở khóa -> tự động reset về 'auto'
     let currentSelected = (window.saveManager && window.saveManager.data && window.saveManager.data.selectedAlly) 
       || (window.allyManager && window.allyManager.selectedAllyId) 
       || 'auto';
 
-    if (currentSelected === this.selectedChar) {
+    const allyUnlocked = currentSelected === 'auto' || currentSelected === 'none'
+      || !(window.saveManager && typeof window.saveManager.isAllyUnlocked === 'function')
+      || window.saveManager.isAllyUnlocked(currentSelected);
+    if (currentSelected === this.selectedChar || !allyUnlocked) {
       currentSelected = 'auto';
       if (window.saveManager) window.saveManager.setSelectedAlly('auto');
       if (window.allyManager) window.allyManager.selectedAllyId = 'auto';
@@ -277,7 +283,8 @@ class MenuManagerCharSelectDeployment extends window.MenuManagerCharSelectDemo {
         } else if (syn && syn.tier === 'unpaired' && Array.isArray(syn.recommended) && syn.recommended.length > 0) {
           const namesMap = {
             bichlam: 'Bích Lâm', hoanganh: 'Hoàng Anh', dunghai: 'Dung Hải',
-            dinhan: 'Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Giang Mạnh', danempho: 'Đàn Em Họ Phó'
+            dinhan: 'Đình An', huavudai: 'Hứa Vũ Đại', giangmanh: 'Giang Mạnh', danempho: 'Đàn Em Họ Phó',
+            nghi: 'Nhất Nghị', vananh: 'Văn Anh', daotu: 'Đào Tử'
           };
           comboSynEl.textContent = 'Gợi ý Duyên: ' + syn.recommended.map(r => namesMap[r.allyId] || r.allyId).join(' • ');
           comboSynEl.style.color = '#94a3b8';

@@ -25,6 +25,7 @@
     'controls-modal',
     'credits-modal',
     'notif-modal',
+    'xmas-nghi-event-splash',
     'mail-modal',
     'quests-modal',
     'friends-modal',

@@ -718,6 +718,69 @@
           player.setState('idle');
         }
       }
+    },
+
+    // =========================================================================
+    // 8. HỖ TRỢ ĐỒNG MINH CHI VIỆN (ALLY SYSTEM)
+    // =========================================================================
+    ally: {
+      profile: {
+        id: 'nghi',
+        name: 'Ngô Nhất Nghị',
+        title: 'Sát Thần Vovinam',
+        icon: '🐉',
+        role: 'Tăng Nộ & Long Hổ Đột Kích',
+        roleColor: '#38bdf8',
+        styleType: 'player',
+        speed: 245,
+        dmg: 72,
+        hp: 1180,
+        quote: 'Việt Võ Đạo không lùi bước — để ta mở đường cùng ngươi!',
+        activeSkill: {
+          name: 'Song Long Xung Kích',
+          cd: '4.5s',
+          desc: 'Lao tới tung đòn Long Hổ phá giáp và tiếp thêm +20 Nộ cho người chơi.'
+        },
+        passiveAura: {
+          name: 'Chính Khí Vovinam',
+          desc: 'Tăng +15% tốc độ tích Nộ khi đồng hành chiến đấu.'
+        },
+        coopSkill: {
+          name: 'Long Hổ Song Tuyệt',
+          desc: 'Phối hợp liên hoàn quyền cước hất văng kẻ địch trước mặt.'
+        }
+      },
+      coopBaseDamage: 245,
+      onSpawn(ally, player) {
+        if (player) player.allyEnergyRate = Math.max(player.allyEnergyRate || 1, 1.15);
+      },
+      onUpdate(ally, dt, player, enemies) {
+        if (player) player.allyEnergyRate = Math.max(player.allyEnergyRate || 1, 1.15);
+        if (ally.specialTimer >= 4.5) {
+          ally.specialTimer = 0;
+          if (player && typeof player.addEnergy === 'function') player.addEnergy(20);
+          if (window.effectManager) {
+            window.effectManager.createShockRing(ally.x, ally.y, '#38bdf8');
+            window.effectManager.addFloatingText('🐉 SONG LONG TIẾP NỘ +20!', ally.x, ally.y - 155, 'crit');
+          }
+          (enemies || []).forEach((e) => {
+            if (!e || e.isDead) return;
+            if (Math.hypot(e.x - ally.x, e.y - ally.y) < 260) {
+              const isBossE = !!(e.isBoss || String(e.type || '').startsWith('boss_'));
+              e.takeDamage(isBossE ? 20 : 40, isBossE ? 0 : (ally.facing || 1) * 5, false);
+              if (!isBossE && typeof e.setState === 'function') e.setState('hurt', 0.35);
+            }
+          });
+        }
+      },
+      onBasicAttack(ally, target, dmg, isBossTarget) {
+        target.takeDamage(dmg, isBossTarget ? 0 : (ally.facing || 1) * 7, !isBossTarget);
+        if (window.audioManager) window.audioManager.playPunch();
+        if (window.effectManager) {
+          window.effectManager.createHitSparks(target.x, (target.y || 580) - 55, 7, false);
+          window.effectManager.addFloatingText('LONG QUYỀN!', target.x, target.y - 135, 'crit');
+        }
+      }
     }
   });
 })();

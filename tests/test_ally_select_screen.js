@@ -216,19 +216,19 @@ assert.strictEqual(allyModal.classList.contains('hidden'), false, '#ally-select-
 assert.strictEqual(csModal.classList.contains('hidden'), true, '#char-select-modal phải bị ẩn');
 
 const rosterCount = document.getElementById('ally-roster-count');
-assert.strictEqual(rosterCount.textContent, '9', 'Số lượng đồng minh trong tab phải là 9');
+assert.strictEqual(rosterCount.textContent, '12', 'Số lượng đồng minh trong tab phải là 12');
 
 const fighterName = document.getElementById('ally-selected-hero-name');
 assert.strictEqual(fighterName.textContent, 'Đình Bích Lâm (Mãnh Tướng)', 'Võ sĩ xuất trận phải hiển thị đúng Bích Lâm');
 
-console.log('✓ openAllySelect() cập nhật modal, số lượng roster (9) và badge võ sĩ chuẩn xác!');
+console.log('✓ openAllySelect() cập nhật modal, số lượng roster (12) và badge võ sĩ chuẩn xác!');
 
 // -----------------------------------------------------------------------------
-// TEST 2.2: renderAllyDockPills tạo 9 thẻ dạng cs-card với avatar và cờ hero-busy
+// TEST 2.2: renderAllyDockPills tạo 12 thẻ dạng cs-card với avatar và cờ hero-busy
 // -----------------------------------------------------------------------------
 console.log('\n[TEST 2.2: renderAllyDockPills tạo các thẻ chuẩn cs-card và gán cờ hero-busy]');
 const dockPills = document.getElementById('ally-dock-pills');
-assert.strictEqual(dockPills.children.length, 9, 'Phải render đúng 9 thẻ đồng minh trong grid');
+assert.strictEqual(dockPills.children.length, 12, 'Phải render đúng 12 thẻ đồng minh trong grid');
 
 // Kiểm tra cấu trúc từng thẻ
 dockPills.children.forEach(card => {
@@ -268,7 +268,11 @@ assert.ok(soloCard && soloCard.classList.contains('ally-card-solo'), 'Thẻ Solo
 const soloThumb = soloCard.children.find(c => c.classList && c.classList.contains('cs-card-thumb-wrap'));
 assert.ok(soloThumb.innerHTML.includes('ally-solo-thumb-art'), 'Thẻ Solo phải có võ đồ riêng ally-solo-thumb-art');
 
-console.log('✓ 9 thẻ đồng minh dạng cs-card được render hoàn hảo với đầy đủ banner, avatar và cờ hero-busy!');
+assert.ok(dockPills.children.some(c => c.dataset.allyId === 'nghi'), 'Phải có thẻ đồng minh Ngô Nhất Nghị');
+assert.ok(dockPills.children.some(c => c.dataset.allyId === 'vananh'), 'Phải có thẻ đồng minh Phó Văn Anh');
+assert.ok(dockPills.children.some(c => c.dataset.allyId === 'daotu'), 'Phải có thẻ đồng minh Ngô Đào Tử');
+
+console.log('✓ 12 thẻ đồng minh dạng cs-card được render hoàn hảo với đầy đủ banner, avatar và cờ hero-busy!');
 
 // -----------------------------------------------------------------------------
 // TEST 2.3: cycleAlly() chuyển đổi đồng minh và tự động bỏ qua hero-busy

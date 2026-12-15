@@ -8,17 +8,26 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #080c14;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  flex: 1;
+  min-height: 0;
+  background: #0d0c0a;
+  border: 1px solid rgba(200, 155, 60, 0.22);
+  border-radius: 6px;
   overflow: hidden;
+}
+
+.graph-container canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .graph-instructions {
   font-size: 12px;
-  color: #94a3b8;
+  color: #9b9284;
   margin-bottom: 10px;
   text-align: center;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -27,37 +36,37 @@
 .questions-container {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  height: calc(92vh - 215px);
-  max-height: 480px;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 8px;
   text-align: left;
 }
 
 .questions-header {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(200, 155, 60, 0.18);
   padding-bottom: 10px;
 }
 .questions-header h3 {
-  font-size: 18px;
-  color: #ffd700;
+  font-size: 17px;
+  color: #e2be6c;
   font-family: var(--font-display);
 }
 .questions-header p {
   font-size: 12px;
-  color: #94a3b8;
+  color: #9b9284;
 }
 
 .question-card {
-  background: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 16px;
+  background: #161411;
+  border: 1px solid rgba(235, 227, 213, 0.1);
+  border-radius: 6px;
+  padding: 16px 18px;
 }
 .question-card.solved {
-  border-color: #10b981;
-  background: rgba(6, 78, 59, 0.2);
+  border-color: rgba(61, 122, 90, 0.55);
+  background: rgba(61, 122, 90, 0.1);
 }
 
 .q-card-head {
@@ -67,85 +76,153 @@
   margin-bottom: 10px;
 }
 .q-number {
-  font-size: 11px;
-  color: #f59e0b;
+  font-size: 10.5px;
+  color: #c89b3c;
   font-weight: 800;
+  letter-spacing: 0.8px;
 }
 .q-card-head h4 {
   font-size: 14px;
-  color: #f8fafc;
+  color: #ebe3d5;
   flex-grow: 1;
   margin: 0 14px;
 }
 .q-status-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: #374151;
-  color: #9ca3af;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: #24211c;
+  color: #8c8478;
 }
 .question-card.solved .q-status-badge {
-  background: #065f46;
-  color: #34d399;
+  background: rgba(61, 122, 90, 0.25);
+  color: #7ac79b;
+  border: 1px solid rgba(61, 122, 90, 0.45);
 }
 
 .q-answer {
-  font-size: 13px;
-  color: #e2e8f0;
-  line-height: 1.6;
+  font-size: 12.5px;
+  color: #ded5c6;
+  line-height: 1.65;
 }
 .q-locked-hint {
   font-size: 12px;
-  color: #64748b;
+  color: #8c8478;
   font-style: italic;
 }
 
 /* ==========================================================================
-   FLASHBACK TAB
+   FLASHBACK TAB (HỒI ỨC DUNG HẢI — TỔ ĐÌNH ĐÊM MƯA)
    ========================================================================== */
 .flashback-intro-card {
-  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.95) 100%);
-  border: 1px solid rgba(229, 169, 60, 0.4);
-  border-radius: 10px;
-  padding: 30px;
-  text-align: center;
-  max-width: 600px;
-  margin: 40px auto;
+  background: #151310;
+  border: 1px solid rgba(200, 155, 60, 0.34);
+  border-radius: 8px;
+  overflow: hidden;
+  max-width: 780px;
+  width: 100%;
+  margin: auto;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+  text-align: left;
+}
+.fb-visual-banner {
+  position: relative;
+  height: 185px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(200, 155, 60, 0.25);
+}
+.fb-visual-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+}
+.fb-visual-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 14, 12, 0.18) 0%, rgba(15, 14, 12, 0.88) 100%);
+}
+.fb-visual-caption {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 14px;
 }
 .fb-badge {
-  color: #00d2ff;
-  font-size: 11px;
+  display: inline-block;
+  color: #e2be6c;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
+  letter-spacing: 1.8px;
+  margin-bottom: 4px;
 }
-.flashback-intro-card h3 {
+.fb-visual-caption h3 {
   font-family: var(--font-display);
-  font-size: 24px;
-  color: #ffd700;
+  font-size: 22px;
+  color: #f5ebd6;
+  margin: 0;
+}
+.fb-card-body {
+  padding: 18px 24px 22px;
+}
+.fb-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 11.5px;
+  color: #b4aa9a;
+  padding-bottom: 12px;
   margin-bottom: 12px;
+  border-bottom: 1px solid rgba(235, 227, 213, 0.08);
+}
+.fb-meta-strip strong {
+  color: #c89b3c;
 }
 .flashback-intro-card p {
-  font-size: 13px;
-  color: #cbd5e1;
-  line-height: 1.6;
-  margin-bottom: 20px;
+  font-size: 12.5px;
+  color: #d6cbb8;
+  line-height: 1.65;
+  margin-bottom: 16px;
 }
 .fb-requirements {
-  background: rgba(0, 0, 0, 0.4);
+  background: #1b1814;
+  border: 1px solid rgba(200, 155, 60, 0.18);
   border-radius: 6px;
-  padding: 12px;
-  margin-bottom: 24px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
   font-size: 12px;
-  color: #94a3b8;
+  color: #9b9284;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+.fb-requirements .req-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fb-requirements .req-item strong {
+  color: #ebe3d5;
+}
+.fb-requirements .req-item.done strong {
+  color: #7ac79b;
+}
+.fb-actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .fb-actions .btn {
-  padding: 12px 28px;
-  font-size: 14px;
+  padding: 11px 26px;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  background: linear-gradient(135deg, #991b1b, #b45309);
+  border: 1px solid #c89b3c;
+  color: #fef3c7;
+}
+.fb-actions .btn:hover {
+  filter: brightness(1.08);
 }
 
 /* ==========================================================================

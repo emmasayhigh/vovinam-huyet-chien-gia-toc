@@ -140,7 +140,7 @@ class GameRender extends window.GameStory {
         // Kéo nhẹ góc máy lên cao để thu trọn Cổng Địa Ngục & dáng đứng Chúa Tể Hỏa Ngục
         const gateReveal = vp < 0.16 ? 0 : Math.min(1, (vp - 0.16) / 0.24);
         focusOffsetY = 78 + 38 * gateReveal;
-      } else if (w.state === 'victory_daotu_cyberpunk') {
+      } else if (w.state === 'victory_daotu_cyberpunk' || w.state === 'victory_noel_santa') {
         const vp = Math.max(0, Math.min(1, (w.animTime || 0) / (w.stateDuration || 4.55)));
         const gateReveal = vp < 0.16 ? 0 : Math.min(1, (vp - 0.16) / 0.24);
         focusOffsetY = 78 + 42 * gateReveal;
@@ -177,6 +177,9 @@ class GameRender extends window.GameStory {
     }
     if (window.effectManager && typeof window.effectManager.renderCyberpunkBackdrop === 'function' && !inMenu) {
       window.effectManager.renderCyberpunkBackdrop(this.ctx, this.width, this.height, this.camera);
+    }
+    if (window.effectManager && typeof window.effectManager.renderNoelSantaBackdrop === 'function' && !inMenu) {
+      window.effectManager.renderNoelSantaBackdrop(this.ctx, this.width, this.height);
     }
 
     // 1b. Vẽ Vũ khí rơi trên nền đất

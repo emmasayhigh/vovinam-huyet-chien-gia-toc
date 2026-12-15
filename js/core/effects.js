@@ -68,6 +68,10 @@ class EffectManager {
     this._getEffectSprite('namcheo_v2_tsunami', 'assets/images/effects/namcheo_v2_tsunami.png');
     this._getEffectSprite('namcheo_v2_jaw', 'assets/images/effects/namcheo_v2_jaw.png');
     this._getEffectSprite('namcheo_v2_river_dock', 'assets/images/effects/namcheo_v2_river_dock.jpg');
+    this._getEffectSprite('vinhtam_noel_backdrop', 'assets/images/effects/vinhtam_noel_backdrop.jpg');
+    this._getEffectSprite('vinhtam_santaSleigh', 'assets/images/effects/vinhtam_santa_sleigh.png');
+    this._noelSantaBackdropTimer = 0;
+    this._noelSantaBackdropMax = 2.8;
   }
 
   /**
@@ -150,6 +154,11 @@ class EffectManager {
   triggerNamCheoV2RiverBackdrop(duration = 2.6) {
     this._namCheoV2RiverTimer = Math.max(this._namCheoV2RiverTimer || 0, duration);
     this._namCheoV2RiverMax = Math.max(this._namCheoV2RiverMax || 0, duration);
+  }
+
+  triggerNoelSantaBackdrop(duration = 2.8) {
+    this._noelSantaBackdropTimer = Math.max(this._noelSantaBackdropTimer || 0, duration);
+    this._noelSantaBackdropMax = Math.max(this._noelSantaBackdropMax || 0, duration);
   }
 
   triggerOniInfernalDomain(mode = 'ultimate', duration = 2.45) {
@@ -1471,6 +1480,7 @@ class EffectManager {
     this.finisherCutIn = null;
     this._phantomCityTimer = 0;
     this._namCheoV2RiverTimer = 0;
+    this._noelSantaBackdropTimer = 0;
     this._crimsonScreenAlpha = 0;
     this._crimsonScreenHold = 0;
     this._crimsonScreenSlice = 0;
@@ -2582,6 +2592,9 @@ class EffectManager {
     }
     if ((this._namCheoV2RiverTimer || 0) > 0) {
       this._namCheoV2RiverTimer = Math.max(0, this._namCheoV2RiverTimer - rawDt);
+    }
+    if ((this._noelSantaBackdropTimer || 0) > 0) {
+      this._noelSantaBackdropTimer = Math.max(0, this._noelSantaBackdropTimer - rawDt);
     }
     if ((this._oniDomainTimer || 0) > 0) {
       this._oniDomainTimer = Math.max(0, this._oniDomainTimer - rawDt);
@@ -6595,6 +6608,57 @@ class EffectManager {
     overlay.addColorStop(1, `rgba(2, 6, 23, ${0.42 * alpha})`);
     ctx.fillStyle = overlay;
     ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // Nền Đêm Giáng Sinh Tuyết Rơi cho Chiêu Cuối & Chiến Thắng Triệu Vinh Tâm Noel Đỏ
+  renderNoelSantaBackdrop(ctx, width, height) {
+    if (!this._noelSantaBackdropTimer || this._noelSantaBackdropTimer <= 0) return;
+    const maxT = Math.max(0.5, this._noelSantaBackdropMax || 2.8);
+    const rem = this._noelSantaBackdropTimer;
+    const elapsed = maxT - rem;
+    const fadeIn = Math.min(1, elapsed / 0.25);
+    const fadeOut = Math.min(1, rem / 0.45);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const spr = this._getEffectSprite('vinhtam_noel_backdrop', 'assets/images/effects/vinhtam_noel_backdrop.jpg');
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+    ctx.save();
+    ctx.globalAlpha = 0.90 * alpha;
+    if (spr) {
+      const sw = spr.width || 1280;
+      const sh = spr.height || 720;
+      const scale = Math.max(width / sw, height / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      ctx.drawImage(spr, (width - dw) * 0.5, (height - dh) * 0.5, dw, dh);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, `rgba(12, 20, 52, ${0.9 * alpha})`);
+      sky.addColorStop(1, `rgba(18, 28, 60, ${0.9 * alpha})`);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Lớp phủ ấm đèn lồng + tuyết rơi nhẹ tạo chiều sâu trước nhân vật
+    const overlay = ctx.createLinearGradient(0, 0, 0, height);
+    overlay.addColorStop(0, `rgba(10, 16, 42, ${0.22 * alpha})`);
+    overlay.addColorStop(0.62, `rgba(15, 23, 42, ${0.14 * alpha})`);
+    overlay.addColorStop(1, `rgba(12, 10, 18, ${0.46 * alpha})`);
+    ctx.fillStyle = overlay;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.globalAlpha = 0.72 * alpha;
+    for (let i = 0; i < 36; i++) {
+      const fx = ((i * 97.3 + now * (22 + (i % 5) * 6) + Math.sin(now * 1.4 + i) * 18) % (width + 40)) - 20;
+      const fy = ((i * 53.7 + now * (48 + (i % 4) * 14)) % (height + 30)) - 15;
+      const r = 1.6 + (i % 3) * 1.1;
+      ctx.fillStyle = (i % 6 === 0) ? 'rgba(253, 224, 71, 0.75)' : 'rgba(248, 250, 252, 0.85)';
+      ctx.beginPath();
+      ctx.arc(fx, fy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

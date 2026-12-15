@@ -187,12 +187,13 @@ class MenuManagerBase {
     on('btn-campaign-hub', () => this.showCampaignHub());
     on('btn-campaign-close', () => this.hideCampaignHub());
     on('btn-campaign-close-x', () => this.hideCampaignHub());
-    on('btn-campaign-opening', (e) => {
-      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    on('btn-settings-opening', () => {
       if (window.cinematicPlayer) window.cinematicPlayer.play('opening');
     });
-    on('btn-campaign-ending', (e) => {
-      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    on('btn-settings-opening2', () => {
+      if (window.cinematicPlayer) window.cinematicPlayer.play('opening2');
+    });
+    on('btn-settings-ending', () => {
       if (window.cinematicPlayer) window.cinematicPlayer.play('ending');
     });
     const startCampaignStage = (stageNum) => {
@@ -405,12 +406,6 @@ class MenuManagerBase {
     on('btn-ending-close-x', () => this.hideAll());
     on('btn-chronicles-close', () => this.closeChronicles());
     on('btn-chronicles-close-x', () => this.closeChronicles());
-    on('btn-chron-opening', () => {
-      if (window.cinematicPlayer) window.cinematicPlayer.play('opening');
-    });
-    on('btn-chron-ending', () => {
-      if (window.cinematicPlayer) window.cinematicPlayer.play('ending');
-    });
 
     on('btn-chronicles', () => this.showChronicles('docs', { fromCampaignHub: false }));
     on('btn-quick-chronicles', () => this.showChronicles('docs', { fromCampaignHub: false }));

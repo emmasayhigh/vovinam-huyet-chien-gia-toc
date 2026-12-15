@@ -125,16 +125,121 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window.bossRushManager) window.bossRushManager.showMenu({ fromCampaignHub: false });
   });
 
-  // Modal Thông Báo & Cập Nhật v5.22
+  // Modal Thông Báo & Cập Nhật + Quà Giáng Sinh Ngô Nhất Nghị (24 & 25/12)
   const notifModal = document.getElementById('notif-modal');
-  bind('btn-top-notif', () => { if (notifModal) notifModal.classList.remove('hidden'); });
+  const xmasSplash = document.getElementById('xmas-nghi-event-splash');
+
+  window.syncServerTime = async function () {
+    const sm = window.saveManager;
+    if (!sm || typeof sm.setServerTime !== 'function' || typeof fetch !== 'function') return false;
+    try {
+      let res = await fetch(`${window.location.origin}/index.html?ts=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+      let dateHeader = res.headers && res.headers.get ? res.headers.get('date') : null;
+      if (!dateHeader) {
+        res = await fetch(`${window.location.origin}/index.html?ts=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        dateHeader = res.headers && res.headers.get ? res.headers.get('date') : null;
+      }
+      if (dateHeader) {
+        const parsed = Date.parse(dateHeader);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          sm.setServerTime(parsed);
+          if (typeof window.applySeasonalMenuTheme === 'function') window.applySeasonalMenuTheme();
+          window.refreshNotifXmasGiftUI();
+          window.maybeShowXmasNghiSplash();
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  window.refreshNotifXmasGiftUI = function () {
+    const sm = window.saveManager;
+    const btn = document.getElementById('btn-notif-claim-nghi');
+    const desc = document.getElementById('notif-xmas-gift-desc');
+    if (!btn || !sm) return;
+    const owned = !!(typeof sm.isSkinUnlocked === 'function' && sm.isSkinUnlocked('nghi', 'noel_winter'));
+    const equipped = owned && typeof sm.isSkinEquipped === 'function' && sm.isSkinEquipped('nghi', 'noel_winter');
+    const verified = !!(typeof sm.isServerTimeVerified === 'function' && sm.isServerTimeVerified());
+    const giftDays = !!(typeof sm.isChristmasGiftDays === 'function' && sm.isChristmasGiftDays());
+    if (owned) {
+      btn.disabled = equipped;
+      btn.textContent = equipped ? '✔ ĐÃ NHẬN & ĐANG MẶC' : '🦌 MẶC SKIN NGAY';
+      if (desc) desc.innerHTML = 'Bạn đã sở hữu trang phục <strong>Ngô Nhất Nghị: Tuần Lộc Đêm Đông</strong>!';
+    } else if (verified && giftDays) {
+      btn.disabled = false;
+      btn.textContent = '🎁 NHẬN QUÀ MIỄN PHÍ';
+      if (desc) desc.innerHTML = 'Hôm nay là <strong>24–25/12</strong> (theo giờ máy chủ)! Bấm để nhận miễn phí skin Giáng Sinh cho Ngô Nhất Nghị.';
+    } else {
+      btn.disabled = true;
+      btn.textContent = '⏳ MỞ NHẬN NGÀY 24 & 25/12';
+      if (desc) desc.innerHTML = 'Đăng nhập đúng ngày <strong>24/12</strong> hoặc <strong>25/12</strong> (xác thực theo giờ máy chủ, không áp dụng đổi ngày thiết bị) để nhận miễn phí!';
+    }
+  };
+
+  window.maybeShowXmasNghiSplash = function () {
+    const sm = window.saveManager;
+    if (!xmasSplash || !sm || window._xmasNghiSplashShown) return;
+    const gate = document.getElementById('login-gate-overlay');
+    if (gate && !gate.classList.contains('hidden')) return;
+    const verified = typeof sm.isServerTimeVerified === 'function' ? sm.isServerTimeVerified() : false;
+    const isGiftDay = typeof sm.isChristmasGiftDays === 'function' ? sm.isChristmasGiftDays() : false;
+    const owned = typeof sm.isSkinUnlocked === 'function' ? sm.isSkinUnlocked('nghi', 'noel_winter') : false;
+    if (verified && isGiftDay && !owned) {
+      window._xmasNghiSplashShown = true;
+      xmasSplash.classList.remove('hidden');
+    }
+  };
+
+  bind('btn-top-notif', () => {
+    window.refreshNotifXmasGiftUI();
+    if (typeof window.syncServerTime === 'function' && !(window.saveManager && window.saveManager.isServerTimeVerified())) {
+      window.syncServerTime();
+    }
+    if (notifModal) notifModal.classList.remove('hidden');
+  });
   bind('btn-notif-close-x', () => { if (notifModal) notifModal.classList.add('hidden'); });
   bind('btn-notif-confirm', () => { if (notifModal) notifModal.classList.add('hidden'); });
+  bind('btn-notif-claim-nghi', () => {
+    const sm = window.saveManager;
+    if (!sm) return;
+    const owned = typeof sm.isSkinUnlocked === 'function' && sm.isSkinUnlocked('nghi', 'noel_winter');
+    if (owned) {
+      if (typeof sm.equipSkin === 'function') sm.equipSkin('nghi', 'noel_winter');
+      if (window.uiManager) window.uiManager.showToast('🦌 Đã mặc skin Ngô Nhất Nghị: Tuần Lộc Đêm Đông!');
+    } else if (typeof sm.claimChristmasNghiGift === 'function') {
+      const res = sm.claimChristmasNghiGift();
+      if (res && res.ok) {
+        if (window.uiManager) window.uiManager.showToast('🎁 Đã nhận miễn phí Skin Ngô Nhất Nghị: Tuần Lộc Đêm Đông!');
+        if (window.menuManager && typeof window.menuManager.renderCharacterGrid === 'function') {
+          window.menuManager.renderCharacterGrid();
+        }
+      } else if (window.uiManager) {
+        window.uiManager.showToast(res?.message || 'Chỉ mở nhận miễn phí vào ngày 24/12 & 25/12!');
+      }
+    }
+    window.refreshNotifXmasGiftUI();
+  });
+
+  if (xmasSplash) {
+    bind('btn-xmas-splash-close-x', () => xmasSplash.classList.add('hidden'));
+    bind('btn-xmas-splash-close', () => xmasSplash.classList.add('hidden'));
+    bind('btn-xmas-splash-goto-notif', () => {
+      xmasSplash.classList.add('hidden');
+      window.refreshNotifXmasGiftUI();
+      if (notifModal) notifModal.classList.remove('hidden');
+    });
+    xmasSplash.addEventListener('click', (e) => {
+      if (e.target === xmasSplash) xmasSplash.classList.add('hidden');
+    });
+  }
   if (notifModal) {
     notifModal.addEventListener('click', (e) => {
       if (e.target === notifModal) notifModal.classList.add('hidden');
     });
   }
+  window.refreshNotifXmasGiftUI();
+  window.syncServerTime();
 
   // Hồ Sơ Người Chơi & Gia Tộc (Tách riêng với Hồ Sơ Nhân Vật)
   bind('btn-top-profile', () => { if (menu()) menu().showPlayerProfile(); });
@@ -888,7 +993,19 @@ window.addEventListener('DOMContentLoaded', () => {
   document.body.addEventListener('keydown', unlockAudio, { once: true });
   document.body.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
 
-  // Hiệu ứng cánh hoa bay lãng mạn trên Màn hình chính (Menu Petals Canvas)
+  // Tự động đổi giao diện sảnh chính sang Chủ Đề Giáng Sinh mỗi tháng 12
+  window.applySeasonalMenuTheme = function () {
+    const sm = window.saveManager;
+    const isDec = !!(sm && typeof sm.isChristmasEventActive === 'function'
+      ? sm.isChristmasEventActive()
+      : (new Date().getMonth() === 11));
+    const ts = document.getElementById('title-screen');
+    if (ts && ts.classList) ts.classList.toggle('xmas-season-active', isDec);
+    if (document.body && document.body.classList) document.body.classList.toggle('xmas-season-active', isDec);
+  };
+  window.applySeasonalMenuTheme();
+
+  // Hiệu ứng cánh hoa bay / tuyết rơi tháng 12 trên Màn hình chính (Menu Petals Canvas)
   function initMenuPetals() {
     const canvas = document.getElementById('menu-petals-canvas');
     if (!canvas) return;
@@ -943,14 +1060,21 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function drawPetals(stepDt, elapsedSec) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const isXmas = !!(document.body && document.body.classList.contains('xmas-season-active'));
 
       for (let i = 0; i < petals.length; i++) {
         const p = petals[i];
         p.angle += p.angularSpeed * stepDt;
-        p.x += (p.vx + Math.sin(elapsedSec * p.oscillationSpeed * 60 + p.seed) * 0.7) * stepDt;
-        p.y += p.vy * stepDt;
+        if (isXmas) {
+          p.x += (0.45 + Math.sin(elapsedSec * p.oscillationSpeed * 45 + p.seed) * 0.55) * stepDt;
+          p.y += (p.vy * 0.85 + 0.35) * stepDt;
+        } else {
+          p.x += (p.vx + Math.sin(elapsedSec * p.oscillationSpeed * 60 + p.seed) * 0.7) * stepDt;
+          p.y += p.vy * stepDt;
+        }
 
         if (p.x > canvas.width + 30) p.x = -30;
+        if (p.x < -35) p.x = canvas.width + 25;
         if (p.y > canvas.height + 30) {
           p.y = -30;
           p.x = Math.random() * canvas.width;
@@ -958,15 +1082,47 @@ window.addEventListener('DOMContentLoaded', () => {
 
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        ctx.fillStyle = p.color;
+        if (isXmas) {
+          const r = Math.max(1.8, p.size * 0.52);
+          if (i % 7 === 0) {
+            // Đốm sáng vàng ấm đèn lồng Noel
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (i % 4 === 0) {
+            // Bông tuyết tinh thể 6 cánh nhẹ
+            ctx.rotate(p.angle * 0.5);
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)';
+            ctx.lineWidth = 1.2;
+            const arm = r * 1.35;
+            for (let k = 0; k < 3; k++) {
+              const a = (k * Math.PI) / 3;
+              const dx = Math.cos(a) * arm;
+              const dy = Math.sin(a) * arm;
+              ctx.beginPath();
+              ctx.moveTo(-dx, -dy);
+              ctx.lineTo(dx, dy);
+              ctx.stroke();
+            }
+          } else {
+            // Hạt tuyết mềm nhiều lớp
+            ctx.fillStyle = (i % 2 === 0) ? 'rgba(255, 255, 255, 0.82)' : 'rgba(224, 242, 254, 0.65)';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
 
-        // Vẽ cánh hoa mềm mại (bỏ shadowBlur thời gian thực để tối ưu GPU/CPU menu)
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.bezierCurveTo(p.size * 0.75, -p.size * 0.5, p.size * 0.75, p.size * 0.5, 0, p.size);
-        ctx.bezierCurveTo(-p.size * 0.75, p.size * 0.5, -p.size * 0.75, -p.size * 0.5, 0, -p.size);
-        ctx.fill();
+          // Vẽ cánh hoa mềm mại (bỏ shadowBlur thời gian thực để tối ưu GPU/CPU menu)
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size);
+          ctx.bezierCurveTo(p.size * 0.75, -p.size * 0.5, p.size * 0.75, p.size * 0.5, 0, p.size);
+          ctx.bezierCurveTo(-p.size * 0.75, p.size * 0.5, -p.size * 0.75, -p.size * 0.5, 0, -p.size);
+          ctx.fill();
+        }
 
         ctx.restore();
       }

@@ -54,14 +54,36 @@
     }
 
     _refreshSaveUI() {
+      const smData = (root.saveManager && root.saveManager.data) || {};
+      const savedChar = smData.selectedCharacter || 'nghi';
+      const savedAlly = smData.selectedAlly || 'auto';
+      if (root.allyManager) {
+        root.allyManager.selectedAllyId = savedAlly;
+        if (typeof root.allyManager.updateHUD === 'function') root.allyManager.updateHUD();
+      }
+      if (root.trainingManager) {
+        root.trainingManager.selectedTrainingAlly = savedAlly;
+      }
+      if (root.onlineManager) {
+        root.onlineManager.allyId = savedAlly;
+      }
       if (root.menuManager) {
+        root.menuManager.selectedChar = savedChar;
+        root.menuManager.selectedAlly = savedAlly;
+        if (typeof root.menuManager.renderAllyDockPills === 'function') root.menuManager.renderAllyDockPills(savedAlly);
+        if (typeof root.menuManager.renderCsSupportGrid === 'function') root.menuManager.renderCsSupportGrid(savedAlly);
+        if (typeof root.menuManager.updateLoadoutSummaryBar === 'function') root.menuManager.updateLoadoutSummaryBar();
         if (typeof root.menuManager.updateCurrencyUI === 'function') root.menuManager.updateCurrencyUI();
         if (typeof root.menuManager.updateMenuPlayerBar === 'function') root.menuManager.updateMenuPlayerBar();
         if (typeof root.menuManager.refreshCharSelect === 'function') root.menuManager.refreshCharSelect();
         if (typeof root.menuManager.updateSettingsSummary === 'function') root.menuManager.updateSettingsSummary();
       }
-      if (root.raidManager && typeof root.raidManager.render === 'function') {
-        root.raidManager.render();
+      if (root.raidManager) {
+        root.raidManager.selectedHeroId = savedChar;
+        root.raidManager.selectedAllyId = savedAlly;
+        if (typeof root.raidManager.render === 'function') {
+          root.raidManager.render();
+        }
       }
     }
 
@@ -738,6 +760,8 @@
       } catch (_) {}
       const gate = this._el('login-gate-overlay');
       if (gate && gate.classList) gate.classList.add('hidden');
+      if (typeof root.refreshNotifXmasGiftUI === 'function') root.refreshNotifXmasGiftUI();
+      if (typeof root.maybeShowXmasNghiSplash === 'function') root.maybeShowXmasNghiSplash();
     }
 
     showLoginGate() {

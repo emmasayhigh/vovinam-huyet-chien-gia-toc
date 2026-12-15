@@ -185,11 +185,11 @@
   margin-bottom: 10px;
 }
 
-/* Liên Quân Mobile Style 2-Tab Switcher (TƯỚNG | TRANG PHỤC) */
+/* Liên Quân Mobile Style 3-Tab Switcher (TƯỚNG | TRANG PHỤC | ĐỈNH PHONG) */
 .cs-lq-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   background: rgba(6, 10, 18, 0.85);
   border: 1px solid rgba(229, 169, 60, 0.35);
   border-radius: 7px;
@@ -198,22 +198,59 @@
 }
 
 .cs-lq-tab {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 7px 6px;
+  gap: 3px;
+  min-height: 46px;
+  min-width: 0;
+  padding: 7px 4px 6px;
   border-radius: 5px;
   border: 1px solid transparent;
   background: transparent;
   color: #94a3b8;
-  font-family: var(--font-display, 'Cinzel', serif);
-  font-size: 11px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.2px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.cs-lq-tab-label {
+  display: block;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1.1;
+}
+
+.cs-lq-tab.is-coming-soon {
+  border: 1px dashed rgba(229, 169, 60, 0.35);
+  background: rgba(24, 18, 12, 0.55);
+  color: #c89b3c;
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.cs-lq-tab.is-coming-soon:hover {
+  background: rgba(24, 18, 12, 0.65);
+  color: #e5c67e;
+}
+
+.cs-soon-badge {
+  background: rgba(153, 27, 27, 0.85) !important;
+  color: #fef08a !important;
+  border-color: rgba(251, 191, 36, 0.5) !important;
+  font-size: 8.5px !important;
 }
 
 .cs-lq-tab:hover {
@@ -230,15 +267,19 @@
 }
 
 .cs-lq-tab-ico {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
 }
 
 .cs-lq-tab-badge {
+  position: absolute;
+  top: 3px;
+  right: 4px;
   font-family: var(--font-body, sans-serif);
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 800;
-  padding: 1px 5px;
+  padding: 1px 4px;
+  line-height: 1.1;
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.85);
   color: #38bdf8;
@@ -2521,20 +2562,27 @@
    VÕ ĐƯỜNG LOADOUT & SUPPORT TAB (3-TAB SWITCHER + COMPANION + LOADOUT BAR)
    ========================================================================== */
 #char-select-modal .cs-lq-tabs {
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
 }
 
 #char-select-modal .cs-lq-tab {
-  font-size: 11px;
-  padding: 7px 6px;
-  gap: 5px;
-  letter-spacing: 0.6px;
+  position: relative;
+  flex-direction: column;
+  font-size: 9.5px;
+  padding: 7px 4px 6px;
+  min-height: 46px;
+  gap: 3px;
+  letter-spacing: 0.2px;
 }
 
 #char-select-modal .cs-lq-tab-badge {
-  font-size: 9.5px;
-  padding: 1px 5px;
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 8.5px;
+  padding: 1px 4px;
+  line-height: 1.1;
   flex-shrink: 0;
 }
 

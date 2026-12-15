@@ -1601,6 +1601,117 @@
     }
   });
 
+  registry.register('vinhtam', {
+    id: 'noel_santa',
+    name: 'Ông Già Noel Đại Gia',
+    shortName: 'Noel Đại Gia 🎅',
+    tier: '🔥 CHÍ TÔN PHẨM • GIÁNG SINH',
+    tierKey: 'chiton',
+    badgeClass: SKIN_TIERS.chiton.badgeClass,
+    rarity: SKIN_TIERS.chiton.rarity,
+    themeClass: SKIN_TIERS.chiton.themeClass,
+    image: 'assets/images/characters/char_vinhtam_noel.jpg',
+    styleKey: 'vinhtam_noel_santa',
+    shopSkin: false,
+    eventOnly: true,
+    xmasWheelSkin: true,
+    shopKey: 'skin_vinhtam_noel_santa',
+    fx: [
+      '🎅 Chí Tôn Giáng Sinh (Đỏ)',
+      '🎁 J/W+J: Ném Quà & Kẹo Noel',
+      '❄️ K: Bão Tuyết Chuông Vàng',
+      '🦌 I: Xe Tuần Lộc & Chú Lùn Phát Quà',
+      '🎄 Màn Chiến Thắng Giáng Sinh'
+    ],
+    sub: 'Trang phục Chí Tôn Giáng Sinh (Vòng Quay 12 Ô đến 31/12): đại gia khoác bào nhung đỏ viền tuyết trắng, ném hộp quà Noel, bão tuyết chuông vàng & triệu hồi Xe Tuần Lộc + Biệt Đội Chú Lùn!',
+    toast: '🎅 Đã trang bị: Ông Già Noel Đại Gia — Triệu Vinh Tâm!'
+  });
+
+  registry.registerRuntimeStyle('vinhtam', 'noel_santa', {
+    style: {
+      scale: 1.44,
+      archetype: 'vinhtam',
+      rig: { shW: 16, waW: 18, hipW: 15, chestOut: 17, limbBulk: 1.2 },
+      skin: '#f0cbb0',
+      hair: '#f8fafc',
+      hairStyle: 'white',
+      gi: '#b91c1c',
+      giD: '#7f1d1d',
+      giL: '#ef4444',
+      pants: '#7f1d1d',
+      pantsD: '#450a0a',
+      belt: '#fbbf24',
+      beltD: '#b45309',
+      dragon: false,
+      beard: true,
+      robe: true,
+      aura: '#ef4444',
+      under: '#f8fafc',
+      cuffTrim: '#f8fafc',
+      shoes: 'dress',
+      eyeColor: '#fbbf24',
+      santaNoelSkin: true
+    },
+    cinematic: {
+      title: 'TRIỆU VINH TÂM • GIÁNG SINH',
+      ult: 'XE TUẦN LỘC & CHÚ LÙN PHÁT QUÀ',
+      color: '#ef4444',
+      accent: '#fbbf24',
+      style: 'lightning',
+      duration: 1.15
+    }
+  });
+
+  registry.register('nghi', {
+    id: 'noel_winter',
+    name: 'Tuần Lộc Đêm Đông',
+    shortName: 'Tuần Lộc 🦌',
+    tier: SKIN_TIERS.linh.tier,
+    tierKey: 'linh',
+    badgeClass: SKIN_TIERS.linh.badgeClass,
+    rarity: SKIN_TIERS.linh.rarity,
+    themeClass: SKIN_TIERS.linh.themeClass,
+    image: 'assets/images/characters/char_nghi_noel.jpg',
+    styleKey: 'nghi_noel_winter',
+    shopSkin: false,
+    eventOnly: true,
+    xmasGiftSkin: true,
+    shopKey: 'skin_nghi_noel_winter',
+    fx: ['🦌 Linh Phẩm (Quà 24–25/12)', '🔔 Sừng Tuần Lộc & Chuông Vàng', '✔ Chỉ Đổi Ngoại Hình'],
+    sub: 'Trang phục Quà Tặng Giáng Sinh (Nhận miễn phí duy nhất ngày 24 & 25/12): Võ phục Tuần Lộc nâu ấm viền lông kem, sừng tuần lộc & chuông vàng — giữ nguyên 100% chiêu thức gốc.',
+    toast: '🦌 Đã trang bị: Tuần Lộc Đêm Đông — Ngô Nhất Nghị!'
+  });
+
+  registry.registerRuntimeStyle('nghi', 'noel_winter', {
+    style: {
+      scale: 1.24,
+      archetype: 'vovinam_master',
+      skin: '#efc8a8',
+      hair: '#0f172a',
+      hairStyle: 'spiky',
+      jawStyle: 'sharp_youth',
+      gi: '#78350f',
+      giD: '#451a03',
+      giL: '#b45309',
+      pants: '#57260b',
+      pantsD: '#3b1506',
+      belt: '#dc2626',
+      beltD: '#991b1b',
+      beltTrim: '#fbbf24',
+      cuffTrim: '#fef3c7',
+      legStripe: '#fde68a',
+      bareVChest: false,
+      patch: true,
+      nameTag: true,
+      aura: '#fbbf24',
+      under: '#fef3c7',
+      shoes: 'barefoot',
+      eyeColor: '#38bdf8',
+      reindeerAntlers: true,
+      noelWinterSkin: true
+    }
+  });
+
   registry.applyToCharacterRegistry();
 
   root.SKIN_TIERS = SKIN_TIERS;

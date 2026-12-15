@@ -1045,8 +1045,73 @@
     },
 
     // =========================================================================
-    // 7. ĐỒNG MINH CHI VIỆN: GIỮ NGUYÊN 8 ĐỒNG MINH HIỆN CÓ
+    // 7. HỖ TRỢ ĐỒNG MINH CHI VIỆN (ALLY SYSTEM)
     // =========================================================================
-    ally: null
+    ally: {
+      profile: {
+        id: 'daotu',
+        name: 'Ngô Đào Tử',
+        title: 'Thái Cực Ngư Ông',
+        icon: '🎣',
+        role: 'Kéo Địch & Hồi Phục',
+        roleColor: '#06b6d4',
+        styleType: 'boss_daotu',
+        speed: 215,
+        dmg: 68,
+        hp: 1220,
+        quote: 'Thả cần câu cá lớn — cứ để lão phu kéo chúng lại gần!',
+        activeSkill: {
+          name: 'Quăng Mồi Vạn Cân',
+          cd: '5.0s',
+          desc: 'Quăng cần kéo kẻ địch lại gần, làm chậm và hồi +30 HP cho người chơi.'
+        },
+        passiveAura: {
+          name: 'Thái Cực Ngư Ông',
+          desc: 'Tăng +15% sát thương phản đòn khi đồng hành.'
+        },
+        coopSkill: {
+          name: 'Thái Cực Long Câu',
+          desc: 'Giật xoáy nước Thái Cực hất tung kẻ địch vào tầm đánh.'
+        }
+      },
+      coopBaseDamage: 235,
+      onSpawn(ally, player) {
+        if (player) player.allyCounterBuff = Math.max(player.allyCounterBuff || 1, 1.15);
+      },
+      onUpdate(ally, dt, player, enemies) {
+        if (player) player.allyCounterBuff = Math.max(player.allyCounterBuff || 1, 1.15);
+        if (ally.specialTimer >= 5.0) {
+          ally.specialTimer = 0;
+          if (player && player.hp > 0 && player.maxHp > 0) {
+            player.hp = Math.min(player.maxHp, player.hp + 30);
+          }
+          if (window.effectManager) {
+            window.effectManager.createShockRing(ally.x, ally.y, '#06b6d4');
+            window.effectManager.addFloatingText('🎣 QUĂNG MỒI +30 HP!', ally.x, ally.y - 155, 'heal');
+          }
+          const g = window.game;
+          const minX = g?.arenaLocked ? (g.arenaMinX + 30) : 40;
+          const maxX = g?.arenaLocked ? (g.arenaMaxX - 30) : ((window.stageManager?.stageWidth || 2600) - 40);
+          const pullTargetX = Math.max(minX, Math.min(maxX, ally.x + (ally.facing || 1) * 80));
+          (enemies || []).forEach((e) => {
+            if (!e || e.isDead) return;
+            const d = Math.hypot((e.x || 0) - ally.x, (e.y || 580) - ally.y);
+            if (d < 380) {
+              const isBossE = !!(e.isBoss || String(e.type || '').startsWith('boss_'));
+              if (!isBossE && typeof e.x === 'number') {
+                e.x = Math.max(minX, Math.min(maxX, e.x + (pullTargetX - e.x) * 0.55));
+              }
+              e.takeDamage(isBossE ? 18 : 32, 0, false);
+            }
+          });
+        }
+      },
+      onBasicAttack(ally, target, dmg, isBossTarget) {
+        target.takeDamage(dmg, isBossTarget ? 0 : (ally.facing || 1) * 4, false);
+        if (window.effectManager) {
+          window.effectManager.createHitSparks(target.x, (target.y || 580) - 55, 6, false);
+        }
+      }
+    }
   });
 })();

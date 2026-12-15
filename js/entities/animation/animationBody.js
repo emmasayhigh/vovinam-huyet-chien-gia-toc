@@ -1715,6 +1715,106 @@ class SkeletalRendererBody extends _ParentRenderer {
       }
       ctx.restore();
     }
+
+    // Sừng Tuần Lộc + Tai & Mũi Đỏ (Ngô Nhất Nghị — Tuần Lộc Đêm Đông)
+    if (st.reindeerAntlers && !isSolid) {
+      ctx.save();
+      // Đôi tai tuần lộc nâu viền kem
+      for (const sx of [-1, 1]) {
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.ellipse(sx * 9.5, -6.5, 4.2, 2.2, sx * -0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.ellipse(sx * 9.5, -6.3, 2.4, 1.1, sx * -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Cặp sừng tuần lộc phân nhánh
+      ctx.strokeStyle = '#92400e';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2.4;
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * 4.5, -8.5);
+        ctx.lineTo(sx * 7.8, -19.5);
+        ctx.lineTo(sx * 10.5, -24.5);
+        ctx.moveTo(sx * 6.5, -14.8);
+        ctx.lineTo(sx * 11.2, -17.0);
+        ctx.moveTo(sx * 7.8, -19.0);
+        ctx.lineTo(sx * 4.5, -23.0);
+        ctx.stroke();
+      }
+      // Mũi đỏ phát sáng nhẹ
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(8.6, 2.0, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Mũ Ông Già Noel nhung đỏ viền lông trắng (Triệu Vinh Tâm Noel Đỏ)
+    if (st.santaNoelSkin && !isSolid) {
+      ctx.save();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(-10.5, -6.5);
+      ctx.quadraticCurveTo(-2, -23.5, 11.5, -15.5);
+      ctx.lineTo(9.5, -6.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(-11.5, -8.5, 22, 4.6, 2.3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(12.2, -15.0, 3.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Tai nhọn & Mũ Chú Lùn Giáng Sinh có chuông vàng (Đàn em Triệu Vinh Tâm Noel)
+    if (st.elfNoelHat && !isSolid) {
+      ctx.save();
+      // Đôi tai nhọn đặc trưng chú lùn Noel
+      ctx.fillStyle = st.skin || '#f3cfb4';
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
+      ctx.lineWidth = 0.8;
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * 9.0, 0.5);
+        ctx.lineTo(sx * 15.2, -3.5);
+        ctx.lineTo(sx * 9.6, -4.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Chóp mũ xanh lá phối đỏ + viền lông trắng + chuông vàng ở chóp
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(-10.2, -6.2);
+      ctx.quadraticCurveTo(-5, -24.5, -13.0, -17.0);
+      ctx.quadraticCurveTo(-2, -14.5, 9.8, -6.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-10.0, -6.2);
+      ctx.lineTo(9.8, -6.2);
+      ctx.lineTo(6.8, -10.0);
+      ctx.lineTo(-8.2, -10.0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(-11.2, -8.4, 22.0, 4.4, 2.2);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(-13.4, -17.2, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // ------------------------------------------------------------------ PORTRAIT (HUD / thoại / Thẻ Trang Phục)

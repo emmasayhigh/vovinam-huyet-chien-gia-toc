@@ -611,6 +611,9 @@
           { id: 'huavudai', name: '⚜ Hứa Vũ Đại' },
           { id: 'giangmanh', name: '❄ Ngô Giang Mạnh' },
           { id: 'danempho', name: '⚡ Đàn Em Họ Phó' },
+          { id: 'nghi', name: '🐉 Ngô Nhất Nghị' },
+          { id: 'vananh', name: '🔫 Phó Văn Anh' },
+          { id: 'daotu', name: '🎣 Ngô Đào Tử' },
           { id: 'none', name: '✵ Độc Hành' }
         ];
         const allyOptions = allies.map((a) => {

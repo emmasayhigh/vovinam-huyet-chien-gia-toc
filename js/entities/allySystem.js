@@ -554,14 +554,15 @@ class AllyManager {
       || 'nghi';
 
     const sel = this.selectedAllyId || (window.saveManager && window.saveManager.data && window.saveManager.data.selectedAlly);
+    const isTraining = !!(window.trainingManager && window.trainingManager.isActive);
     if (sel && sel !== 'auto') {
       if (sel === 'none') return null;
-      if (sel !== currentHeroId && ALLY_PROFILES[sel]) {
+      if (sel !== currentHeroId && ALLY_PROFILES[sel] && (isTraining || !window.saveManager || window.saveManager.isAllyUnlocked(sel))) {
         return sel;
       }
     }
 
-    if (window.trainingManager && window.trainingManager.isActive) {
+    if (isTraining) {
       return currentHeroId === 'bichlam' ? 'hoanganh' : 'bichlam';
     }
 
@@ -576,7 +577,10 @@ class AllyManager {
       { id: 'danempho', minTrust: 0 },
       { id: 'dinhan', minTrust: 0 },
       { id: 'huavudai', minTrust: 0 },
-      { id: 'bichlam', minTrust: 0 }
+      { id: 'bichlam', minTrust: 0 },
+      { id: 'daotu', minTrust: 0 },
+      { id: 'vananh', minTrust: 0 },
+      { id: 'nghi', minTrust: 0 }
     ];
 
     for (const c of priorityCandidates) {

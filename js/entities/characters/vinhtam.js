@@ -5,6 +5,7 @@
 
 (function () {
   const portrait = 'assets/images/characters/char_vinhtam.png';
+  const isSantaNoelSkin = (e) => !!(e && e.equippedSkin === 'noel_santa');
   const damage = { suitcase: 58, smallCase: 38, gas: 46, trap: 68, car: 145 };
   const caseHit = { halfWidth: 22, halfDepth: 46, minHeight: 14, maxHeight: 119 };
   const caseDropHit = { halfWidth: 50, halfDepth: 31 };
@@ -12,7 +13,8 @@
   const gasState = 'boss_vinhtam_gas';
   const vehicleSprites = {
     helicopter: { path: 'assets/images/effects/vinhtam_helicopter.png', width: 238 },
-    car: { path: 'assets/images/effects/vinhtam_supercar.png', width: 124 }
+    car: { path: 'assets/images/effects/vinhtam_supercar.png', width: 124 },
+    santaSleigh: { path: 'assets/images/effects/vinhtam_santa_sleigh.png', width: 360 }
   };
   const carHues = [0, 39, 170];
   const cashTrap = { key: 'W+U', icon: '💰', name: 'Bẫy Cọc Tiền',
@@ -97,7 +99,12 @@
       distance, duration: Math.max(0.09, distance / 420), endY: target ? target.y : player.y, age: 0, height: 80
     });
     emitVinhTamNetObject(player, big ? 'large-case' : 'case', x, player.y, move.facing, move.facing * 420);
-    if (big) window.effectManager?.addFloatingText('THIẾU GIA BẠC TỈ!', player.x, player.y - 175, 'crit');
+    if (big) {
+      window.effectManager?.addFloatingText(
+        isSantaNoelSkin(player) ? '🎁 ĐẠI QUÀ GIÁNG SINH!' : 'THIẾU GIA BẠC TỈ!',
+        player.x, player.y - 175, 'crit'
+      );
+    }
   }
 
   function blastGas(player, move, enemies) {
@@ -125,7 +132,10 @@
     player._vinhTam.objects.push({ kind: 'cash-trap', x, y: player.y, height: 12, age: 0,
       duration: 1.6, radius: 74, facing: player.facing });
     emitVinhTamNetObject(player, 'cash-trap', x, player.y, player.facing, 0);
-    window.effectManager?.addFloatingText('BẪY CỌC TIỀN!', x, player.y - 85, 'crit');
+    window.effectManager?.addFloatingText(
+      isSantaNoelSkin(player) ? '🎄 BẪY QUÀ GIÁNG SINH!' : 'BẪY CỌC TIỀN!',
+      x, player.y - 85, 'crit'
+    );
   }
 
   function spawnExtraGuard(player, offsetX = -50, offsetY = 0, label = 'Đàn em Xung Kích') {
@@ -143,9 +153,10 @@
     const spawnX = Math.max(minX, Math.min(maxX, (player.x || 0) + offsetX));
     const targetX = Math.max(minX, Math.min(maxX, (player.x || 0) + facing * (64 + kit.extraGuards.length * 24)));
     const spawnY = Math.max(515, Math.min(640, (player.y || 580) + offsetY));
+    const isNoel = isSantaNoelSkin(player);
     const guard = new window.SummonedAlly('vinhtam_guard', spawnX, spawnY, {
       name: label,
-      styleType: 'enemy_guard',
+      styleType: isNoel ? 'enemy_guard_noel' : 'enemy_guard',
       hp: 200,
       speed: 272,
       dmg: Math.round(damage.suitcase * (player.dmgMul || 1) * 0.58),
@@ -165,8 +176,11 @@
     const target = findTarget(player, enemies, facing);
     const landX = target ? target.x : (player.x + facing * 170);
     const landY = target ? target.y : (player.y || 580);
-    window.effectManager?.createShockRing?.(player.x + facing * 55, player.y || 580, '#ffd700');
-    window.effectManager?.addFloatingText?.('💼 VALI VÀNG ĐẬP TRỜI!', player.x, (player.y || 580) - 170, 'crit');
+    window.effectManager?.createShockRing?.(player.x + facing * 55, player.y || 580, isSantaNoelSkin(player) ? '#ef4444' : '#ffd700');
+    window.effectManager?.addFloatingText?.(
+      isSantaNoelSkin(player) ? '🎄 MƯA QUÀ GIÁNG SINH!' : '💼 VALI VÀNG ĐẬP TRỜI!',
+      player.x, (player.y || 580) - 170, 'crit'
+    );
     for (const enemy of enemies) {
       if (!enemy || enemy.isDead) continue;
       const dx = (enemy.x - player.x) * facing;
@@ -198,11 +212,12 @@
 
   function releaseSummonSquad(player, move) {
     const facing = move.facing || player.facing || 1;
-    spawnExtraGuard(player, -facing * 45, -16, 'Đàn em Xung Kích');
-    spawnExtraGuard(player, -facing * 75, 18, 'Vệ sĩ Triệu gia');
-    window.effectManager?.createShockRing?.(player.x, player.y || 580, '#ffd700');
+    const isNoel = isSantaNoelSkin(player);
+    spawnExtraGuard(player, -facing * 45, -16, isNoel ? 'Chú Lùn Noel' : 'Đàn em Xung Kích');
+    spawnExtraGuard(player, -facing * 75, 18, isNoel ? 'Chú Lùn Phát Quà' : 'Vệ sĩ Triệu gia');
+    window.effectManager?.createShockRing?.(player.x, player.y || 580, isNoel ? '#ef4444' : '#ffd700');
     window.effectManager?.createDust?.(player.x, player.y || 580, 12);
-    window.effectManager?.addFloatingText?.('🕶️ TRIỆU TẬP ĐÀN EM!', player.x, (player.y || 580) - 175, 'crit');
+    window.effectManager?.addFloatingText?.(isNoel ? '🎅 BIỆT ĐỘI CHÚ LÙN NOEL!' : '🕶️ TRIỆU TẬP ĐÀN EM!', player.x, (player.y || 580) - 175, 'crit');
     if (typeof player.addEnergy === 'function') player.addEnergy(8);
   }
 
@@ -272,8 +287,27 @@
         object.height = object.dropHeight * (1 - p * p);
         if (p === 1) {
           const car = object.kind === 'car';
-          window.effectManager?.createShockRing(object.x, object.y, car ? '#fb923c' : '#ffd700');
+          const isNoel = isSantaNoelSkin(player);
+          window.effectManager?.createShockRing(object.x, object.y, isNoel ? (car ? '#ef4444' : '#22c55e') : (car ? '#fb923c' : '#ffd700'));
           window.effectManager?.createDust(object.x, object.y, car ? 18 : 6);
+          if (isNoel && window.effectManager && Array.isArray(window.effectManager.particles)) {
+            const colors = ['#ef4444', '#22c55e', '#fbbf24', '#ffffff'];
+            const count = car ? 22 : 10;
+            for (let i = 0; i < count; i++) {
+              window.effectManager.particles.push({
+                x: object.x + (Math.random() - 0.5) * 32,
+                y: object.y - 12 - Math.random() * 22,
+                vx: (Math.random() - 0.5) * 6,
+                vy: -2.2 - Math.random() * 3.8,
+                size: 3 + Math.random() * 2.5,
+                color: colors[i % colors.length],
+                alpha: 1,
+                life: 0.75,
+                maxLife: 0.75,
+                gravity: 0.16
+              });
+            }
+          }
           if (car) window.effectManager?.triggerScreenShake(9, 0.18);
           for (const enemy of enemies) {
             const dx = enemy.x - object.x;
@@ -375,49 +409,297 @@
     ctx.drawImage(image, -sprite.width / 2, -height / 2, sprite.width, height);
   }
 
+  function drawNoelBlizzard(ctx, object) {
+    const p = object.age / object.duration;
+    ctx.scale(object.facing, 1);
+    for (let i = 0; i < 7; i++) {
+      const lobe = i / 6;
+      const x = 8 + 72 * p + lobe * (28 + 64 * p);
+      const y = Math.sin(i * 2.25) * (6 + lobe * 22) - 12 * p;
+      const radius = 9 + (10 + lobe * 17) * (0.45 + p);
+      const opacity = (1 - p) * (0.64 - lobe * 0.18);
+      const glow = ctx.createRadialGradient(x - radius * 0.17, y - radius * 0.18, 1, x, y, radius);
+      glow.addColorStop(0, `rgba(248, 250, 252, ${opacity})`);
+      glow.addColorStop(0.55, `rgba(125, 211, 252, ${opacity})`);
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      if (i % 2 === 0) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - p) * 0.9})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y);
+        ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawSantaSleighAndReindeer(ctx, object, overrideWidth = null) {
+    ctx.save();
+    ctx.scale(object.facing || 1, 1);
+    const t = object.age || 0;
+    const bob = Math.sin(t * 7.5) * 3.5;
+    ctx.translate(0, bob);
+
+    // Vệt bụi sao vàng & tuyết lấp lánh phía sau xe tuần lộc
+    for (let i = 0; i < 6; i++) {
+      const tx = -155 - i * 24;
+      const ty = 12 + Math.sin(t * 9 + i * 1.1) * 7;
+      const r = Math.max(1.5, 4.5 - i * 0.55);
+      ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${0.72 - i * 0.1})` : `rgba(248, 250, 252, ${0.75 - i * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(tx, ty, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const sprite = vehicleSprites.santaSleigh;
+    const image = window.effectManager?._getEffectSprite?.('vinhtam_santaSleigh', sprite.path);
+    if (image) {
+      const w = overrideWidth || sprite.width;
+      const h = w * image.naturalHeight / image.naturalWidth;
+      ctx.save();
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+      ctx.shadowBlur = 18;
+      ctx.drawImage(image, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    // Fallback vector nếu ảnh chưa tải xong
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, -4);
+    ctx.lineTo(68, -6);
+    ctx.stroke();
+
+    for (const [rx, ry, isLead] of [[52, -4, false], [84, -8, true]]) {
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(10, -14, 10, 12);
+      if (isLead) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(22, -10, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#991b1b';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-52, -18, 66, 26, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function getNoelVictoryFlight(p) {
+    const clampedP = Math.max(0, Math.min(1, p || 0));
+    let sleighOffsetX = 0;
+    let sleighOffsetY = 0;
+    let sleighAlpha = 1;
+    let santaLiftPx = 0;
+    let santaDxPx = 0;
+    let mounted = false;
+
+    if (clampedP < 0.24) {
+      const arrive = clampedP / 0.24;
+      const ease = 1 - Math.pow(1 - arrive, 2);
+      sleighOffsetX = -460 * (1 - ease);
+      sleighOffsetY = -140 * (1 - ease);
+      sleighAlpha = Math.min(1, arrive * 2.2);
+    } else if (clampedP < 0.42) {
+      const jump = (clampedP - 0.24) / 0.18;
+      santaLiftPx = -32 * jump - 28 * Math.sin(jump * Math.PI);
+      mounted = jump > 0.65;
+    } else {
+      mounted = true;
+      const flyT = (clampedP - 0.42) / 0.58;
+      const easeFly = flyT * flyT * (1.85 - 0.85 * flyT);
+      sleighOffsetX = 540 * easeFly;
+      sleighOffsetY = -310 * Math.pow(flyT, 1.32);
+      santaDxPx = sleighOffsetX;
+      santaLiftPx = -32 + sleighOffsetY;
+      sleighAlpha = flyT > 0.82 ? Math.max(0, (1 - flyT) / 0.18) : 1;
+    }
+
+    return { clampedP, sleighOffsetX, sleighOffsetY, sleighAlpha, santaLiftPx, santaDxPx, mounted };
+  }
+
+  function drawChristmasGiftBox(ctx, scale = 1, paletteIdx = 0) {
+    const bodies = ['#dc2626', '#15803d', '#b45309'];
+    const ribbons = ['#fbbf24', '#ef4444', '#f8fafc'];
+    const body = bodies[paletteIdx % bodies.length];
+    const ribbon = ribbons[paletteIdx % ribbons.length];
+    ctx.save();
+    ctx.scale(scale, scale);
+    // Thân hộp quà
+    ctx.fillStyle = body;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-16, -11, 32, 24, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Nắp hộp quà nổi nhẹ
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-18, -15, 36, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Ruy-băng vàng/đỏ ánh kim
+    ctx.fillStyle = ribbon;
+    ctx.fillRect(-3.5, -15, 7, 28);
+    ctx.fillRect(-16, -3.0, 32, 6.5);
+    ctx.beginPath();
+    ctx.ellipse(-6, -18, 6.5, 3.6, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(6, -18, 6.5, 3.6, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(-13, -7, 4, 16);
+    ctx.restore();
+  }
+
   function renderObjects(player, ctx, camera) {
     const objects = player.isRemotePlayer ? player._remoteVinhTamVisuals : player._vinhTam?.objects;
-    if (!objects) return;
+    const isNoel = isSantaNoelSkin(player);
+    const isNoelVictory = isNoel && player.state === 'victory_noel_santa';
+    if (!objects && !isNoelVictory) return;
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
+    if (isNoelVictory) {
+      const t = player.animTime || 0;
+      const dur = player.stateDuration || 4.2;
+      const vp = Math.max(0, Math.min(1, t / dur));
+      const facing = player.facing || 1;
+      const baseY = player.y || 580;
+      const f = getNoelVictoryFlight(vp);
+
+      // Xe tuần lộc bay tới đón Vinh Tâm Noel rồi chở thẳng lên bầu trời đêm
+      ctx.save();
+      ctx.globalAlpha = f.sleighAlpha;
+      ctx.translate(player.x + facing * (82 + f.sleighOffsetX), baseY - 58 + f.sleighOffsetY);
+      if (vp >= 0.42) {
+        ctx.rotate(-0.18 * facing * Math.min(1, (vp - 0.42) / 0.25));
+      }
+      drawSantaSleighAndReindeer(ctx, { facing, age: t }, 350);
+      ctx.restore();
+
+      // Vệt bụi sao vàng nối theo hướng xe tuần lộc bay đi
+      if (vp >= 0.44) {
+        const trailP = Math.min(1, (vp - 0.44) / 0.46);
+        for (let i = 0; i < 14; i++) {
+          const frac = (i / 14) * trailP;
+          const sx = player.x + facing * (40 + f.sleighOffsetX * frac) - facing * (i % 3) * 14;
+          const sy = baseY - 62 + f.sleighOffsetY * frac + Math.sin(t * 6 + i) * 8;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(255, 255, 255, 0.75)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.2 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Dòng chữ chúc mừng "HO HO HO! MERRY CHRISTMAS!" để lại giữa bầu trời đêm
+      if (vp >= 0.46) {
+        const textFade = Math.min(1, (vp - 0.46) / 0.22);
+        const msgX = player.x + facing * 16;
+        const msgY = baseY - 196 - Math.sin(t * 2.4) * 5;
+        ctx.save();
+        ctx.globalAlpha = textFade;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(185, 28, 28, 0.9)';
+        ctx.shadowBlur = 16;
+        ctx.font = '900 32px Montserrat, sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(69, 10, 10, 0.92)';
+        ctx.strokeText('HO HO HO!', msgX, msgY);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('HO HO HO!', msgX, msgY);
+
+        ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
+        ctx.shadowBlur = 14;
+        ctx.font = '900 20px Montserrat, sans-serif';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeText('MERRY CHRISTMAS!', msgX, msgY + 30);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('MERRY CHRISTMAS!', msgX, msgY + 30);
+        ctx.restore();
+      }
+    }
     if (player.state === 'ultimate_vinhtam') {
-      ctx.fillStyle = '#17131b';
+      ctx.fillStyle = isNoel ? '#991b1b' : '#17131b';
       ctx.fillRect(player.x + player.facing * 28 - 5, player.y - 133, 10, 19);
-      ctx.fillStyle = '#d7a845';
+      ctx.fillStyle = isNoel ? '#fef08a' : '#d7a845';
       ctx.fillRect(player.x + player.facing * 28 - 3, player.y - 131, 6, 3);
     }
-    for (const object of objects) {
+    for (const object of (objects || [])) {
       ctx.save();
       ctx.translate(object.x, object.y - object.height);
       const vehicle = vehicleSprites[object.kind];
       if (vehicle) {
-        drawVehicle(ctx, object, vehicle);
+        if (isNoel) {
+          if (object.kind === 'helicopter') {
+            drawSantaSleighAndReindeer(ctx, object);
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(0, object.height, 53, 17, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.rotate((object.roll || 0) * (object.age / object.duration));
+            drawChristmasGiftBox(ctx, 1.55, Math.round((object.hue || 0) / 39));
+          }
+        } else {
+          drawVehicle(ctx, object, vehicle);
+        }
       } else if (object.kind === 'gas-cloud') {
-        drawGasCloud(ctx, object);
+        if (isNoel) drawNoelBlizzard(ctx, object);
+        else drawGasCloud(ctx, object);
       } else {
         if (object.kind === 'cash-trap') {
           ctx.beginPath();
           ctx.ellipse(0, object.height, object.radius, object.radius / 1.8, 0, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(251, 191, 36, ${0.1 + 0.14 * object.age / object.duration})`;
+          ctx.fillStyle = isNoel
+            ? `rgba(22, 163, 74, ${0.14 + 0.16 * object.age / object.duration})`
+            : `rgba(251, 191, 36, ${0.1 + 0.14 * object.age / object.duration})`;
           ctx.fill();
-          ctx.strokeStyle = '#ffcf65';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = isNoel ? '#ef4444' : '#ffcf65';
+          ctx.lineWidth = isNoel ? 3 : 2;
           ctx.stroke();
         } else {
           ctx.rotate(object.age * 3.6 * object.facing);
         }
         const scale = object.kind === 'large-case' ? 2.2 : (object.kind === 'small-case' ? 0.8 : 1);
-        ctx.scale(scale, scale);
-        ctx.fillStyle = '#341e24';
-        ctx.fillRect(-19, -11, 38, 22);
-        ctx.strokeStyle = '#fac45e';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-19, -11, 38, 22);
-        ctx.strokeRect(-6, -16, 12, 5);
-        ctx.fillStyle = '#95bd74';
-        ctx.fillRect(-13, -5, 26, 4);
-        ctx.fillStyle = '#fac45e';
-        ctx.fillRect(-3, -5, 6, 9);
+        if (isNoel) {
+          drawChristmasGiftBox(ctx, scale * 1.05, Math.abs(Math.round(object.x)) % 3);
+        } else {
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#341e24';
+          ctx.fillRect(-19, -11, 38, 22);
+          ctx.strokeStyle = '#fac45e';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-19, -11, 38, 22);
+          ctx.strokeRect(-6, -16, 12, 5);
+          ctx.fillStyle = '#95bd74';
+          ctx.fillRect(-13, -5, 26, 4);
+          ctx.fillStyle = '#fac45e';
+          ctx.fillRect(-3, -5, 6, 9);
+        }
       }
       ctx.restore();
     }
@@ -526,6 +808,65 @@
           P.nE = U.lerp(1.00, 1.85, crouch);
           P.fA = U.lerp(0.25, 0.67, crouch);
           P.fE = U.lerp(1.35, 1.75, crouch);
+        },
+        victory_noel_santa(P, { U, p, t }) {
+          const f = getNoelVictoryFlight(p);
+          const wave = Math.sin(t * 7);
+          const scaleInv = 1 / 1.44;
+          P.hx = f.santaDxPx * scaleInv;
+          P.lift = f.santaLiftPx * scaleInv;
+          if (f.mounted) {
+            P.torso = -0.10 + 0.04 * wave;
+            P.head = -0.12 + 0.04 * Math.cos(t * 5);
+            P.nA = 2.65 + 0.22 * wave;
+            P.nE = 0.24;
+            P.fA = 0.55;
+            P.fE = 1.05;
+            P.nT = 1.12; P.nS = -1.24;
+            P.fT = 0.98; P.fS = -1.10;
+          } else if (f.clampedP >= 0.24) {
+            const jump = (f.clampedP - 0.24) / 0.18;
+            P.torso = U.lerp(0.18, -0.12, jump);
+            P.head = -0.12;
+            P.nA = U.lerp(0.6, 2.75, jump); P.nE = 0.22;
+            P.fA = U.lerp(0.3, 2.25, jump); P.fE = 0.35;
+            P.nT = U.lerp(0.3, 1.15, jump); P.nS = U.lerp(-0.4, -1.3, jump);
+            P.fT = U.lerp(-0.2, 0.95, jump); P.fS = U.lerp(0.2, -1.1, jump);
+          } else {
+            P.torso = -0.05 + 0.03 * wave;
+            P.head = -0.08 + 0.04 * Math.cos(t * 4);
+            P.nA = U.lerp(0.4, 2.45, Math.min(1, f.clampedP * 4.5)) + 0.14 * wave;
+            P.nE = 0.25;
+            P.fA = 0.25;
+            P.fE = 1.55;
+            P.nT = 0.18; P.nS = -0.22;
+            P.fT = -0.22; P.fS = 0.12;
+          }
+          return true;
+        }
+      },
+      emitSkillVFX(e, st, prevP, p, fx) {
+        if (st === 'victory_noel_santa' && isSantaNoelSkin(e)) {
+          if (prevP < 0.05 && p >= 0.05) {
+            fx.triggerNoelSantaBackdrop?.(4.5);
+            fx.createShockRing?.(e.x, e.y || 580, '#ef4444');
+            fx.addFloatingText?.('🎅 HO HO HO! MERRY CHRISTMAS!', e.x, (e.y || 580) - 180, 'ultimate');
+          }
+          if (Array.isArray(fx.particles) && Math.random() < 0.6) {
+            const colors = ['#ffffff', '#ef4444', '#22c55e', '#fbbf24'];
+            fx.particles.push({
+              x: (e.x || 0) + (Math.random() - 0.5) * 380,
+              y: (e.y || 580) - 240,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: 2.0 + Math.random() * 2.2,
+              size: 3 + Math.random() * 2.5,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 0.95,
+              life: 1.0,
+              maxLife: 1.0,
+              gravity: 0.05
+            });
+          }
         }
       },
       skillCatalog: [
@@ -577,15 +918,20 @@
           player.facing = facing;
           const x = player.x;
           kit.bodyguard = new window.SummonedAlly('vinhtam_guard', x, player.y, {
-            name: 'Đàn em Triệu gia', styleType: 'enemy_guard', hp: 300, speed: 256,
+            name: isSantaNoelSkin(player) ? 'Chú Lùn Noel' : 'Đàn em Triệu gia',
+            styleType: isSantaNoelSkin(player) ? 'enemy_guard_noel' : 'enemy_guard',
+            hp: 300, speed: 256,
             dmg: Math.round(damage.suitcase * (player.dmgMul || 1) / 2), bossDamageScale: 1
           });
           kit.guardSeq = (kit.guardSeq || 0) + 1;
           kit.bodyguard.guardId = 'vtg_' + kit.guardSeq;
           kit.bodyguard.id = kit.bodyguard.guardId;
           kit.bodyguard.startEntryRun(x, x + facing * 67, player.y);
-          spawnExtraGuard(player, -facing * 45, 16, 'Vệ sĩ Triệu gia');
-          window.effectManager?.addFloatingText('MỆT QUÁ RỒI! ĐÀN EM RA TRẬN!', x, player.y - 175, 'warn');
+          spawnExtraGuard(player, -facing * 45, 16, isSantaNoelSkin(player) ? 'Chú Lùn Phát Quà' : 'Vệ sĩ Triệu gia');
+          window.effectManager?.addFloatingText(
+            isSantaNoelSkin(player) ? '🎅 CHÚ LÙN PHÁT QUÀ RA TRẬN!' : 'MỆT QUÁ RỒI! ĐÀN EM RA TRẬN!',
+            x, player.y - 175, 'warn'
+          );
           kit.move = null;
           player.setState('idle');
           player.vx = -facing * 260;
@@ -712,6 +1058,9 @@
       execute(player, state, dt, enemies, { p }) {
         if (!player._ultInit && p >= 0.3) {
           player._ultInit = true;
+          if (isSantaNoelSkin(player)) {
+            window.effectManager?.triggerNoelSantaBackdrop?.(2.8);
+          }
           const target = findTarget(player, enemies);
           const targetX = target ? target.x : player.x + player.facing * 230;
           const y = target ? target.y : player.y;

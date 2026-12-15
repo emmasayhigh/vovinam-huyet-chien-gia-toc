@@ -1,0 +1,47 @@
+{
+  "taskId": "TASK-097",
+  "title": "Fix Stale Ally Persistence on Account Creation/Switch & Add Nghi, Van Anh, Dao Tu Allies",
+  "objective": "Ensure SaveManager.sanitize clamps locked/hero selectedAlly to auto, AccountManager._refreshSaveUI resets all in-memory ally/char caches on account changes, AllyManager.getBestAvailableAlly verifies unlock status, and add Nghi, Van Anh, Dao Tu as full support allies across character modules, UI catalogs, and tests.",
+  "requestedBehavior": "Fix bug where creating a new account keeps the previous equipped ally even when characters reset, and add Ngô Nhất Nghị, Phó Văn Anh, Ngô Đào Tử as new support allies.",
+  "allowedFiles": [
+    "tasks/TASK-097.json",
+    "js/core/account.js",
+    "js/core/save.js",
+    "js/entities/allySystem.js",
+    "js/entities/characters/nghi.js",
+    "js/entities/characters/vananh.js",
+    "js/entities/characters/daotu.js",
+    "js/ui/menu/charselect/charSelectDeployment.js",
+    "js/ui/training/trainingManagerOverlay.js",
+    "js/features/raid.js",
+    "tests/test_ally_select_screen.js",
+    "tests/test_modular_characters_and_stage_flow.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "relatedFeatures": [
+    "FEAT-SAV-001",
+    "FEAT-ALY-001",
+    "FEAT-ACC-001"
+  ],
+  "dependencies": [
+    "AccountManager",
+    "SaveManager",
+    "CharacterRegistry",
+    "AllyManager"
+  ],
+  "deletionBudget": {
+    "allowedDeletedLines": 25,
+    "authorizedRemovals": []
+  },
+  "requiredTests": [
+    "tests/test_ally_select_screen.js",
+    "tests/test_modular_characters_and_stage_flow.js",
+    "tests/test_skin_registry_and_cloud_auth.js"
+  ],
+  "acceptanceCriteria": [
+    "Registering or switching to a new account resets selectedAlly and all in-memory ally caches (allyManager, menuManager, trainingManager, raidManager, onlineManager) cleanly to the new account's save",
+    "SaveManager.sanitize resets locked or self-conflicting selectedAlly back to auto",
+    "nghi, vananh, and daotu are registered with full ally profiles and runtime skills, listed in ALLIES_LIST, Võ Đường, and Raid dropdowns",
+    "All 37 regression suites and 5/5 quality gates pass"
+  ]
+}

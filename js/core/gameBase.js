@@ -655,8 +655,10 @@ class GameBase {
     }
 
     // 4. Quản lý Đợt Kẻ Địch (Wave Spawning) & Cơ chế cốt truyện riêng từng màn
-    this.checkWaveProgress(dt);
-    this.updateStageStoryMechanics(dt);
+    if (!(window.flashbackMission && window.flashbackMission.isActive)) {
+      this.checkWaveProgress(dt);
+      this.updateStageStoryMechanics(dt);
+    }
 
     // 4b. Bảo hộ bất tử tức thời ngay khoảnh khắc Boss vừa gục (chống chết oan do đạn rơi / xuất huyết / lính lẻ trong 1.8s chờ thắng)
     if (!this.isWorldBoss && this.currentBoss && this.currentBoss.isDead && !this._bossDefeatedHandled) {
@@ -718,6 +720,7 @@ class GameBase {
     const stageData = window.stageManager ? window.stageManager.getCurrentStage() : null;
     const isRealCampaignPlay = this.state === 'PLAYING'
       && !this.isBossRush && !this.isRaid && !this.isWorldBoss
+      && !(window.flashbackMission && window.flashbackMission.isActive)
       && !(window.trainingManager && window.trainingManager.isActive)
       && !(window.tutorialManager && window.tutorialManager.isActive)
       && !(window.onlineManager && window.onlineManager.isActive && window.onlineManager.mode === 'pvp');

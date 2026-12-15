@@ -190,10 +190,10 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
     if (!isFound) {
       detailEl.innerHTML = `
         <div class="doc-detail-locked">
-          <div class="lock-icon">🔒</div>
+          <div class="lock-seal">NIÊM PHONG</div>
           <h3>TÀI LIỆU CHƯA ĐƯỢC TÌM THẤY</h3>
-          <p>Tài liệu này nằm tại: <strong>${doc.timeFound}</strong>.</p>
-          <p>Hãy khám phá khu vực chiến trường và tìm hòm tài liệu bí mật trước khi đánh boss.</p>
+          <p>Hồ sơ hiện thất lạc tại: <strong>${doc.timeFound}</strong>.</p>
+          <p>Hãy khảo sát chiến trường và thu thập hòm tài liệu mật trước khi giao chiến với thủ lĩnh khu vực.</p>
         </div>
       `;
       return;
@@ -245,15 +245,15 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         </div>
         ` : `
         <div class="doc-decode-prompt">
-          <p>Tài liệu còn nhiều điểm khả nghi chưa được giải mã chi tiết.</p>
-          <button id="btn-decode-doc" class="btn btn-secondary">🔍 TIẾN HÀNH GIẢI MÃ BẰNG THUẬT TOÁN</button>
+          <p>Tài liệu còn nhiều đoạn mã ẩn và dấu tích chưa được đối chiếu.</p>
+          <button id="btn-decode-doc" class="btn btn-secondary">GIẢI MÃ HỒ SƠ</button>
         </div>
         `}
 
         <div class="doc-question-box">
-          <span class="q-icon">❓</span>
+          <span class="q-seal">NGHI VẤN</span>
           <div class="q-content">
-            <strong>CÂU HỎI CHƯA CÓ LỜI GIẢI:</strong>
+            <strong>CÂU HỎI CHƯA CÓ LỜI GIẢI</strong>
             <p>${doc.unresolvedQuestion}</p>
           </div>
         </div>
@@ -261,7 +261,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
         ${connectionsHtml}
 
         <div class="doc-detail-actions">
-          <button id="btn-change-custody" class="btn btn-primary">⚖️ QUYẾT ĐỊNH QUYỀN NẮM GIỮ (CUSTODY)</button>
+          <button id="btn-change-custody" class="btn btn-primary">PHÂN ĐỊNH QUYỀN NẮM GIỮ</button>
         </div>
       </div>
     `;
@@ -288,7 +288,7 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
     }
   }
 
-  // Sơ đồ liên kết tội phạm / mạng lưới điều tra tương tác
+  // Sơ đồ liên kết điều tra — bảng hồ sơ gỗ tối & chỉ đỏ nối chứng từ
   renderChroniclesGraph() {
     const canvas = document.getElementById('investigation-graph-canvas');
     if (!canvas) return;
@@ -298,61 +298,60 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Vẽ lưới nền đen xám kiểu bảng điều tra tội phạm
-    ctx.fillStyle = '#080c14';
+    // Nền bảng hồ sơ than ấm + lưới thước đo kiến trúc tinh tế
+    const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, width * 0.65);
+    bgGrad.addColorStop(0, '#181512');
+    bgGrad.addColorStop(1, '#0d0c0a');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.strokeStyle = 'rgba(200, 155, 60, 0.05)';
     ctx.lineWidth = 1;
-    for (let x = 0; x < width; x += 40) {
+    for (let x = 0; x < width; x += 44) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
     }
-    for (let y = 0; y < height; y += 40) {
+    for (let y = 0; y < height; y += 44) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     }
 
-    const inv = window.investigationManager;
-    const sm = window.saveManager;
+    // Khung viền kẻ chỉ đồng cổ
+    ctx.strokeStyle = 'rgba(200, 155, 60, 0.22)';
+    ctx.strokeRect(14, 14, width - 28, height - 28);
 
-    // Định nghĩa các Node trên bảng điều tra
+    const inv = window.investigationManager;
+
     const nodes = [
-      { id: 'core', label: 'HUYẾT ÁN HỌ PHÓ', type: 'core', x: width / 2, y: height / 2 - 20, r: 42, color: '#ff2a4b' },
-      // Nhân vật chính
-      { id: 'danempho', label: 'Đàn Em Họ Phó', type: 'char', x: 200, y: 120, r: 32, color: '#00d2ff' },
-      { id: 'dunghai', label: 'Phó Dung Hải', type: 'char', x: 200, y: 380, r: 32, color: '#a3e635' },
-      { id: 'hoanganh', label: 'Hoàng Anh', type: 'char', x: 820, y: 120, r: 32, color: '#ffd700' },
-      { id: 'huavudai', label: 'Hứa Vũ Đại', type: 'char', x: 820, y: 380, r: 32, color: '#c1121f' },
-      // Tài liệu
-      { id: 'DOC_PHOTO_FAMILY', label: 'Ảnh Cũ Cào Mặt', type: 'doc', x: 380, y: 100, r: 24, color: '#f59e0b' },
-      { id: 'DOC_EXPULSION_ORDER', label: 'Lệnh Khai Trừ', type: 'doc', x: 340, y: 260, r: 24, color: '#ef4444' },
-      { id: 'DOC_LETTER_TORN', label: 'Thư Mật Rách', type: 'doc', x: 480, y: 410, r: 24, color: '#ec4899' },
-      { id: 'DOC_AUDIO_DANEMPHO', label: 'Băng Ghi Âm', type: 'doc', x: 640, y: 90, r: 24, color: '#06b6d4' },
-      { id: 'DOC_RESOURCE_MAP', label: 'Mạch Đất Hiếm', type: 'doc', x: 670, y: 260, r: 24, color: '#84cc16' },
-      { id: 'DOC_CIPHER_CORE', label: 'Hạch Tâm Lượng Tử', type: 'doc', x: 520, y: 460, r: 24, color: '#a855f7' }
+      { id: 'core', label: 'HUYẾT ÁN HỌ PHÓ', sub: 'TRUNG TÂM HỒ SƠ', type: 'core', x: width / 2, y: height / 2 - 14, w: 174, h: 58, accent: '#a63232' },
+      { id: 'danempho', label: 'ĐÀN EM HỌ PHÓ', sub: 'NHÂN CHỨNG', type: 'char', x: 155, y: 112, w: 156, h: 48, accent: '#6b9ab8' },
+      { id: 'dunghai', label: 'PHÓ DUNG HẢI', sub: 'KẺ LƯU ĐÀY', type: 'char', x: 155, y: 392, w: 156, h: 48, accent: '#6e9a63' },
+      { id: 'hoanganh', label: 'HOÀNG ANH', sub: 'TRẤN SƠN HÀ', type: 'char', x: 865, y: 112, w: 156, h: 48, accent: '#c89b3c' },
+      { id: 'huavudai', label: 'HỨA VŨ ĐẠI', sub: 'MẠNG LƯỚI NGẦM', type: 'char', x: 865, y: 392, w: 156, h: 48, accent: '#a63232' },
+      { id: 'DOC_PHOTO_FAMILY', label: 'Ảnh Cũ Cào Mặt', type: 'doc', x: 385, y: 88, w: 146, h: 40, accent: '#c89b3c' },
+      { id: 'DOC_EXPULSION_ORDER', label: 'Lệnh Khai Trừ', type: 'doc', x: 320, y: 248, w: 140, h: 40, accent: '#a63232' },
+      { id: 'DOC_LETTER_TORN', label: 'Thư Mật Rách', type: 'doc', x: 375, y: 422, w: 140, h: 40, accent: '#b86e7a' },
+      { id: 'DOC_AUDIO_DANEMPHO', label: 'Băng Ghi Âm', type: 'doc', x: 645, y: 88, w: 140, h: 40, accent: '#6b9ab8' },
+      { id: 'DOC_RESOURCE_MAP', label: 'Mạch Đất Hiếm', type: 'doc', x: 700, y: 248, w: 142, h: 40, accent: '#6e9a63' },
+      { id: 'DOC_CIPHER_CORE', label: 'Hạch Tâm Lượng Tử', type: 'doc', x: 635, y: 422, w: 156, h: 40, accent: '#9d7ab8' }
     ];
 
-    // Vẽ các đường liên kết (dây nối điều tra)
     const links = [
-      { from: 'core', to: 'danempho', style: 'gold' },
-      { from: 'core', to: 'dunghai', style: 'gold' },
-      { from: 'core', to: 'hoanganh', style: 'gold' },
-      { from: 'danempho', to: 'DOC_EXPULSION_ORDER', style: 'cyan' },
+      { from: 'core', to: 'danempho', style: 'brass' },
+      { from: 'core', to: 'dunghai', style: 'brass' },
+      { from: 'core', to: 'hoanganh', style: 'brass' },
+      { from: 'danempho', to: 'DOC_EXPULSION_ORDER', style: 'thread' },
       { from: 'dunghai', to: 'DOC_EXPULSION_ORDER', style: 'red_dash' },
       { from: 'danempho', to: 'huavudai', style: 'red_dash' },
-      { from: 'huavudai', to: 'DOC_LETTER_TORN', style: 'pink' },
-      { from: 'hoanganh', to: 'DOC_RESOURCE_MAP', style: 'gold' },
-      { from: 'danempho', to: 'DOC_AUDIO_DANEMPHO', style: 'cyan' },
-      { from: 'core', to: 'DOC_PHOTO_FAMILY', style: 'gold' },
-      { from: 'core', to: 'DOC_CIPHER_CORE', style: 'purple' }
+      { from: 'huavudai', to: 'DOC_LETTER_TORN', style: 'thread' },
+      { from: 'hoanganh', to: 'DOC_RESOURCE_MAP', style: 'brass' },
+      { from: 'danempho', to: 'DOC_AUDIO_DANEMPHO', style: 'thread' },
+      { from: 'core', to: 'DOC_PHOTO_FAMILY', style: 'brass' },
+      { from: 'core', to: 'DOC_CIPHER_CORE', style: 'thread' }
     ];
 
-    // Vẽ đường nối
     links.forEach(l => {
       const n1 = nodes.find(n => n.id === l.from);
       const n2 = nodes.find(n => n.id === l.to);
       if (!n1 || !n2) return;
-
-      const isDoc = (n1.type === 'doc' || n2.type === 'doc');
       const docNode = n1.type === 'doc' ? n1 : (n2.type === 'doc' ? n2 : null);
       const isFound = docNode ? inv.isFound(docNode.id) : true;
 
@@ -362,51 +361,69 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
       ctx.lineTo(n2.x, n2.y);
 
       if (l.style === 'red_dash') {
-        ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = isFound ? 'rgba(239, 68, 68, 0.7)' : 'rgba(255, 255, 255, 0.1)';
-        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = isFound ? 'rgba(180, 62, 62, 0.72)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.6;
+      } else if (l.style === 'brass') {
+        ctx.strokeStyle = isFound ? 'rgba(200, 155, 60, 0.52)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = isFound ? 1.8 : 1;
       } else {
-        ctx.strokeStyle = isFound ? (l.style === 'gold' ? 'rgba(255, 215, 0, 0.65)' : 'rgba(0, 210, 255, 0.55)') : 'rgba(255, 255, 255, 0.1)';
-        ctx.lineWidth = isFound ? 2.5 : 1;
+        ctx.strokeStyle = isFound ? 'rgba(155, 146, 132, 0.48)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = isFound ? 1.5 : 1;
       }
       ctx.stroke();
       ctx.restore();
     });
 
-    // Vẽ các nút
     nodes.forEach(n => {
       const isDoc = n.type === 'doc';
       const isFound = isDoc ? inv.isFound(n.id) : true;
       const isDecoded = isDoc ? inv.isDecoded(n.id) : false;
 
+      const x0 = n.x - n.w / 2;
+      const y0 = n.y - n.h / 2;
+
       ctx.save();
+      ctx.fillStyle = !isFound ? '#141311' : (n.type === 'core' ? '#231414' : '#1b1814');
+      ctx.strokeStyle = !isFound ? 'rgba(255, 255, 255, 0.12)' : (isDecoded ? '#4a8f6a' : n.accent);
+      ctx.lineWidth = n.type === 'core' ? 2 : (isDecoded ? 1.8 : 1.2);
       ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-
-      // Gradient nền nút
-      const grad = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, n.r);
-      grad.addColorStop(0, isFound ? n.color : '#1f2937');
-      grad.addColorStop(1, '#0b0f19');
-      ctx.fillStyle = grad;
+      ctx.roundRect(x0, y0, n.w, n.h, 5);
       ctx.fill();
-
-      ctx.strokeStyle = isFound ? (isDecoded ? '#4ade80' : n.color) : 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = isDecoded ? 3 : 2;
       ctx.stroke();
 
-      // Nhãn
-      ctx.fillStyle = isFound ? '#f8fafc' : '#64748b';
-      ctx.font = n.type === 'core' ? '900 13px Cinzel, serif' : '700 11px Montserrat, sans-serif';
+      // Dải màu nhận diện ở mép trái thẻ hồ sơ
+      if (isFound) {
+        ctx.fillStyle = isDecoded ? '#4a8f6a' : n.accent;
+        ctx.fillRect(x0, y0 + 5, 3.5, n.h - 10);
+      }
+
+      // Đinh ghim đồng cổ phía trên thẻ
+      ctx.fillStyle = isFound ? '#c89b3c' : '#4b4740';
+      ctx.beginPath();
+      ctx.arc(n.x, y0 + 5, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const text = isFound ? n.label : '???';
-      ctx.fillText(text, n.x, n.y);
+      if (n.sub) {
+        ctx.fillStyle = n.accent;
+        ctx.font = '700 9px Montserrat, sans-serif';
+        ctx.fillText(n.sub, n.x, n.y - 9);
+        ctx.fillStyle = '#ebe3d5';
+        ctx.font = n.type === 'core' ? '800 13px Cinzel, Montserrat, sans-serif' : '700 12px Montserrat, sans-serif';
+        ctx.fillText(n.label, n.x, n.y + 8);
+      } else {
+        ctx.fillStyle = isFound ? '#ebe3d5' : '#6c655b';
+        ctx.font = '700 11.5px Montserrat, sans-serif';
+        ctx.fillText(isFound ? n.label : 'CHƯA KHÁM PHÁ', n.x, n.y + 1);
+      }
 
       if (isDecoded) {
-        ctx.fillStyle = '#4ade80';
-        ctx.font = 'bold 10px Montserrat, sans-serif';
-        ctx.fillText('✓ GIẢI MÃ', n.x, n.y + n.r + 14);
+        ctx.fillStyle = '#5fb384';
+        ctx.font = '800 9px Montserrat, sans-serif';
+        ctx.fillText('ĐÃ GIẢI MÃ', n.x, y0 + n.h + 12);
       }
 
       ctx.restore();
@@ -487,16 +504,32 @@ class MenuManagerChronicles extends window.MenuManagerSettings {
   renderFlashbackTab() {
     const reqStatus = document.getElementById('fb-req-status');
     const sm = window.saveManager;
-    const inv = window.investigationManager;
 
-    const done = sm && sm.isMissionDone('flashback_dunghai');
+    const done = !!(sm && sm.isMissionDone('flashback_dunghai'));
+    const unlocked = !!(sm && typeof sm.isCharacterUnlocked === 'function' && sm.isCharacterUnlocked('dunghai'));
+    const choiceMap = {
+      take_core_draft: 'Cứu bản sao Hạch Tâm Vi Mạch',
+      burn_logs: 'Phóng hỏa đốt máy chủ giám sát',
+      leave_curse: 'Để lại Huyết Thư cảnh báo Hoàng Anh'
+    };
+    const rawChoices = (sm && Array.isArray(sm.data.flashbackChoices)) ? sm.data.flashbackChoices : [];
+    const choiceText = rawChoices.length
+      ? [...new Set(rawChoices)].map(c => choiceMap[c] || c).join(' · ')
+      : 'Chưa ghi nhận';
+
     if (reqStatus) {
       reqStatus.innerHTML = `
         <div class="req-item ${done ? 'done' : ''}">
-          <span>Trạng thái: <strong>${done ? 'ĐÃ HOÀN THÀNH (Có thể chơi lại)' : 'SẴN SÀNG KHÁM PHÁ'}</strong></span>
+          <span>Tiến độ hồi ức:</span>
+          <strong>${done ? 'Đã hoàn thành (Có thể tái hiện)' : 'Sẵn sàng thâm nhập'}</strong>
+        </div>
+        <div class="req-item ${unlocked ? 'done' : ''}">
+          <span>Phó Dung Hải:</span>
+          <strong>${unlocked ? 'Đã mở khóa nhân vật & đồng minh' : 'Mở khóa sau khi thoát khỏi Tổ Đình'}</strong>
         </div>
         <div class="req-item">
-          <span>Quyết định đã chọn trong quá khứ: <strong>${(sm && sm.data.flashbackChoices && sm.data.flashbackChoices.length) ? sm.data.flashbackChoices.join(', ') : 'Chưa có'}</strong></span>
+          <span>Quyết định quá khứ:</span>
+          <strong>${choiceText}</strong>
         </div>
       `;
     }

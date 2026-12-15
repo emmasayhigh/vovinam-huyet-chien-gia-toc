@@ -1045,6 +1045,10 @@
       SCN.dojo(ctx, width, height, camera ? camera.x : 0);
       return;
     }
+    if (window.flashbackMission && window.flashbackMission.isActive && typeof window.flashbackMission.renderBackground === 'function') {
+      window.flashbackMission.renderBackground(ctx, camera, width, height);
+      return;
+    }
     const stage = (this && typeof this.getCurrentStage === 'function') ? this.getCurrentStage() : (window.stageManager && typeof window.stageManager.getCurrentStage === 'function' ? window.stageManager.getCurrentStage() : { id: 1, palette: {} });
     const stageId = stage ? (stage.sceneryId || stage.id || 1) : 1;
     const t = performance.now() / 1000;
@@ -1061,6 +1065,9 @@
 
   const fnRenderFg = function (ctx, camera, width, height) {
     if (window.game && (window.game.state === 'TRAINING' || window.game.state === 'TUTORIAL' || (window.tutorialManager && window.tutorialManager.isActive && !window.tutorialManager.isIngame))) {
+      return;
+    }
+    if (window.flashbackMission && window.flashbackMission.isActive) {
       return;
     }
     const stage = (this && typeof this.getCurrentStage === 'function') ? this.getCurrentStage() : (window.stageManager && typeof window.stageManager.getCurrentStage === 'function' ? window.stageManager.getCurrentStage() : { id: 1 });

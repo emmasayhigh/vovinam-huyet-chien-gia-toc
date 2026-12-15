@@ -1090,6 +1090,38 @@ function httpRequest(port, method, reqPath, body = null, token = null) {
         assert.ok(cloudA.data.save.shopPurchases.includes('skin_bichlam_namcheo_v2'), 'Nam Cheo V2 synced to Cloud after hydration');
         assert.ok(cloudA.data.save.shopPurchases.includes('skin_daotu_cyberpunk'), 'Thien Vong 2099 synced to Cloud after hydration');
         console.log('✓ TEST 19: Nam Cheo V2 & Thien Vong 2099 pre-hydration purchase & cloud survival passed');
+
+        // 20. Stale ally reset on account creation/switch + new allies (nghi, vananh, daotu) registered
+        require('../js/entities/characters/nghi.js');
+        require('../js/entities/characters/vananh.js');
+        require('../js/entities/characters/daotu.js');
+        const allyMapBuilt = window.CharacterRegistry.buildAllyProfilesMap();
+        assert.ok(allyMapBuilt.nghi && allyMapBuilt.vananh && allyMapBuilt.daotu, 'CharacterRegistry includes nghi, vananh, and daotu ally profiles');
+        const clampedAllySave = smIso.sanitize({ unlockedCharacters: ['nghi'], selectedAlly: 'giangmanh' });
+        assert.strictEqual(clampedAllySave.selectedAlly, 'auto', 'SaveManager.sanitize resets locked selectedAlly to auto');
+
+        window.allyManager = { selectedAllyId: 'giangmanh', updateHUD() {} };
+        window.menuManager = { selectedChar: 'giangmanh', selectedAlly: 'giangmanh', renderAllyDockPills() {}, renderCsSupportGrid() {}, updateLoadoutSummaryBar() {} };
+        window.trainingManager = { selectedTrainingAlly: 'giangmanh' };
+        window.raidManager = { selectedHeroId: 'giangmanh', selectedAllyId: 'giangmanh', render() {} };
+        window.onlineManager = { allyId: 'giangmanh' };
+
+        await amIso.login('acc_rich_a', '123456');
+        smIso.setSelectedAlly('dinhan');
+        window.allyManager.selectedAllyId = 'dinhan';
+        window.menuManager.selectedAlly = 'dinhan';
+        window.raidManager.selectedAllyId = 'dinhan';
+
+        const regFreshAllyAcc = await amIso.register('acc_fresh_ally_check', '123456', 'Tan Thu Ally');
+        assert.strictEqual(regFreshAllyAcc.ok, true);
+        assert.strictEqual(smIso.data.selectedAlly, 'auto', 'New account save resets selectedAlly to auto');
+        assert.strictEqual(window.allyManager.selectedAllyId, 'auto', 'New account resets allyManager.selectedAllyId to auto');
+        assert.strictEqual(window.menuManager.selectedAlly, 'auto', 'New account resets menuManager.selectedAlly to auto');
+        assert.strictEqual(window.menuManager.selectedChar, 'nghi', 'New account resets menuManager.selectedChar to nghi');
+        assert.strictEqual(window.trainingManager.selectedTrainingAlly, 'auto', 'New account resets trainingManager.selectedTrainingAlly to auto');
+        assert.strictEqual(window.raidManager.selectedAllyId, 'auto', 'New account resets raidManager.selectedAllyId to auto');
+        assert.strictEqual(window.onlineManager.allyId, 'auto', 'New account resets onlineManager.allyId to auto');
+        console.log('✓ TEST 20: Stale ally cleanup on account switch/register & nghi/vananh/daotu ally registration passed');
       } finally {
         Math.random = prevRand;
         global.fetch = prevFetch;

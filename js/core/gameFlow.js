@@ -13,6 +13,7 @@ class GameFlow extends window.GameCamera {
     this.state = 'STAGE_CLEAR';
     this.cancelGameOverTimer();
     this.projectiles = [];
+    let victoryDelayMs = 600;
     if (this.player) {
       if (typeof this.player.clearAllDebuffs === 'function') {
         this.player.clearAllDebuffs();
@@ -23,18 +24,28 @@ class GameFlow extends window.GameCamera {
       this.player.invincibleTimer = Math.max(this.player.invincibleTimer || 0, 5.0);
       if (this.player.charId === 'bichlam' && this.player.equippedSkin === 'namcheo_v2' && typeof this.player.setState === 'function') {
         this.player.setState('victory_namcheo_v2', 4.35);
+        victoryDelayMs = 4450;
       } else if (this.player.charId === 'thienkhanh' && this.player.equippedSkin === 'quydaxoa' && typeof this.player.setState === 'function') {
         this.player.setState('victory_quydaxoa', 4.65);
         this.player._prevSkillP = -0.01;
         this.pvpVictoryTarget = this.player;
         this._pvpVictoryLoser = null;
         this.pvpVictoryZoom = 0.08;
+        victoryDelayMs = 4750;
       } else if (this.player.charId === 'daotu' && this.player.equippedSkin === 'cyberpunk' && typeof this.player.setState === 'function') {
         this.player.setState('victory_daotu_cyberpunk', 4.55);
         this.player._prevSkillP = -0.01;
         this.pvpVictoryTarget = this.player;
         this._pvpVictoryLoser = null;
         this.pvpVictoryZoom = 0.08;
+        victoryDelayMs = 4650;
+      } else if (this.player.charId === 'vinhtam' && this.player.equippedSkin === 'noel_santa' && typeof this.player.setState === 'function') {
+        this.player.setState('victory_noel_santa', 4.2);
+        this.player._prevSkillP = -0.01;
+        this.pvpVictoryTarget = this.player;
+        this._pvpVictoryLoser = null;
+        this.pvpVictoryZoom = 0.08;
+        victoryDelayMs = 4350;
       }
     }
     if (window.allyManager && typeof window.allyManager.reset === 'function') {
@@ -105,7 +116,7 @@ class GameFlow extends window.GameCamera {
         } else if (window.uiManager) {
           window.uiManager.showStageClear(stageData.title, stats);
         }
-      }, 600);
+      }, victoryDelayMs);
     };
 
     const finalProceed = (!isCoopOnline && currentStageNum === 21 && window.cinematicPlayer && typeof window.cinematicPlayer.play === 'function')

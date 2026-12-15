@@ -30,15 +30,65 @@ const SKIN_BANNER_REWARDS = [
 const FRESH_RESET_KEY = 'vovinam_clean_reset_2026_v1';
 const VALID_CHARACTER_IDS = ['nghi', 'dinhan', 'hoanganh', 'bichlam', 'dunghai', 'huavudai', 'giangmanh', 'vananh', 'tiendang', 'thienkhanh'];
 const RAID_EXCLUSIVE_CHARACTERS = ['danhthuan', 'daotu', 'linhhao'];
+const XMAS_WHEEL_SLOTS = [
+  { id: 0, label: '400 Vàng', shortLabel: '400', icon: '🪙', gold: 400, rarity: 'COMMON' },
+  { id: 1, label: '50 Kim Cương', shortLabel: '50', icon: '💎', diamonds: 50, rarity: 'RARE' },
+  { id: 2, label: '1 Vé Quay', shortLabel: '1', icon: '🎫', bannerTickets: 1, rarity: 'RARE' },
+  {
+    id: 3,
+    label: 'Triệu Vinh Tâm — Ông Già Noel Đại Gia',
+    shortLabel: 'NOEL ĐỎ',
+    icon: '🎅',
+    grand: true,
+    rarity: 'MYTHIC',
+    image: 'assets/images/characters/char_vinhtam_noel.jpg',
+    skin: { charId: 'vinhtam', skinId: 'noel_santa', shopKey: 'skin_vinhtam_noel_santa' }
+  },
+  { id: 4, label: '700 Vàng', shortLabel: '700', icon: '🪙', gold: 700, rarity: 'COMMON' },
+  { id: 5, label: '80 Kim Cương', shortLabel: '80', icon: '💎', diamonds: 80, rarity: 'EPIC' },
+  { id: 6, label: '2 Vé Quay', shortLabel: '2', icon: '🎫', bannerTickets: 2, rarity: 'EPIC' },
+  { id: 7, label: '1.000 Vàng', shortLabel: '1K', icon: '🪙', gold: 1000, rarity: 'RARE' },
+  { id: 8, label: '120 Kim Cương', shortLabel: '120', icon: '💎', diamonds: 120, rarity: 'EPIC' },
+  { id: 9, label: '1.500 Vàng', shortLabel: '1.5K', icon: '🪙', gold: 1500, rarity: 'EPIC' },
+  { id: 10, label: '3 Vé Quay', shortLabel: '3', icon: '🎫', bannerTickets: 3, rarity: 'EPIC' },
+  { id: 11, label: '200 Kim Cương', shortLabel: '200', icon: '💎', diamonds: 200, rarity: 'MYTHIC' }
+];
+const XMAS_WHEEL_COSTS = [40, 60, 80, 100, 120, 150, 180, 220, 260, 320, 400, 500];
 
 class SaveManager {
   constructor() {
     this.key = SAVE_KEY;
     this.version = SAVE_VERSION;
     this.didCleanReset = false;
+    this._serverTimeVerified = false;
+    this._serverBaseMs = 0;
+    this._perfBaseMs = 0;
     this.ensureCleanResetOnce();
     this.data = this.createDefaults();
     this.load();
+  }
+
+  setServerTime(serverMs) {
+    const ms = Number(serverMs);
+    if (!Number.isFinite(ms) || ms <= 0) return false;
+    this._serverBaseMs = ms;
+    this._perfBaseMs = (typeof performance !== 'undefined' && typeof performance.now === 'function')
+      ? performance.now()
+      : Date.now();
+    this._serverTimeVerified = true;
+    return true;
+  }
+
+  isServerTimeVerified() {
+    return !!this._serverTimeVerified;
+  }
+
+  getTrustedNow() {
+    if (!this._serverTimeVerified) return null;
+    const elapsed = (typeof performance !== 'undefined' && typeof performance.now === 'function')
+      ? Math.max(0, performance.now() - this._perfBaseMs)
+      : 0;
+    return new Date(this._serverBaseMs + elapsed);
   }
 
   ensureCleanResetOnce() {
@@ -115,6 +165,9 @@ class SaveManager {
       shopPurchases: [],          // Danh sách vật phẩm / nhân vật đã mua trong Shop
       skinBannerRolls: 0,         // Bộ đếm bảo hiểm vòng quay sự kiện (100 lần)
       skinBannerHistory: [],      // Lịch sử 50 lượt quay sự kiện gần nhất
+      xmasWheelYear: 0,           // Năm sự kiện Vòng Quay Giáng Sinh 12 ô
+      xmasWheelClaimed: [],       // Danh sách chỉ số ô (0..11) đã trúng & loại khỏi vòng quay
+      xmasNghiGiftClaimedYear: 0, // Năm đã nhận quà Giáng Sinh 24-25/12 (Ngô Nhất Nghị)
       economySeq: 0,              // Số thứ tự biến động tài nguyên (chống F5 hoàn kim cương)
       economyUpdatedAt: 0,        // Mốc thời gian biến động tài nguyên gần nhất
       bounties: {                 // Nhiệm vụ Ngày & Tuần
@@ -272,7 +325,7 @@ class SaveManager {
     out.trainingFreeUnlocked = !!raw.trainingFreeUnlocked;
     if (raw.equippedSkins && typeof raw.equippedSkins === 'object') {
       out.equippedSkins = Object.assign({}, raw.equippedSkins);
-      if (out.equippedSkins.nghi) out.equippedSkins.nghi = 'default';
+      if (out.equippedSkins.nghi === 'vovinam') out.equippedSkins.nghi = 'default';
     }
     out.selectedAlly = typeof raw.selectedAlly === 'string' ? raw.selectedAlly : 'auto';
     if (raw.customKeybindings && typeof raw.customKeybindings === 'object') {
@@ -289,6 +342,28 @@ class SaveManager {
         out.unlockedCharacters.push(pId);
       }
     });
+
+    if (out.equippedSkins && typeof out.equippedSkins === 'object') {
+      Object.entries(out.equippedSkins).forEach(([cId, skId]) => {
+        if (!skId || skId === 'default' || skId === 'vovinam') return;
+        const reg = (typeof window !== 'undefined' && window.SkinRegistry) ? window.SkinRegistry : null;
+        const sk = (reg && typeof reg.getSkin === 'function') ? reg.getSkin(cId, skId) : null;
+        const freeBuiltIn = !!(sk && sk.id === skId && sk.shopSkin === false && !sk.bannerOrder && !sk.raidSkin && !sk.eventOnly);
+        const ownedKey = out.shopPurchases.includes(`skin_${cId}_${skId}`) || out.shopPurchases.includes(skId);
+        if (!freeBuiltIn && !ownedKey) {
+          out.equippedSkins[cId] = 'default';
+        }
+      });
+    }
+
+    if (out.selectedAlly && out.selectedAlly !== 'auto' && out.selectedAlly !== 'none') {
+      const allyUnlocked = out.selectedAlly === 'danempho'
+        ? !!(out.allyAvailability && out.allyAvailability.danempho) || (out.completedStages && out.completedStages.length > 0) || (out.currentStage >= 2)
+        : (out.unlockedCharacters.includes(out.selectedAlly) || !!(out.allyAvailability && out.allyAvailability[out.selectedAlly]));
+      if (!allyUnlocked || out.selectedAlly === out.selectedCharacter) {
+        out.selectedAlly = 'auto';
+      }
+    }
 
     if (typeof raw.gold === 'number' && isFinite(raw.gold)) {
       out.gold = this.clampInt(raw.gold, 0, 1e9, def.gold);
@@ -307,6 +382,11 @@ class SaveManager {
     out.skinBannerHistory = Array.isArray(raw.skinBannerHistory)
       ? raw.skinBannerHistory.filter((item) => item && typeof item === 'object' && typeof item.reward === 'string').slice(0, 50)
       : [];
+    out.xmasWheelYear = this.clampInt(raw.xmasWheelYear, 0, 9999, 0);
+    out.xmasWheelClaimed = Array.isArray(raw.xmasWheelClaimed)
+      ? [...new Set(raw.xmasWheelClaimed.map((n) => this.clampInt(n, 0, 11, -1)).filter((n) => n >= 0 && n <= 11))]
+      : [];
+    out.xmasNghiGiftClaimedYear = this.clampInt(raw.xmasNghiGiftClaimedYear, 0, 9999, 0);
     if (raw.bounties && typeof raw.bounties === 'object' && !Array.isArray(raw.bounties)) {
       const cleanCycle = (src) => {
         const prog = {};
@@ -860,7 +940,7 @@ class SaveManager {
     const reg = (typeof window !== 'undefined' && window.SkinRegistry) ? window.SkinRegistry : null;
     if (reg && typeof reg.getSkin === 'function') {
       const sk = reg.getSkin(charId, skinName);
-      if (sk && sk.id === skinName && sk.shopSkin === false && !sk.bannerOrder && !sk.raidSkin) return true;
+      if (sk && sk.id === skinName && sk.shopSkin === false && !sk.bannerOrder && !sk.raidSkin && !sk.eventOnly) return true;
     }
     const purchases = (this.data && Array.isArray(this.data.shopPurchases)) ? this.data.shopPurchases : [];
     const purchaseKey = `skin_${charId}_${skinName}`;
@@ -1034,6 +1114,169 @@ class SaveManager {
       refundedDiamonds,
       skin: skinsWon[0] || null
     };
+  }
+
+  isChristmasEventActive(now) {
+    const d = now !== undefined ? (now instanceof Date ? now : new Date(now)) : (this.getTrustedNow() || new Date());
+    if (Number.isNaN(d.getTime())) return false;
+    if (now === undefined && this._serverTimeVerified) {
+      const vn = new Date(d.getTime() + 7 * 3600 * 1000);
+      return vn.getUTCMonth() === 11;
+    }
+    return d.getMonth() === 11;
+  }
+
+  isChristmasGiftDays(now) {
+    if (now === undefined) {
+      const trusted = this.getTrustedNow();
+      if (!trusted) return false;
+      const vn = new Date(trusted.getTime() + 7 * 3600 * 1000);
+      return vn.getUTCMonth() === 11 && (vn.getUTCDate() === 24 || vn.getUTCDate() === 25);
+    }
+    const d = now instanceof Date ? now : new Date(now);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25);
+  }
+
+  getChristmasWheelState(now) {
+    const trusted = now !== undefined ? (now instanceof Date ? now : new Date(now)) : (this.getTrustedNow() || new Date());
+    const vn = (now === undefined && this._serverTimeVerified)
+      ? new Date(trusted.getTime() + 7 * 3600 * 1000)
+      : trusted;
+    const year = (now === undefined && this._serverTimeVerified) ? vn.getUTCFullYear() : trusted.getFullYear();
+    const active = this.isChristmasEventActive(now);
+    const giftDaysActive = this.isChristmasGiftDays(now);
+    const storedYear = Number(this.data?.xmasWheelYear || 0);
+    const rawClaimed = (storedYear === year && Array.isArray(this.data?.xmasWheelClaimed))
+      ? this.data.xmasWheelClaimed
+      : [];
+    const claimedSlots = [...new Set(rawClaimed.filter((n) => Number.isInteger(n) && n >= 0 && n < XMAS_WHEEL_SLOTS.length))];
+    if (!claimedSlots.includes(3) && this.isSkinUnlocked('vinhtam', 'noel_santa')) {
+      claimedSlots.push(3);
+    }
+    const remainingSlots = XMAS_WHEEL_SLOTS.filter((s) => !claimedSlots.includes(s.id));
+    const stepIdx = Math.min(claimedSlots.length, XMAS_WHEEL_COSTS.length - 1);
+    const nextCost = remainingSlots.length > 0 ? XMAS_WHEEL_COSTS[stepIdx] : 0;
+    const nghiGiftClaimed = Number(this.data?.xmasNghiGiftClaimedYear || 0) === year || this.isSkinUnlocked('nghi', 'noel_winter');
+    return {
+      active,
+      giftDaysActive,
+      year,
+      endDateStr: `31/12/${year} 23:59:59`,
+      claimedSlots,
+      remainingSlots,
+      remainingCount: remainingSlots.length,
+      totalCount: XMAS_WHEEL_SLOTS.length,
+      nextCost,
+      allDone: remainingSlots.length === 0,
+      nghiGiftClaimed
+    };
+  }
+
+  rollChristmasWheel(now = new Date()) {
+    const d = now instanceof Date ? now : new Date(now);
+    const state = this.getChristmasWheelState(d);
+    if (!state.active) return { ok: false, reason: 'event_ended' };
+    if (state.allDone) return { ok: false, reason: 'complete' };
+    const cost = state.nextCost;
+    if (this.getDiamonds() < cost) {
+      return { ok: false, reason: 'insufficient_diamonds', required: cost };
+    }
+
+    this.data.diamonds = this.getDiamonds() - cost;
+    if (!Array.isArray(this.data.xmasWheelClaimed) || Number(this.data.xmasWheelYear || 0) !== state.year) {
+      this.data.xmasWheelClaimed = [...state.claimedSlots];
+    }
+    this.data.xmasWheelYear = state.year;
+
+    const pool = state.remainingSlots;
+    const claimedCount = state.claimedSlots.length;
+    const weights = pool.map((slot) => {
+      if (slot.grand) {
+        if (pool.length === 1) return 100;
+        if (claimedCount < 4) return 1.5;
+        if (claimedCount < 8) return 5;
+        return 14;
+      }
+      if (slot.rarity === 'MYTHIC') return 6;
+      if (slot.rarity === 'EPIC') return 12;
+      if (slot.rarity === 'RARE') return 18;
+      return 26;
+    });
+    const totalW = weights.reduce((acc, w) => acc + w, 0);
+    let r = Math.random() * totalW;
+    let picked = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) {
+        picked = pool[i];
+        break;
+      }
+    }
+
+    if (!this.data.xmasWheelClaimed.includes(picked.id)) {
+      this.data.xmasWheelClaimed.push(picked.id);
+    }
+    if (!Array.isArray(this.data.shopPurchases)) this.data.shopPurchases = [];
+
+    let unlockedSkin = null;
+    if (picked.skin) {
+      if (!this.data.shopPurchases.includes(picked.skin.shopKey)) {
+        this.data.shopPurchases.push(picked.skin.shopKey);
+      }
+      this.setSkinEquipped(picked.skin.charId, picked.skin.skinId);
+      unlockedSkin = window.SkinRegistry?.getSkin?.(picked.skin.charId, picked.skin.skinId) || picked.skin;
+    }
+    if (picked.gold) {
+      this.data.gold = this.clampInt(this.getGold() + picked.gold, 0, 1e9, 0);
+    }
+    if (picked.diamonds) {
+      this.data.diamonds = this.clampInt(this.getDiamonds() + picked.diamonds, 0, 1e9, 0);
+    }
+    if (picked.bannerTickets) {
+      this.data.bannerTickets = this.clampInt(this.getBannerTickets() + picked.bannerTickets, 0, 99999, 0);
+    }
+
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
+    return {
+      ok: true,
+      slot: picked,
+      cost,
+      skin: unlockedSkin,
+      goldDelta: picked.gold || 0,
+      diamondDelta: picked.diamonds || 0,
+      ticketDelta: picked.bannerTickets || 0,
+      remainingCount: XMAS_WHEEL_SLOTS.length - this.data.xmasWheelClaimed.length
+    };
+  }
+
+  claimChristmasNghiGift(now) {
+    if (now === undefined && !this._serverTimeVerified) {
+      return {
+        ok: false,
+        reason: 'time_unverified',
+        message: 'Không xác thực được ngày giờ máy chủ — chỉ mở nhận đúng ngày 24 & 25/12!'
+      };
+    }
+    const d = now !== undefined ? (now instanceof Date ? now : new Date(now)) : this.getTrustedNow();
+    if (!this.isChristmasEventActive(now)) return { ok: false, reason: 'event_ended' };
+    if (!this.isChristmasGiftDays(now)) return { ok: false, reason: 'not_gift_day' };
+    const year = (now === undefined && this._serverTimeVerified)
+      ? new Date(d.getTime() + 7 * 3600 * 1000).getUTCFullYear()
+      : d.getFullYear();
+    if (Number(this.data?.xmasNghiGiftClaimedYear || 0) === year && this.isSkinUnlocked('nghi', 'noel_winter')) {
+      return { ok: false, reason: 'already_claimed' };
+    }
+    if (!Array.isArray(this.data.shopPurchases)) this.data.shopPurchases = [];
+    if (!this.data.shopPurchases.includes('skin_nghi_noel_winter')) {
+      this.data.shopPurchases.push('skin_nghi_noel_winter');
+    }
+    this.data.xmasNghiGiftClaimedYear = year;
+    this.setSkinEquipped('nghi', 'noel_winter');
+    this._touchEconomy();
+    this.persist(false, { immediate: true });
+    return { ok: true, shopKey: 'skin_nghi_noel_winter', charId: 'nghi', skinId: 'noel_winter' };
   }
 
   recordWorldBossContribution(weekKey, contrib) {
@@ -1212,6 +1455,8 @@ SaveManager.SKIN_BANNER_COST = SKIN_BANNER_COST;
 SaveManager.SKIN_BANNER_PITY = SKIN_BANNER_PITY;
 SaveManager.SKIN_BANNER_EARLY_SKIN_CHANCE = SKIN_BANNER_EARLY_SKIN_CHANCE;
 SaveManager.SKIN_BANNER_REWARDS = SKIN_BANNER_REWARDS;
+SaveManager.XMAS_WHEEL_SLOTS = XMAS_WHEEL_SLOTS;
+SaveManager.XMAS_WHEEL_COSTS = XMAS_WHEEL_COSTS;
 
 const saveManager = new SaveManager();
 window.saveManager = saveManager;

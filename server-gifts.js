@@ -25,7 +25,9 @@ const catalog = {
     ['skin_giangmanh_macy', 'Mặc Y Đoạn Nghĩa — Ngô Giang Mạnh'],
     ['skin_danhthuan_thudam', 'Thủ Đầm Tây Hồ — Đình Danh Thuần'],
     ['skin_daotu_cyberpunk', 'Thiên Võng 2099 — Ngô Đào Tử'],
-    ['skin_dinhan_loigiap', 'Tử Lôi Hắc Lân — Triệu Đình An']
+    ['skin_dinhan_loigiap', 'Tử Lôi Hắc Lân — Triệu Đình An'],
+    ['skin_vinhtam_noel_santa', 'Ông Già Noel Đại Gia — Triệu Vinh Tâm'],
+    ['skin_nghi_noel_winter', 'Tuần Lộc Đêm Đông — Ngô Nhất Nghị']
   ],
   raidMaterials: [
     ['koi_jade', 'Lệnh Bài Cá Koi (Raid I)'],
@@ -92,6 +94,32 @@ function updateGiftCodes(codes, body, flush) {
 
 function redeemGiftCode(codes, account, body, flush) {
   const code = normalizeCode(body.code);
+  const isLocalServer = !process.env.RENDER && !process.env.RENDER_SERVICE_ID && !process.env.VERCEL && process.env.NODE_ENV !== 'production';
+  if (isLocalServer && code === 'LOCALTEST_FULL') {
+    if (body.baseUpdatedAt !== account.updatedAt) throw giftError('Bản lưu vừa thay đổi. Hãy đồng bộ lại trước khi nhập mã.', 409);
+    const save = { ...account.save };
+    save.gold = Math.min(currencyLimit, Math.max(Number(save.gold || 0), 99999999));
+    save.diamonds = Math.min(currencyLimit, Math.max(Number(save.diamonds || 0), 99999999));
+    save.bannerTickets = Math.max(Number(save.bannerTickets || 0), 999);
+    save.unlockedCharacters = [...new Set([...(save.unlockedCharacters || ['nghi']), ...catalog.characters.map(([id]) => id)])];
+    save.shopPurchases = [...new Set([...(save.shopPurchases || []), ...catalog.skins.map(([id]) => id)])];
+    save.raidMaterials = { koi_jade: 999, taichi_hook: 999, jade_covenant: 999, crimson_core: 999 };
+    const previous = { save: account.save, updatedAt: account.updatedAt, giftUpdatedAt: account.giftUpdatedAt };
+    account.save = save;
+    account.updatedAt = Math.max(Date.now(), (account.updatedAt || 0) + 1);
+    account.giftUpdatedAt = account.updatedAt;
+    save.giftUpdatedAt = account.giftUpdatedAt;
+    try { flush(true); }
+    catch (error) {
+      Object.assign(account, previous);
+      throw error;
+    }
+    return {
+      save,
+      rewards: ['99.999.999 Vàng', '99.999.999 Kim Cương', '999 Vé Quay', 'Full Nhân Vật & Full Skin (gồm Noel)', '999 Nguyên Liệu Raid']
+    };
+  }
+
   const gift = codes[code];
   if (!gift?.enabled) throw giftError('Gift Code không tồn tại hoặc đã tắt.', 404);
   if (gift.redeemed.includes(account.username)) throw giftError('Bạn đã dùng Gift Code này.', 409);

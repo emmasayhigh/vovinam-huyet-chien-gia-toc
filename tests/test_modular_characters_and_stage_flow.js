@@ -104,7 +104,7 @@ const vinhTamSkin = window.SkinRegistry.getSkin(vinhTamSlot, 'vovinam');
 check(vinhTamSkin.image !== vinhTamSlot.image && fs.existsSync(path.join(__dirname, '..', vinhTamSkin.image)),
   'Tủ trang phục Triệu Vinh Tâm dùng chân dung võ phục Vovinam riêng');
 check(window.TRAINING_CHARACTERS.some(char => char.id === 'vinhtam'), 'Triệu Vinh Tâm có trong danh sách Võ Đường');
-check(Object.keys(window.ALLY_PROFILES).length === 8, 'ALLY_PROFILES xuất đúng 8 đồng minh hỗ trợ từ các file nhân vật');
+check(Object.keys(window.ALLY_PROFILES).length === 11, 'ALLY_PROFILES xuất đúng 11 đồng minh hỗ trợ từ các file nhân vật');
 const tkSlot = window.CHAR_SLOTS.find(s => s.id === 'thienkhanh');
 check(tkSlot && tkSlot.shopUnlock === true && tkSlot.shopCurrency === 'gold' && tkSlot.shopPrice === 12000, 'Châu Ngọc Thiên Khánh mở bán độc quyền 12.000 Vàng trong Khu Chiêu Mộ Võ Sĩ');
 

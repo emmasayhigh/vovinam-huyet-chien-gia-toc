@@ -150,6 +150,7 @@ function shadeColor(hex, amt) {
 const STYLE_DEFS = Object.assign({
   enemy_dodger:    { scale: 1.3,  skin: '#e4b68f', hair: '#222831', hairStyle: 'spiky', gi: '#0e7490', pants: '#0b5566', belt: '#67e8f9', aura: '#22d3ee', shoes: 'sneakers', eyeColor: '#06b6d4' },
   enemy_guard:     { scale: 1.36, skin: '#c99468', hair: '#1c1c1c', hairStyle: 'buzz', gi: '#6b2d2d', pants: '#3f1d1d', belt: '#f59e0b', armor: true, aura: '#f59e0b', shoes: 'combat', sunglasses: true },
+  enemy_guard_noel:{ scale: 1.18, skin: '#f3cfb4', hair: '#3b2314', hairStyle: 'short', gi: '#15803d', giD: '#14532d', giL: '#22c55e', pants: '#991b1b', pantsD: '#7f1d1d', belt: '#fbbf24', beltD: '#b45309', cuffTrim: '#f8fafc', under: '#dc2626', aura: '#22c55e', shoes: 'combat', eyeColor: '#22c55e', elfNoelHat: true },
   thug:            { scale: 1.3,  skin: '#e1b189', hair: '#1f2937', hairStyle: 'buzz', gi: '#3d4656', pants: '#2a303c', belt: '#9ca3af', aura: '#94a3b8', shoes: 'sneakers' },
   dummy_wood:      { scale: 1.32, skin: '#a37147', hair: '#5c3a21', hairStyle: 'buzz', gi: '#8b5a2b', pants: '#5c3a21', belt: '#f59e0b', aura: '#d97706', under: '#78350f', shoes: 'combat', eyeColor: '#f59e0b' },
   // Địch có vũ khí thật (weapons.js)

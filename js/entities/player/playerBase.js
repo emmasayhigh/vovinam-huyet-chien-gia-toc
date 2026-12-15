@@ -1082,7 +1082,7 @@ class PlayerBase {
       return;
     }
 
-    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom' || st === 'victory_namcheo_v2' || st === 'victory_daotu_cyberpunk') {
+    if (st === 'victory' || st === 'victory_quydaxoa' || st === 'victory_sieutrom' || st === 'victory_namcheo_v2' || st === 'victory_daotu_cyberpunk' || st === 'victory_noel_santa') {
       this.vx = 0;
       this.vy = 0;
       return;

@@ -475,6 +475,27 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
   }
 
   renderSkinBanner(grid, save, diamonds, result) {
+    const xmasActive = !!(save && typeof save.isChristmasEventActive === 'function' && save.isChristmasEventActive());
+    if (!xmasActive && this.activeBannerSubTab === 'christmas') {
+      this.activeBannerSubTab = 'folklore';
+    }
+    if (!this.activeBannerSubTab) {
+      this.activeBannerSubTab = xmasActive ? 'christmas' : 'folklore';
+    }
+    const subTab = this.activeBannerSubTab;
+
+    const subTabsHtml = xmasActive
+      ? `<div class="event-banner-subtabs" role="tablist" aria-label="Mục Vòng Quay Sự Kiện">
+          <button type="button" class="event-subtab-btn${subTab === 'christmas' ? ' active' : ''}" data-banner-sub="christmas">🎄 Vòng Quay Giáng Sinh 12 Ô</button>
+          <button type="button" class="event-subtab-btn${subTab === 'folklore' ? ' active' : ''}" data-banner-sub="folklore">👹 Ma Quỷ Dân Gian Ký</button>
+        </div>`
+      : '';
+
+    if (subTab === 'christmas' && xmasActive) {
+      this.renderChristmasWheelPanel(grid, save, diamonds, result, subTabsHtml);
+      return;
+    }
+
     const skins = window.SkinRegistry?.getBannerSkins?.() || [];
     const entries = skins.map(skin => ({
       skin,
@@ -508,6 +529,7 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
         }).join('')
       : '<li class="sbh-empty">Chưa có lượt quay nào trong lịch sử.</li>';
     grid.innerHTML = `
+      ${subTabsHtml}
       <section class="skin-banner-panel" aria-labelledby="skin-banner-title">
         <div class="skin-banner-hero">
           <header class="skin-banner-header">
@@ -546,6 +568,7 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
             </article>`).join('')}
         </div>
       </section>`;
+    this._bindBannerSubTabs(grid, save);
     const button = grid.querySelector('#btn-roll-skin-banner');
     if (button && save) button.addEventListener('click', async () => {
       if (button.disabled || this._bannerRollActive) return;
@@ -584,6 +607,181 @@ class MenuManagerCollections extends window.MenuManagerCharSelect {
         }
       }
     });
+  }
+
+  _bindBannerSubTabs(grid, save) {
+    grid.querySelectorAll('.event-subtab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSub = btn.dataset.bannerSub;
+        if (!nextSub || nextSub === this.activeBannerSubTab) return;
+        this.click();
+        this.activeBannerSubTab = nextSub;
+        const curDiamonds = (save && typeof save.getDiamonds === 'function') ? save.getDiamonds() : 0;
+        this.renderSkinBanner(grid, save, curDiamonds, null);
+      });
+    });
+  }
+
+  renderChristmasWheelPanel(grid, save, diamonds, result, subTabsHtml = '') {
+    const state = save.getChristmasWheelState();
+    const slots = window.SaveManager.XMAS_WHEEL_SLOTS || [];
+    const diamondCoords = [
+      [50, 9], [63.5, 22.5], [77, 36], [90.5, 49.5],
+      [77, 63], [63.5, 76.5], [50, 90], [36.5, 76.5],
+      [23, 63], [9.5, 49.5], [23, 36], [36.5, 22.5]
+    ];
+    const tilesHtml = slots.map((slot, i) => {
+      const claimed = state.claimedSlots.includes(slot.id);
+      const isWinner = result?.slot?.id === slot.id;
+      const [x, y] = diamondCoords[i] || [50, 50];
+      return `
+        <div class="xmas-wheel-tile${slot.grand ? ' is-grand' : ''}${claimed ? ' is-claimed' : ''}${isWinner ? ' is-just-won' : ''}" data-slot-id="${slot.id}" style="left:${x}%;top:${y}%;">
+          ${slot.image ? `<img class="xmas-tile-img" src="${slot.image}" alt="${slot.label}">` : `<span class="xmas-tile-icon">${slot.icon}</span>`}
+          <span class="xmas-tile-val">${slot.shortLabel}</span>
+          ${slot.grand ? '<span class="xmas-tile-badge">CHÍ TÔN ĐỎ</span>' : ''}
+          ${claimed ? '<span class="xmas-tile-check" title="Đã trúng &amp; loại khỏi vòng quay">✓</span>' : ''}
+        </div>`;
+    }).join('');
+
+    const statusMsg = result?.slot
+      ? `🎉 Chúc mừng nhận được: <strong>${result.slot.label}</strong>!`
+      : (result?.giftResult?.ok
+          ? '🎁 Đã nhận miễn phí <strong>Ngô Nhất Nghị — Tuần Lộc Đêm Đông</strong>!'
+          : (state.allDone
+              ? '✨ Đã nhận trọn bộ 12 ô Vòng Quay Giáng Sinh!'
+              : (diamonds < state.nextCost ? `Còn thiếu ${state.nextCost - diamonds} 💎 cho lượt tiếp theo.` : 'Quay trúng ô nào sẽ loại ô đó — tối đa 12 lượt chắc chắn nhận Triệu Vinh Tâm Noel!')));
+
+    const santaOwned = !!save.isSkinUnlocked('vinhtam', 'noel_santa');
+    const santaEquipped = santaOwned && save.isSkinEquipped('vinhtam', 'noel_santa');
+    const nghiOwned = state.nghiGiftClaimed;
+    const nghiEquipped = nghiOwned && save.isSkinEquipped('nghi', 'noel_winter');
+
+    grid.innerHTML = `
+      ${subTabsHtml}
+      <section class="xmas-event-panel" aria-label="Vòng Quay Giáng Sinh 12 Ô">
+        <div class="xmas-layout-grid">
+          <div class="xmas-wheel-col">
+            <div class="xmas-wheel-meta">
+              <span class="xmas-event-pill">❄️ SỰ KIỆN ĐẾN ${state.endDateStr}</span>
+              <span class="xmas-slot-counter">Còn <strong>${state.remainingCount}/${state.totalCount}</strong> ô</span>
+            </div>
+            <div class="xmas-diamond-stage">
+              <div class="xmas-diamond-frame"></div>
+              <div class="xmas-diamond-core">
+                <span class="xmas-core-gem">✦</span>
+                <small>NOEL ${state.year}</small>
+              </div>
+              ${tilesHtml}
+            </div>
+            <div class="xmas-wheel-cta">
+              <button id="btn-roll-xmas-wheel" type="button" class="xmas-roll-btn" ${(!state.allDone && diamonds >= state.nextCost) ? '' : 'disabled'}>
+                ${state.allDone ? '✔ ĐÃ QUAY HẾT 12 Ô' : `🎲 QUAY • ${state.nextCost} 💎`}
+              </button>
+              <p class="xmas-wheel-status${result?.slot || result?.giftResult?.ok ? ' is-success' : ''}">${statusMsg}</p>
+            </div>
+          </div>
+
+          <div class="xmas-info-col">
+            <div class="xmas-showcase-card mythic">
+              <img src="assets/images/characters/char_vinhtam_noel.jpg" alt="Triệu Vinh Tâm Ông Già Noel Đại Gia">
+              <div class="xmas-showcase-body">
+                <span class="xmas-tier-tag red">🔥 CHÍ TÔN ĐỎ • TRIỆU VINH TÂM</span>
+                <h4>ÔNG GIÀ NOEL ĐẠI GIA</h4>
+                <p>Ném quà Noel (J / W+J / W+U), bão tuyết chuông vàng (K), triệu hồi <strong>Xe Tuần Lộc &amp; Biệt Đội Chú Lùn Phát Quà (I)</strong> cùng màn chiến thắng riêng!</p>
+                ${santaOwned ? `<button type="button" id="btn-xmas-equip-santa" class="xmas-mini-btn" ${santaEquipped ? 'disabled' : ''}>${santaEquipped ? '✔ ĐANG MẶC' : '🎅 MẶC NGAY'}</button>` : '<span class="xmas-lock-note">🎁 Trúng từ Vòng Quay 12 Ô bên trái</span>'}
+              </div>
+            </div>
+
+            <div class="xmas-showcase-card gift">
+              <img src="assets/images/characters/char_nghi_noel.jpg" alt="Ngô Nhất Nghị Tuần Lộc Đêm Đông">
+              <div class="xmas-showcase-body">
+                <span class="xmas-tier-tag blue">🦌 QUÀ TẶNG 24–25/12 • LINH PHẨM</span>
+                <h4>NGÔ NHẤT NGHỊ: TUẦN LỘC ĐÊM ĐÔNG</h4>
+                <p>Trang phục Tuần Lộc bậc thấp miễn phí tặng riêng hai ngày <strong>24/12 &amp; 25/12</strong> mừng Giáng Sinh.</p>
+                ${nghiOwned
+                  ? `<button type="button" id="btn-xmas-equip-nghi" class="xmas-mini-btn" ${nghiEquipped ? 'disabled' : ''}>${nghiEquipped ? '✔ ĐANG MẶC' : '🦌 MẶC NGAY'}</button>`
+                  : `<button type="button" id="btn-xmas-claim-nghi" class="xmas-mini-btn claim" ${state.giftDaysActive ? '' : 'disabled'}>${state.giftDaysActive ? '🎁 NHẬN QUÀ MIỄN PHÍ' : '⏳ MỞ NHẬN NGÀY 24–25/12'}</button>`}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>`;
+
+    this._bindBannerSubTabs(grid, save);
+
+    const rollBtn = grid.querySelector('#btn-roll-xmas-wheel');
+    if (rollBtn) {
+      rollBtn.addEventListener('click', async () => {
+        if (rollBtn.disabled || this._xmasRollActive) return;
+        this._xmasRollActive = true;
+        rollBtn.disabled = true;
+        this.click();
+        let outcome;
+        try {
+          outcome = save.rollChristmasWheel();
+          if (outcome && outcome.ok) {
+            const tileEls = Array.from(grid.querySelectorAll('.xmas-wheel-tile:not(.is-claimed)'));
+            if (tileEls.length > 1) {
+              for (let step = 0; step < 8; step++) {
+                tileEls.forEach((t) => t.classList.remove('is-spinning-focus'));
+                const cur = tileEls[step % tileEls.length];
+                if (cur) cur.classList.add('is-spinning-focus');
+                await new Promise((r) => setTimeout(r, 75));
+              }
+            }
+            this.updateCurrencyUI();
+            if (outcome.skin) {
+              this.showToast('🎅 TRÚNG SKIN CHÍ TÔN: TRIỆU VINH TÂM — ÔNG GIÀ NOEL ĐẠI GIA!');
+            } else if (outcome.slot) {
+              this.showToast(`🎄 Trúng thưởng Giáng Sinh: ${outcome.slot.label}!`);
+            }
+          }
+        } finally {
+          this._xmasRollActive = false;
+          this.renderShopItems('banner', outcome);
+        }
+      });
+    }
+
+    const claimBtn = grid.querySelector('#btn-xmas-claim-nghi');
+    if (claimBtn) {
+      claimBtn.addEventListener('click', () => {
+        this.click();
+        const giftRes = save.claimChristmasNghiGift();
+        if (giftRes && giftRes.ok) {
+          this.showToast('🎁 Đã nhận miễn phí: Ngô Nhất Nghị — Tuần Lộc Đêm Đông!');
+          this.renderShopItems('banner', { giftResult: giftRes });
+        } else {
+          this.showToast('⏳ Quà chỉ mở nhận vào ngày 24 & 25/12!');
+        }
+      });
+    }
+
+    const equipSantaBtn = grid.querySelector('#btn-xmas-equip-santa');
+    if (equipSantaBtn) {
+      equipSantaBtn.addEventListener('click', () => {
+        this.click();
+        save.setSkinEquipped('vinhtam', 'noel_santa');
+        if (window.skeletalRenderer) window.skeletalRenderer._styles = {};
+        if (window.game?.player?.charId === 'vinhtam') window.game.player.setCharacter('vinhtam');
+        this.updateMenuPlayerBar();
+        this.showToast('🎅 Đã trang bị: Ông Già Noel Đại Gia!');
+        this.renderShopItems('banner', result);
+      });
+    }
+
+    const equipNghiBtn = grid.querySelector('#btn-xmas-equip-nghi');
+    if (equipNghiBtn) {
+      equipNghiBtn.addEventListener('click', () => {
+        this.click();
+        save.setSkinEquipped('nghi', 'noel_winter');
+        if (window.skeletalRenderer) window.skeletalRenderer._styles = {};
+        if (window.game?.player?.charId === 'nghi') window.game.player.setCharacter('nghi');
+        this.updateMenuPlayerBar();
+        this.showToast('🦌 Đã trang bị: Tuần Lộc Đêm Đông!');
+        this.renderShopItems('banner', result);
+      });
+    }
   }
 
   purchaseShopSkin(skinKey, charId, skinId, currency, price) {

@@ -11,6 +11,10 @@ class CinematicPlayer {
         url: 'assets/cinematics/opening.mp4',
         title: '🎬 OPENING — HỒI I: HUYẾT CHIẾN GIA TỘC (03:28)'
       },
+      opening2: {
+        url: 'assets/cinematics/opening_act2.mp4',
+        title: '🎬 OPENING — HỒI II: ĐẢO NGƯỢC LỤC GIA CHỦY (01:42)'
+      },
       ending: {
         url: 'assets/cinematics/ending.mp4',
         title: '🌙 ENDING — KẾT HỒI I: TRĂNG TÀN TRÊN SÂN VẮNG (04:03)'
@@ -136,9 +140,10 @@ class CinematicPlayer {
       window.input.clearAll();
     }
 
+    const canSkip = (id === 'opening' || id === 'opening2' || id === 'ending');
     overlay.classList.remove('hidden');
     if (skipBtn) {
-      skipBtn.classList.toggle('hidden', id !== 'opening');
+      skipBtn.classList.toggle('hidden', !canSkip);
     }
     if (unmuteBtn) {
       unmuteBtn.classList.add('hidden');
@@ -149,7 +154,7 @@ class CinematicPlayer {
     this._boundSkipClick = (e) => {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-      if (this._activeId === 'opening') this.close();
+      if (this._activeId === 'opening' || this._activeId === 'opening2' || this._activeId === 'ending') this.close();
     };
     if (skipBtn) skipBtn.addEventListener('click', this._boundSkipClick);
 
@@ -182,7 +187,7 @@ class CinematicPlayer {
 
     this._boundKeyDown = (e) => {
       if (!this._activeId) return;
-      if (e.key === 'Escape' && this._activeId === 'opening') {
+      if (e.key === 'Escape' && (this._activeId === 'opening' || this._activeId === 'opening2' || this._activeId === 'ending')) {
         e.preventDefault();
         e.stopPropagation();
         this.close();
